@@ -72,6 +72,29 @@ public final class ConnectionSpecChecks {
             try { prefixed.fixedRangesPageEndpoint("pc-1", badRevision, 0); throw new AssertionError("Accepted invalid fixed range revision"); }
             catch (IllegalArgumentException expected) { checks++; }
         }
+        String validProjectRev = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        if (!prefixed.allTimeProjectsIndexEndpoint("pc-1")
+                .equals("https://monitor.example.com/proxy/api/all-time-projects?deviceId=pc-1")) {
+            throw new AssertionError("Invalid allTimeProjectsIndexEndpoint");
+        }
+        checks++;
+        if (!local.allTimeProjectsPageEndpoint("pc-1", validProjectRev, 31)
+                .equals("http://[::1]:17321/api/all-time-projects?deviceId=pc-1&revision=" + validProjectRev + "&page=31")) {
+            throw new AssertionError("Invalid allTimeProjectsPageEndpoint");
+        }
+        checks++;
+        for (String badDevice : new String[] {"", "   ", "pc\n1"}) {
+            try { prefixed.allTimeProjectsIndexEndpoint(badDevice); throw new AssertionError("Accepted invalid project deviceId"); }
+            catch (IllegalArgumentException expected) { checks++; }
+        }
+        for (int badPage : new int[] {-1, 32, 99}) {
+            try { prefixed.allTimeProjectsPageEndpoint("pc-1", validProjectRev, badPage); throw new AssertionError("Accepted invalid project page"); }
+            catch (IllegalArgumentException expected) { checks++; }
+        }
+        for (String badRev : new String[] {"", "abc", "0".repeat(63), "G".repeat(64)}) {
+            try { prefixed.allTimeProjectsPageEndpoint("pc-1", badRev, 0); throw new AssertionError("Accepted invalid project revision"); }
+            catch (IllegalArgumentException expected) { checks++; }
+        }
         try { prefixed.endpoint("/api/sync/settings/other"); throw new AssertionError("Allowed arbitrary sync setting"); }
         catch (IllegalArgumentException expected) { checks++; }
         try { prefixed.endpoint("/api/ingest"); throw new AssertionError("Allowed ingest"); }

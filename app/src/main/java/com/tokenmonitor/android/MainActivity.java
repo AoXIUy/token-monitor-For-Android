@@ -61,6 +61,17 @@ public final class MainActivity extends Activity {
     private String cachedDevicesHistoryKey = "";
     private JSONArray cachedDevicesHistory;
     private final java.util.Set<String> admittedFixedRangeSessionPairs = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+    private final java.util.concurrent.ThreadPoolExecutor allTimeProjectsNetwork = new java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.ArrayBlockingQueue<>(1),
+            new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
+    private HubClient allTimeProjectsClient;
+    private int allTimeProjectsGeneration;
+    private final Object allTimeProjectsCacheLock = new Object();
+    private final java.util.LinkedHashMap<String, JSONObject> allTimeProjectsCache = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, JSONObject> eldest) {
+            return size() > 16;
+        }
+    };
     private final Runnable poll = () -> refresh(false);
     private FrameLayout viewport;
     private WebView web;
@@ -319,6 +330,7 @@ public final class MainActivity extends Activity {
         historyBusy = false;
         pendingHistoryKey = null;
         clearFixedRangeCaches();
+        clearAllTimeProjectsCache();
         try {
             JSONObject payload = event("connection")
                     .put("url", spec == null ? "" : spec.url)
@@ -523,6 +535,7 @@ public final class MainActivity extends Activity {
         cancelReports();
         cancelAntigravityManager();
         cancelFixedRange();
+        cancelAllTimeProjects();
         generation++;
         historyBusy = false;
         pendingHistoryKey = null;
@@ -713,7 +726,7 @@ public final class MainActivity extends Activity {
             try {
                 return displayPrefsPayload().toString();
             } catch (Exception ignored) {
-                return "{\"separateQoderClients\":false,\"exactTrendTokens\":false,\"theme\":\"obsidian\",\"periodTabOrder\":[],\"systemDark\":false}";
+                return "{\"separateQoderClients\":false,\"exactTrendTokens\":false,\"compactDetailTokens\":false,\"theme\":\"obsidian\",\"periodTabOrder\":[],\"systemDark\":false}";
             }
         }
         @JavascriptInterface public void ready() {
@@ -899,6 +912,12 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void cancelFixedRange() {
             main.post(() -> MainActivity.this.cancelFixedRange());
+        }
+        @JavascriptInterface public void queryAllTimeProjects(String requestId) {
+            main.post(() -> MainActivity.this.readAllTimeProjects(requestId));
+        }
+        @JavascriptInterface public void cancelAllTimeProjects() {
+            main.post(() -> MainActivity.this.cancelAllTimeProjects());
         }
         @JavascriptInterface public boolean copyText(String text) {
             if (text == null || text.isEmpty() || text.length() > 256 * 1024) return false;
@@ -1247,6 +1266,118 @@ public final class MainActivity extends Activity {
         fixedRangeNetwork.getQueue().clear();
         if (fixedRangeClient != null) fixedRangeClient.cancel();
         fixedRangeClient = null;
+    }
+
+    private void clearAllTimeProjectsCache() {
+        synchronized (allTimeProjectsCacheLock) {
+            allTimeProjectsCache.clear();
+        }
+    }
+
+    private void cancelAllTimeProjects() {
+        allTimeProjectsGeneration++;
+        allTimeProjectsNetwork.getQueue().clear();
+        if (allTimeProjectsClient != null) allTimeProjectsClient.cancel();
+        allTimeProjectsClient = null;
+    }
+
+    private void readAllTimeProjects(String requestId) {
+        cancelAllTimeProjects();
+        if (!foreground || spec == null || requestId == null || !requestId.matches("[a-zA-Z0-9-]{1,80}")) {
+            return;
+        }
+        if (latestStats == null) {
+            try {
+                emit(event("allTimeProjectsResult")
+                        .put("requestId", requestId)
+                        .put("error", "stats_unavailable"));
+            } catch (Exception ignored) { }
+            return;
+        }
+        int epoch = generation;
+        int queryEpoch = allTimeProjectsGeneration;
+        ConnectionSpec destination = spec;
+        JSONObject statsSnapshot = latestStats;
+        HubClient request = new HubClient();
+        allTimeProjectsClient = request;
+        allTimeProjectsNetwork.execute(() -> {
+            JSONObject payload = event("allTimeProjectsResult");
+            try {
+                payload.put("requestId", requestId);
+                JSONObject recoveredDevices = new JSONObject();
+                JSONArray devices = statsSnapshot.optJSONArray("devices");
+                JSONObject revisions = statsSnapshot.optJSONObject("allTimeProjectRevisions");
+                for (int i = 0; devices != null && i < devices.length(); i++) {
+                    JSONObject device = devices.optJSONObject(i);
+                    if (device == null) continue;
+                    String devId = device.optString("deviceId", "").trim();
+                    if (devId.isEmpty()) continue;
+                    if (!device.optBoolean("projectsEnabled", true)) continue;
+                    if (!device.optBoolean("allTimeProjectsOmitted", false)) continue;
+                    if (device.optBoolean("allTimeProjectsIncomplete", false)) continue;
+                    String rev = revisions == null ? "" : revisions.optString(devId, "").trim();
+                    if (!ProjectPagesVerifier.isValidRevision(rev)) continue;
+                    String cacheKey = epoch + "\u0000" + devId + "\u0000" + rev;
+                    JSONObject cached;
+                    synchronized (allTimeProjectsCacheLock) {
+                        cached = allTimeProjectsCache.get(cacheKey);
+                    }
+                    if (cached != null) {
+                        recoveredDevices.put(devId, new JSONObject(cached.toString()));
+                        continue;
+                    }
+                    try {
+                        JSONObject index = request.allTimeProjectsIndex(destination, devId);
+                        String indexRev = index.optString("revision", "").trim();
+                        int pageCount = index.optInt("pageCount", 0);
+                        if (!rev.equals(indexRev) || pageCount < 1 || pageCount > ProjectPagesVerifier.MAX_PAGES) {
+                            continue;
+                        }
+                        java.util.List<String> rawPages = new java.util.ArrayList<>(pageCount);
+                        for (int page = 0; page < pageCount; page++) {
+                            rawPages.add(request.allTimeProjectsPageRaw(destination, devId, rev, page));
+                        }
+                        String verifiedFlat = ProjectPagesVerifier.assembleAndVerifyFlatRows(rawPages, rev);
+                        if (verifiedFlat == null) continue;
+                        JSONArray flatRows = new JSONArray(verifiedFlat);
+                        JSONObject projectsMap = new JSONObject();
+                        for (int r = 0; r < flatRows.length(); r++) {
+                            JSONArray tuple = flatRows.optJSONArray(r);
+                            if (tuple == null || tuple.length() != 2) continue;
+                            String projKey = tuple.optString(0, "");
+                            if (projKey.isEmpty() || "__proto__".equals(projKey)
+                                    || "constructor".equals(projKey) || "prototype".equals(projKey)) {
+                                continue;
+                            }
+                            JSONObject projObj = tuple.optJSONObject(1);
+                            if (projObj == null) continue;
+                            projectsMap.put(projKey, projObj);
+                        }
+                        JSONObject entry = new JSONObject()
+                                .put("revision", rev)
+                                .put("projects", projectsMap);
+                        synchronized (allTimeProjectsCacheLock) {
+                            allTimeProjectsCache.put(cacheKey, new JSONObject(entry.toString()));
+                        }
+                        recoveredDevices.put(devId, entry);
+                    } catch (HubClient.HubError hubErr) {
+                        if (hubErr.status == 401 || hubErr.status == 403) throw hubErr;
+                        // 404/409/unsupported Hub or stale page revision degrades cleanly.
+                    } catch (Exception ignored) { }
+                }
+                payload.put("devices", recoveredDevices);
+            } catch (Exception error) {
+                try {
+                    payload.put("requestId", requestId);
+                    payload.put("error", mapReportHubError(error));
+                } catch (Exception ignored) { }
+            }
+            main.post(() -> {
+                if (epoch != generation || queryEpoch != allTimeProjectsGeneration || !foreground) return;
+                allTimeProjectsClient = null;
+                emit(payload);
+            });
+        });
     }
 
     private static boolean isDerivedFixedPeriod(String period) {
@@ -2060,6 +2191,7 @@ public final class MainActivity extends Activity {
         caDrafts.clear();
         pendingCaDraftPayload = null;
         clearFixedRangeCaches();
+        clearAllTimeProjectsCache();
         cancel();
         network.shutdownNow();
         certImportNetwork.shutdownNow();
@@ -2068,6 +2200,7 @@ public final class MainActivity extends Activity {
         reportsDetailNetwork.shutdownNow();
         agManagerNetwork.shutdownNow();
         fixedRangeNetwork.shutdownNow();
+        allTimeProjectsNetwork.shutdownNow();
         if (updates != null) updates.close();
         if (downloads != null) downloads.close();
         if (web != null) { web.removeJavascriptInterface("HubNative"); web.destroy(); }

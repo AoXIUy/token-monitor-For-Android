@@ -50,6 +50,7 @@ final class DisplayPrefs {
         return new JSONObject()
                 .put("separateQoderClients", parsed != null && parsed.optBoolean("separateQoderClients", false))
                 .put("exactTrendTokens", parsed != null && parsed.optBoolean("exactTrendTokens", false))
+                .put("compactDetailTokens", parsed != null && parsed.optBoolean("compactDetailTokens", false))
                 .put("theme", ThemePolicy.sanitize(rawTheme))
                 .put("periodTabOrder", sanitizePeriodTabOrder(parsed == null ? null : parsed.optJSONArray("periodTabOrder")));
     }

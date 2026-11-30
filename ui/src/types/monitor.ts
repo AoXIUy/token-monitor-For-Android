@@ -12,7 +12,21 @@ export interface ProjectUsage {
   label?: string;
   tokens?: number;
   costUsd?: number | null;
+  unpricedTokens?: number;
+  clients?: Record<string, number>;
+  models?: Record<string, number>;
 }
+
+export interface SessionToolSubtotal {
+  client: string;
+  tokens: number | null;
+  cost: number | null;
+  unpriced: number | null;
+  sharePct: number | null;
+  count: number;
+}
+
+export type LimitWarningLevel = 'exhausted' | 'low' | null;
 
 export interface LiveActivity {
   state?: 'running' | 'waiting' | 'ended' | 'idle';
@@ -98,6 +112,7 @@ export interface PeriodData {
   derivedFixedRange?: boolean;
   clients?: Record<string, number>;
   clientCosts?: Record<string, number>;
+  clientUnpricedTokens?: Record<string, number>;
   models?: Record<string, number>;
   modelCosts?: Record<string, number>;
   projects?: Record<string, ProjectUsage>;
@@ -180,6 +195,10 @@ export interface DeviceData {
     providers?: LimitProvider[];
   };
   sessionDetailsOmitted?: Partial<Record<PeriodId, number>>;
+  projectsEnabled?: boolean;
+  allTimeProjectsOmitted?: boolean;
+  allTimeProjectsIncomplete?: boolean;
+  allTimeProjectsRevision?: string;
 }
 
 export interface SessionDevice {
@@ -218,6 +237,7 @@ export interface MonitorStats {
     summary?: { activeDays?: number; activeDaysComplete?: boolean };
   };
   syncSettingsRevisions?: Record<string, number>;
+  allTimeProjectRevisions?: Record<string, string>;
   projectsIncomplete?: boolean;
   periodProjectsOmitted?: Partial<Record<PeriodId, number>>;
   sessionDetailsOmitted?: Partial<Record<PeriodId, number>>;
@@ -360,12 +380,15 @@ export interface HubNativeBridge {
   cancelAntigravityManager?: () => void;
   queryFixedRange?: (period: string, requestId: string) => void;
   cancelFixedRange?: () => void;
+  queryAllTimeProjects?: (requestId: string) => void;
+  cancelAllTimeProjects?: () => void;
   copyText?: (text: string) => boolean;
 }
 
 export interface DisplayPrefs {
   separateQoderClients: boolean;
   exactTrendTokens: boolean;
+  compactDetailTokens: boolean;
   theme: ThemePreference;
   periodTabOrder: PeriodId[];
 }
@@ -430,6 +453,19 @@ export interface FixedRangePayloadEntry {
 
 export type FixedRangeState = Partial<Record<PeriodId, FixedRangePayloadEntry>>;
 
+export interface AllTimeProjectsEntry {
+  revision: string;
+  projects: Record<string, ProjectUsage>;
+}
+
+export interface AllTimeProjectsState {
+  loading: boolean;
+  requestId: string;
+  signature: string;
+  devices: Record<string, AllTimeProjectsEntry> | null;
+  error: string;
+}
+
 export interface MonitorState {
   conversation: SessionConversationState | null;
   quotaHistory: QuotaHistoryPayload | null;
@@ -470,6 +506,7 @@ export interface MonitorState {
   reports: ReportsState;
   agManager: AgManagerState;
   fixedRange: FixedRangeState;
+  allTimeProjects: AllTimeProjectsState;
 }
 
 export interface AgManagerQuotaBucket {

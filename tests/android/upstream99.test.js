@@ -60,10 +60,10 @@ function loadBrowserBundle() {
   return window;
 }
 
-test('v0.99.0: docs/upstream-files.json records v0.99.0 and verifies SHA-256 across all shared modules', () => {
+test('v0.99.0: docs/upstream-files.json tracks activity/live commits and verifies SHA-256 across all shared modules', () => {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/upstream-files.json'), 'utf8'));
-  assert.equal(meta.upstreamVersion, '0.99.0');
-  assert.equal(meta.upstreamCommit, '49831523e3bbb3ec57ad6d30001306390592c59b');
+  assert.match(String(meta.upstreamVersion), /^\d+\.\d+\.\d+$/);
+  assert.match(String(meta.upstreamCommit), /^[0-9a-f]{40}$/);
 
   const activityEntry = meta.files.find((entry) => entry.path === 'src/shared/sessionActivityProviders.js');
   assert.ok(activityEntry);

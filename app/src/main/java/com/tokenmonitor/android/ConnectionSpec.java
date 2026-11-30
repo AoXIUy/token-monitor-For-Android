@@ -58,6 +58,7 @@ final class ConnectionSpec {
 
     static final int MAX_FIXED_RANGE_PAGES = 32;
     static final int MAX_DAILY_RANGE_PAGES = 64;
+    static final int MAX_ALL_TIME_PROJECT_PAGES = 32;
 
     boolean hasCustomCa() {
         return !caCertPem.isEmpty();
@@ -100,6 +101,28 @@ final class ConnectionSpec {
         try {
             return url + "/api/fixed-ranges?deviceId=" + java.net.URLEncoder.encode(deviceId, "UTF-8")
                     + "&daily=1&revision=" + java.net.URLEncoder.encode(revision, "UTF-8")
+                    + "&page=" + page;
+        } catch (java.io.UnsupportedEncodingException error) { throw new IllegalStateException(error); }
+    }
+
+    String allTimeProjectsIndexEndpoint(String deviceId) {
+        validateQueryToken(deviceId, 256, "all-time projects deviceId");
+        try {
+            return url + "/api/all-time-projects?deviceId=" + java.net.URLEncoder.encode(deviceId, "UTF-8");
+        } catch (java.io.UnsupportedEncodingException error) { throw new IllegalStateException(error); }
+    }
+
+    String allTimeProjectsPageEndpoint(String deviceId, String revision, int page) {
+        validateQueryToken(deviceId, 256, "all-time projects deviceId");
+        if (!ProjectPagesVerifier.isValidRevision(revision)) {
+            throw new IllegalArgumentException("Invalid all-time projects revision");
+        }
+        if (page < 0 || page >= MAX_ALL_TIME_PROJECT_PAGES) {
+            throw new IllegalArgumentException("Invalid all-time projects page");
+        }
+        try {
+            return url + "/api/all-time-projects?deviceId=" + java.net.URLEncoder.encode(deviceId, "UTF-8")
+                    + "&revision=" + java.net.URLEncoder.encode(revision, "UTF-8")
                     + "&page=" + page;
         } catch (java.io.UnsupportedEncodingException error) { throw new IllegalStateException(error); }
     }

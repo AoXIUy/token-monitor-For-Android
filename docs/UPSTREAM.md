@@ -8,6 +8,13 @@ Android 源码从现有工作区的 `android/` 提取，初次提取版本为 **
 
 ## 共享模块
 
+2026-11-30 增量同步与适配主线 `v0.100.0` + `v0.100.1` + `v0.101.0`（**`78df916fbd02ccf01cda636c400f257d4964649c`**）：逐字节同步上游 `src/shared/clientCatalog.js`（`6d13b00b`，仅更新自同步注释，无新增客户端 ID）与 `src/shared/fixedPeriodRanges.js`（自 `src/electron/renderer/fixedPeriodRanges.js` `@ 61032c03` 同步，新增按设备时区的下一自然日边界查找 `nextDeviceDayBoundary()`），其余 11 个既有共享计算模块无上游变更并保持逐字节 SHA-256 一致。完成全部只读客户端适配：
+- 当设备或全量统计因负载裁剪了累计项目明细（`allTimeProjectsOmitted` + `stats.allTimeProjectRevisions`）且允许展示项目时，原生侧通过只读端点 `GET /api/all-time-projects`（`MAX_ALL_TIME_PROJECT_PAGES = 32`）按修订号拉取分页索引与原始 `rows` 页数据，由纯 Java `ProjectPagesVerifier` 对逐页原始 `"rows"` 数组拼装后的扁平数组验证 UTF-8 SHA-256 摘要，验证通过后合并至设备与 `allTime.projects` 视图（`#1726`），并在不完整或旧版 Hub / Worker 404 时平滑降级与提示；
+- 会话列表与详情在按工具筛选时新增 `MonitorModel.sessionToolSubtotal()` 工具小计卡片（展示工具汇总 Token、占本周期总量比例 `sharePct` 及费用，`#1710`、`#1739`），保持 Reasonix（`#1661`）、不完整汇总及 `tokenDataUnavailable` 场景不混算缺失流水；
+- 详情数值（总览分布明细行、会话行/工具小计、会话详情 Token 组成与设备页今日/本月读数）新增「明细 Token 紧凑显示」设置（`compactDetailTokens`，默认保持关闭与历史一致），开启后按紧凑格式展示并支持仅驻留内存的点按临时切换精确千分位数字（`#1650`）；
+- 配额告警阈值与视觉层级改为统一使用 `MonitorModel.limitWarning()`：耗尽（`<= 0%` 剩余 / `>= 100%` 已用）显示红色警示，低余量（`< 20%` 剩余 / `> 80%` 已用）显示琥珀色警示，其余维持常规强调色（`#1716`）；
+- 核验 Antigravity CLI 与 ACP 上下文用量字段兼容（`#1697`）以及 Hermes 按子代理/时间归组排序兼容（`#1731`）。桌面端 Amp 历史导入、Windows native TCP 表、macOS 小组件 LaunchServices 恢复、`session:listReasonix` 与本机进程扫描优化属于桌面采集或系统集成实现，不改变 Android 只读 Hub 边界。
+
 2026-11-05 从主线 `main` 同步至 **`8b22ae85502ba2fa9c9cf49d4cf99d3dabe99845`**（源码版本 **0.86.0**，包含标签之后的 OpenDesign 功能）。本次适配 OpenDesign 工作区额度、只在手机本地积累的额度历史和余额展示，随 Android **1.4.0 / versionCode 15** 发布；范围及 Android 差异见 [v0.86 适配记录](upstream-0.86.md)。
 
 2026-11-06 增量同步至 **`00effb2b62535afeb9f85874ff349dc278a51bfa`**（源码版本 **0.87.0**，包含标签之后的 MiniMax 与月度托盘提交）。安卓适配 MiniMax Code / API / Token Plan 的独立展示、已确认账户关联、现金消费周期和视频次数 / 无限额窗口，随 Android **1.5.0 / versionCode 16** 发布；详见 [v0.87 适配记录](upstream-0.87.md)。

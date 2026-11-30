@@ -227,12 +227,14 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
           return q.remaining ? 100 - q.percent : q.percent;
         });
         const maxPressure = pressures.length ? Math.max(...pressures) : -1;
-        const isWarn =
-          hasHistory &&
-          quotas.some(
-            ({ q }) =>
-              q.percent !== null && (q.remaining ? q.percent < 15 : q.percent > 85),
-          );
+        const accountWarning = !hasHistory
+          ? null
+          : quotas.some(({ q }) => MonitorModel.limitWarning(q) === 'exhausted')
+            ? 'exhausted'
+            : quotas.some(({ q }) => MonitorModel.limitWarning(q) === 'low')
+              ? 'low'
+              : null;
+        const isWarn = accountWarning !== null;
         const updatedMs = Date.parse(provider.updatedAt || '') || 0;
         const displayTitle = account.productLabel || providerName(provider.provider);
         const searchIndex = [
@@ -264,6 +266,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
           isHealthy,
           isAbnormal,
           isWarn,
+          accountWarning,
           maxPressure,
           updatedMs,
           displayTitle,
@@ -1305,6 +1308,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 hasHistory,
                 isHealthy,
                 isWarn,
+                accountWarning,
                 displayTitle,
               }) => {
                 const code = provider.provider === 'minimax' && provider.source === 'oauth';
@@ -1342,11 +1346,13 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     key={itemKey}
                     data-limit-account={account.key}
                     className={`glass-panel rounded-3xl p-4 sm:p-5 transition-colors ${
-                      isWarn
+                      accountWarning === 'exhausted'
                         ? 'border-[var(--tm-danger-soft-border)]'
-                        : !hasHistory
-                          ? 'opacity-90'
-                          : ''
+                        : accountWarning === 'low'
+                          ? 'border-[var(--tm-warning-soft-border)]'
+                          : !hasHistory
+                            ? 'opacity-90'
+                            : ''
                     }`}
                   >
                     <div className="space-y-1.5">
@@ -1365,9 +1371,15 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           {isWarn && isHealthy && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)] whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
+                                accountWarning === 'exhausted'
+                                  ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
+                                  : 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
+                              }`}
+                            >
                               <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                              <span>预警</span>
+                              <span>{accountWarning === 'exhausted' ? '已耗尽' : '预警'}</span>
                             </span>
                           )}
                           <span
@@ -1431,13 +1443,9 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     {quotas.length > 0 ? (
                       <div className="mt-3.5 space-y-2.5 pt-3 border-t border-[var(--tm-border-subtle)]">
                         {quotas.map(({ win, q }, wIdx) => {
-                          const winWarn =
-                            q.percent !== null &&
-                            (q.remaining ? q.percent < 15 : q.percent > 85);
-                          const winElevated =
-                            !winWarn &&
-                            q.percent !== null &&
-                            (q.remaining ? q.percent < 30 : q.percent >= 70);
+                          const winWarning = MonitorModel.limitWarning(q);
+                          const winExhausted = winWarning === 'exhausted';
+                          const winLow = winWarning === 'low';
                           const countdown = win.resetsAt
                             ? formatRelativeCountdown(
                                 win.resetsAt,
@@ -1522,10 +1530,11 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           return (
                             <div
                               key={`${win.kind || 'win'}-${wIdx}`}
+                              data-limit-warning={winWarning || undefined}
                               className={`rounded-2xl border p-3.5 space-y-2 ${
-                                winWarn
+                                winExhausted
                                   ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)]'
-                                  : winElevated
+                                  : winLow
                                     ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)]'
                                     : 'bg-[var(--tm-bg-row)] border-[var(--tm-border-subtle)]'
                               }`}
@@ -1536,9 +1545,9 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                                 </span>
                                 <span
                                   className={`font-semibold font-mono-tabular shrink-0 ${
-                                    winWarn
+                                    winExhausted
                                       ? 'text-[var(--tm-danger-text)]'
-                                      : winElevated
+                                      : winLow
                                         ? 'text-[var(--tm-warning-text)]'
                                         : 'text-[var(--tm-accent-text)]'
                                   }`}
@@ -1549,7 +1558,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
                               <ProgressMeter
                                 percent={q.percent}
-                                tone={winWarn ? 'danger' : winElevated ? 'amber' : 'sky'}
+                                tone={winExhausted ? 'danger' : winLow ? 'amber' : 'sky'}
                                 heightClass="h-2"
                               />
 

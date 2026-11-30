@@ -37,6 +37,7 @@ import {
 } from '../types/monitor';
 import {
   clientTone,
+  formatDetailTokens,
   formatExact,
   formatRelativeCountdown,
   PERIOD_LABELS,
@@ -72,6 +73,10 @@ interface OverviewViewProps {
   onOpenReportWindow?: (granularity?: ReportGranularity) => void;
   separateQoderClients?: boolean;
   exactTrendTokens?: boolean;
+  compactDetailTokens?: boolean;
+  transientExactDetail?: boolean;
+  onToggleTransientExact?: () => void;
+  allTimeProjectsLoading?: boolean;
   limitAccountPresentation?: LimitAccountPresentationMap;
   limitsPrefs?: LimitsPrefs;
 }
@@ -99,6 +104,9 @@ interface DeviceBreakdownRowCardProps {
   isExpanded: boolean;
   onToggle: () => void;
   onSelectDevice?: (deviceId: string) => void;
+  compactDetailTokens?: boolean;
+  transientExactDetail?: boolean;
+  onToggleTransientExact?: () => void;
 }
 
 const DeviceBreakdownRowCard: React.FC<DeviceBreakdownRowCardProps> = ({
@@ -110,6 +118,9 @@ const DeviceBreakdownRowCard: React.FC<DeviceBreakdownRowCardProps> = ({
   isExpanded,
   onToggle,
   onSelectDevice,
+  compactDetailTokens = false,
+  transientExactDetail = false,
+  onToggleTransientExact,
 }) => {
   const tokenPct =
     row.available && row.tokens !== null && activeTokensTotal > 0
@@ -218,13 +229,35 @@ const DeviceBreakdownRowCard: React.FC<DeviceBreakdownRowCardProps> = ({
               <span className="text-[11px] text-[var(--tm-text-muted)]">占比 {formatSharePct(pct)}</span>
               <div className="flex items-baseline gap-2.5 text-xs font-mono-tabular">
                 <span
-                  className={
+                  role={compactDetailTokens ? 'button' : undefined}
+                  tabIndex={compactDetailTokens ? 0 : undefined}
+                  data-detail-token-toggle={compactDetailTokens ? 'true' : undefined}
+                  onClick={
+                    compactDetailTokens
+                      ? (e) => {
+                          e.stopPropagation();
+                          onToggleTransientExact?.();
+                        }
+                      : undefined
+                  }
+                  onKeyDown={
+                    compactDetailTokens
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onToggleTransientExact?.();
+                          }
+                        }
+                      : undefined
+                  }
+                  className={`${
                     breakdownSort === 'tokens'
                       ? 'font-semibold text-[var(--tm-text-primary)]'
                       : 'text-[11px] text-[var(--tm-text-muted)]'
-                  }
+                  }${compactDetailTokens ? ' underline decoration-dotted underline-offset-2 cursor-pointer' : ''}`}
                 >
-                  {MonitorModel.compact(row.tokens)}
+                  {formatDetailTokens(row.tokens, compactDetailTokens, transientExactDetail)}
                 </span>
                 <span
                   className={
@@ -287,7 +320,37 @@ const DeviceBreakdownRowCard: React.FC<DeviceBreakdownRowCardProps> = ({
                         </span>
                       </div>
                       <div className="flex items-baseline gap-2 shrink-0 font-mono-tabular text-[11px]">
-                        <span className="text-[var(--tm-text-primary)]">{MonitorModel.compact(tool.tokens)}</span>
+                        <span
+                          role={compactDetailTokens ? 'button' : undefined}
+                          tabIndex={compactDetailTokens ? 0 : undefined}
+                          data-detail-token-toggle={compactDetailTokens ? 'true' : undefined}
+                          onClick={
+                            compactDetailTokens
+                              ? (e) => {
+                                  e.stopPropagation();
+                                  onToggleTransientExact?.();
+                                }
+                              : undefined
+                          }
+                          onKeyDown={
+                            compactDetailTokens
+                              ? (e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    onToggleTransientExact?.();
+                                  }
+                                }
+                              : undefined
+                          }
+                          className={`text-[var(--tm-text-primary)]${
+                            compactDetailTokens
+                              ? ' underline decoration-dotted underline-offset-2 cursor-pointer'
+                              : ''
+                          }`}
+                        >
+                          {formatDetailTokens(tool.tokens, compactDetailTokens, transientExactDetail)}
+                        </span>
                         <span className="text-[var(--tm-text-muted)]">{MonitorModel.money(tool.cost)}</span>
                       </div>
                     </div>
@@ -334,11 +397,17 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onOpenReportWindow,
   separateQoderClients = false,
   exactTrendTokens = false,
+  compactDetailTokens = false,
+  transientExactDetail = false,
+  onToggleTransientExact,
+  allTimeProjectsLoading = false,
   limitAccountPresentation,
   limitsPrefs,
 }) => {
   const formatTrendTokens = (tokens: unknown) =>
     exactTrendTokens ? formatExact(tokens) : MonitorModel.compact(tokens);
+  const formatDetail = (tokens: unknown) =>
+    formatDetailTokens(tokens, compactDetailTokens, transientExactDetail);
   const breakdownSectionRef = useRef<HTMLDivElement>(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [chartMode, setChartMode] = useState<'daily' | 'cumulative'>('daily');
@@ -488,17 +557,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               : primary.q.percent
             : -1;
         const isAbnormal = Boolean(provider.stale || (provider.status && provider.status !== 'ok'));
-        const isWarn =
-          hasCollectedData &&
-          primary !== null &&
-          primary.q.percent !== null &&
-          (primary.q.remaining ? primary.q.percent < 15 : primary.q.percent > 85);
+        const primaryWarn = hasCollectedData && primary !== null ? MonitorModel.limitWarning(primary.q) : null;
+        const isWarn = primaryWarn !== null;
 
         return {
           key: `${account.key}:${index}`,
           provider,
           account,
           primary,
+          primaryWarn,
           validQuotas,
           secondaryQuotas,
           dataTier,
@@ -1285,8 +1352,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         provider,
                         account,
                         primary,
+                        primaryWarn,
                         validQuotas,
-                        isWarn,
                         isFresh,
                       }) => {
                         const tone = clientTone(provider.provider);
@@ -1339,9 +1406,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                             {validQuotas.length > 0 ? (
                               <div className="space-y-2">
                                 {validQuotas.map(({ win, q: wq }, wIdx) => {
-                                  const winWarn =
-                                    wq.percent !== null &&
-                                    (wq.remaining ? wq.percent < 15 : wq.percent > 85);
+                                  const winWarning = MonitorModel.limitWarning(wq);
                                   const resetHint = win?.resetsAt
                                     ? formatRelativeCountdown(
                                         win.resetsAt,
@@ -1353,6 +1418,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                     <div
                                       key={`${wq.label}-${wIdx}`}
                                       data-overview-limit-window={wIdx}
+                                      data-limit-warning={winWarning || undefined}
                                       className="space-y-1"
                                     >
                                       <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -1368,9 +1434,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                         </div>
                                         <span
                                           className={`text-xs font-mono-tabular font-semibold shrink-0 ${
-                                            winWarn
+                                            winWarning === 'exhausted'
                                               ? 'text-[var(--tm-danger-text)]'
-                                              : 'text-[var(--tm-accent-text)]'
+                                              : winWarning === 'low'
+                                                ? 'text-[var(--tm-warning-text)]'
+                                                : 'text-[var(--tm-accent-text)]'
                                           }`}
                                         >
                                           {formatQuotaVal(wq)}
@@ -1379,7 +1447,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                       {wq.percent !== null && (
                                         <ProgressMeter
                                           percent={wq.percent}
-                                          tone={winWarn ? 'danger' : 'sky'}
+                                          tone={winWarning === 'exhausted' ? 'danger' : winWarning === 'low' ? 'amber' : 'sky'}
                                         />
                                       )}
                                       {wq.detail && (
@@ -1399,9 +1467,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                   </span>
                                   <span
                                     className={`text-xs font-mono-tabular font-semibold shrink-0 ${
-                                      isWarn
+                                      primaryWarn === 'exhausted'
                                         ? 'text-[var(--tm-danger-text)]'
-                                        : 'text-[var(--tm-accent-text)]'
+                                        : primaryWarn === 'low'
+                                          ? 'text-[var(--tm-warning-text)]'
+                                          : 'text-[var(--tm-accent-text)]'
                                     }`}
                                   >
                                     {q ? formatQuotaVal(q) : '查看详情'}
@@ -1410,7 +1480,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                 {q && q.percent !== null && (
                                   <ProgressMeter
                                     percent={q.percent}
-                                    tone={isWarn ? 'danger' : 'sky'}
+                                    tone={primaryWarn === 'exhausted' ? 'danger' : primaryWarn === 'low' ? 'amber' : 'sky'}
                                   />
                                 )}
                               </>
@@ -1758,6 +1828,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   activeTokensTotal={activeDeviceTokensTotal}
                   activeCostTotal={activeDeviceCostTotal}
                   isExpanded={row.available && expandedBreakdownDevices.has(row.deviceId)}
+                  compactDetailTokens={compactDetailTokens}
+                  transientExactDetail={transientExactDetail}
+                  onToggleTransientExact={onToggleTransientExact}
                   onToggle={() => {
                     if (!row.available) return;
                     setExpandedBreakdownDevices((prev) => {
@@ -1821,28 +1894,52 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         {displayLabel}
                       </span>
                     </div>
-                    <span
-                      className={`shrink-0 font-mono-tabular font-semibold ${
-                        breakdownSort === 'cost'
-                          ? 'text-[var(--tm-success-text)]'
-                          : 'text-[var(--tm-text-primary)]'
-                      }`}
-                    >
-                      {breakdownSort === 'cost'
-                        ? MonitorModel.money(row.cost)
-                        : MonitorModel.compact(row.tokens)}
-                    </span>
+                    {breakdownSort === 'cost' ? (
+                      <span
+                        className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-success-text)]"
+                      >
+                        {MonitorModel.money(row.cost)}
+                      </span>
+                    ) : compactDetailTokens ? (
+                      <button
+                        type="button"
+                        data-detail-token-toggle="true"
+                        onClick={() => onToggleTransientExact?.()}
+                        className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-text-primary)] underline decoration-dotted underline-offset-2"
+                      >
+                        {formatDetail(row.tokens)}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-text-primary)]">
+                        {formatDetail(row.tokens)}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--tm-text-muted)]">
                     <div className="flex items-baseline gap-2 min-w-0 flex-wrap tabular-nums">
                       <span>占比 {formatSharePct(pct)}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
-                        {breakdownSort === 'cost'
-                          ? MonitorModel.compact(row.tokens)
-                          : MonitorModel.money(row.cost)}
-                      </span>
+                      {breakdownSort === 'cost' ? (
+                        compactDetailTokens ? (
+                          <button
+                            type="button"
+                            data-detail-token-toggle="true"
+                            onClick={() => onToggleTransientExact?.()}
+                            className="font-mono-tabular text-[var(--tm-text-secondary)] underline decoration-dotted underline-offset-2"
+                          >
+                            {formatDetail(row.tokens)}
+                          </button>
+                        ) : (
+                          <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                            {formatDetail(row.tokens)}
+                          </span>
+                        )
+                      ) : (
+                        <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                          {MonitorModel.money(row.cost)}
+                        </span>
+                      )}
                     </div>
                     {canDrillSessions && (
                       <button
@@ -1875,9 +1972,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <p className="text-center text-xs text-[var(--tm-text-muted)] py-6">
             {searchKeyword
               ? '无匹配的分布项'
-              : effectiveBreakdownKind === 'projects' && detailsAvailable === false
-                ? '当前范围包含历史记录汇总，暂不含项目分布明细'
-                : '此周期暂无明细'}
+              : effectiveBreakdownKind === 'projects' && period === 'allTime' && allTimeProjectsLoading
+                ? '正在向 Hub 拉取完整项目明细…'
+                : effectiveBreakdownKind === 'projects' && detailsAvailable === false
+                  ? '当前范围包含历史记录汇总，暂不含项目分布明细'
+                  : '此周期暂无明细'}
           </p>
         )}
 

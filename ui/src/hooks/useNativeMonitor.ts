@@ -6,6 +6,7 @@ import { beginConversation } from '../conversationState';
 import { beginReportDetail, beginReportsList } from '../reportsState';
 import { beginAgManagerQuery, setAgManagerFilter } from '../agManagerState.js';
 import { beginFixedRangeQuery, pauseFixedRangeLoading } from '../fixedRangeState.js';
+import { beginAllTimeProjectsQuery, pauseAllTimeProjectsLoading } from '../allTimeProjectsState.js';
 import { loadBrowserLimitsPrefs, saveBrowserLimitsPrefs, sanitizeLimitsPrefs } from '../utils/limitsPrefs';
 import {
   loadBrowserDisplayPrefs,
@@ -42,6 +43,7 @@ export function useNativeMonitor() {
   const reportsSequence = useRef(0);
   const agManagerSequence = useRef(0);
   const fixedRangeSequence = useRef(0);
+  const allTimeProjectsSequence = useRef(0);
   const caCertSequence = useRef(0);
   const isBrowserPreview = typeof window !== 'undefined' && !window.HubNative;
 
@@ -154,6 +156,40 @@ export function useNativeMonitor() {
     update((previous) => {
       const paused = pauseFixedRangeLoading(previous.fixedRange);
       return paused === previous.fixedRange ? previous : { ...previous, fixedRange: paused };
+    });
+  }, [update]);
+
+  const queryAllTimeProjects = useCallback(
+    (signature: string) => {
+      const requestId = `atp-${Date.now()}-${++allTimeProjectsSequence.current}`;
+      update((previous) => ({
+        ...previous,
+        allTimeProjects: beginAllTimeProjectsQuery(previous.allTimeProjects, {
+          requestId,
+          signature,
+          revisions: previous.stats?.allTimeProjectRevisions ?? null,
+        }),
+      }));
+      if (window.HubNative?.queryAllTimeProjects) {
+        window.HubNative.queryAllTimeProjects(requestId);
+      } else {
+        update((previous) =>
+          receiveNativeMessage(previous, {
+            type: 'allTimeProjectsResult',
+            requestId,
+            devices: {},
+          }),
+        );
+      }
+    },
+    [update],
+  );
+
+  const cancelAllTimeProjects = useCallback(() => {
+    window.HubNative?.cancelAllTimeProjects?.();
+    update((previous) => {
+      const paused = pauseAllTimeProjectsLoading(previous.allTimeProjects);
+      return paused === previous.allTimeProjects ? previous : { ...previous, allTimeProjects: paused };
     });
   }, [update]);
 
@@ -548,6 +584,8 @@ export function useNativeMonitor() {
     updateAgManagerFilter,
     queryFixedRange,
     cancelFixedRange,
+    queryAllTimeProjects,
+    cancelAllTimeProjects,
     saveLimitsPrefs,
     saveDisplayPrefs,
     pickCaCertificate,

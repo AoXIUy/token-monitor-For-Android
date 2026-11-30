@@ -8,7 +8,7 @@ import {
   PeriodId,
   SessionStatusResult,
 } from '../types/monitor';
-import { clientName, clientTone, formatShortTime } from '../utils/formatters';
+import { clientName, clientTone, formatDetailTokens, formatShortTime } from '../utils/formatters';
 import { DeviceIcon } from './DeviceIcon';
 import {
   CopyButton,
@@ -43,6 +43,9 @@ interface SessionsViewProps {
   foreground: boolean;
   fetchedAt: number;
   now: number;
+  compactDetailTokens?: boolean;
+  transientExactDetail?: boolean;
+  onToggleTransientExact?: () => void;
 }
 
 type StatusFilterId = 'all' | 'running' | 'waiting' | 'ended';
@@ -109,6 +112,9 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
   foreground,
   fetchedAt,
   now,
+  compactDetailTokens = false,
+  transientExactDetail = false,
+  onToggleTransientExact,
 }) => {
   const [statusFilter, setStatusFilter] = useState<StatusFilterId>('all');
   const [sortBy, setSortBy] = useState<SessionSortId>('recent');
@@ -149,6 +155,12 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
   }, [searchedRows, activeTool]);
 
   const omitted = (selected.device || stats).sessionDetailsOmitted?.[period];
+  const toolSubtotal = useMemo(() => {
+    if (!activeTool || !selected.period) return null;
+    return MonitorModel.sessionToolSubtotal(selected.period, periodRows, activeTool, {
+      incomplete: Boolean(omitted),
+    });
+  }, [activeTool, selected.period, periodRows, omitted]);
 
   const statusOptions = useMemo(
     () => ({
@@ -294,6 +306,50 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
           </div>
         )}
       </div>
+
+      {toolSubtotal && (
+        <div
+          data-session-tool-subtotal={activeTool}
+          className="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-semibold text-[var(--tm-text-primary)] truncate">
+              {clientName(activeTool)} 小计
+            </span>
+            {toolSubtotal.sharePct !== null && (
+              <span className="text-[11px] text-[var(--tm-text-muted)] tabular-nums shrink-0">
+                占比{' '}
+                {toolSubtotal.sharePct >= 0.1 || toolSubtotal.sharePct === 0
+                  ? `${toolSubtotal.sharePct.toFixed(1)}%`
+                  : '<0.1%'}
+              </span>
+            )}
+          </div>
+          <div className="flex items-baseline gap-2 font-mono-tabular shrink-0">
+            {toolSubtotal.tokens !== null ? (
+              compactDetailTokens ? (
+                <button
+                  type="button"
+                  data-detail-token-toggle="true"
+                  onClick={() => onToggleTransientExact?.()}
+                  className="font-bold text-[var(--tm-text-primary)] underline decoration-dotted underline-offset-2"
+                >
+                  {formatDetailTokens(toolSubtotal.tokens, compactDetailTokens, transientExactDetail)}
+                </button>
+              ) : (
+                <span className="font-bold text-[var(--tm-text-primary)]">
+                  {formatDetailTokens(toolSubtotal.tokens, false, false)}
+                </span>
+              )
+            ) : (
+              <span className="text-[var(--tm-text-muted)]">—</span>
+            )}
+            <span className="text-[11px] text-[var(--tm-success-text)]">
+              {MonitorModel.money(toolSubtotal.cost)}
+            </span>
+          </div>
+        </div>
+      )}
 
       {omitted ? (
         <InlineAlert tone="amber">
@@ -448,9 +504,47 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                       </div>
 
                       <div className="flex items-baseline gap-1.5 shrink-0 font-mono-tabular pt-0.5">
-                        <span className="text-xs font-bold text-[var(--tm-text-primary)]">
-                          {usageDisplay.tokensText}
-                        </span>
+                        {(() => {
+                          const rawTok = MonitorModel.numeric(row.totalTokens);
+                          const tokVal = rawTok !== null ? rawTok : usageDisplay.pending ? 0 : null;
+                          if (tokVal === null) {
+                            return (
+                              <span className="text-xs font-bold text-[var(--tm-text-primary)]">
+                                {usageDisplay.tokensText}
+                              </span>
+                            );
+                          }
+                          const tokText = formatDetailTokens(
+                            tokVal,
+                            compactDetailTokens,
+                            transientExactDetail,
+                          );
+                          return compactDetailTokens ? (
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              data-detail-token-toggle="true"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleTransientExact?.();
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  onToggleTransientExact?.();
+                                }
+                              }}
+                              className="text-xs font-bold text-[var(--tm-text-primary)] underline decoration-dotted underline-offset-2 cursor-pointer"
+                            >
+                              {tokText}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-bold text-[var(--tm-text-primary)]">
+                              {tokText}
+                            </span>
+                          );
+                        })()}
                         <span className="text-[11px] text-[var(--tm-success-text)]">
                           {usageDisplay.costText}
                         </span>
@@ -622,17 +716,29 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums">
                             <span className="text-[var(--tm-info-text)]">
-                              输入 <span className="font-mono-tabular">{MonitorModel.compact(inTok)}</span>
+                              输入{' '}
+                              <span className="font-mono-tabular">
+                                {formatDetailTokens(inTok, compactDetailTokens, transientExactDetail)}
+                              </span>
                             </span>
                             <span className="text-[var(--tm-violet-text)]">
-                              输出 <span className="font-mono-tabular">{MonitorModel.compact(outTok)}</span>
+                              输出{' '}
+                              <span className="font-mono-tabular">
+                                {formatDetailTokens(outTok, compactDetailTokens, transientExactDetail)}
+                              </span>
                             </span>
                             <span className="text-[var(--tm-success-text)]">
-                              缓存读取 <span className="font-mono-tabular">{MonitorModel.compact(cacheTok)}</span>
+                              缓存读取{' '}
+                              <span className="font-mono-tabular">
+                                {formatDetailTokens(cacheTok, compactDetailTokens, transientExactDetail)}
+                              </span>
                             </span>
                             {cacheWriteTok > 0 && (
                               <span className="text-[var(--tm-warning-text)]">
-                                缓存写入 <span className="font-mono-tabular">{MonitorModel.compact(cacheWriteTok)}</span>
+                                缓存写入{' '}
+                                <span className="font-mono-tabular">
+                                  {formatDetailTokens(cacheWriteTok, compactDetailTokens, transientExactDetail)}
+                                </span>
                               </span>
                             )}
                           </div>
@@ -735,7 +841,13 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                                         {member.sessionId || member.key}
                                       </span>
                                       <span className="shrink-0">
-                                        {memberUsage.tokensText}
+                                        {(() => {
+                                          const mRaw = MonitorModel.numeric(member.totalTokens);
+                                          const mVal = mRaw !== null ? mRaw : memberUsage.pending ? 0 : null;
+                                          return mVal !== null
+                                            ? formatDetailTokens(mVal, compactDetailTokens, transientExactDetail)
+                                            : memberUsage.tokensText;
+                                        })()}
                                         {' · '}
                                         {memberUsage.costText}
                                       </span>

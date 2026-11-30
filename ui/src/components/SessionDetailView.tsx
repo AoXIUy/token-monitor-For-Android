@@ -15,6 +15,7 @@ import { MonitorStats, PeriodId, SessionConversationState } from '../types/monit
 import {
   clientName,
   clientTone,
+  formatDetailTokens,
   formatExact,
   formatFullTime,
   PERIOD_LABELS,
@@ -45,6 +46,9 @@ interface SessionDetailViewProps {
   conversation?: SessionConversationState | null;
   onQueryConversation?: (deviceId: string, key: string, cursor?: string) => void;
   onClearConversation?: () => void;
+  compactDetailTokens?: boolean;
+  transientExactDetail?: boolean;
+  onToggleTransientExact?: () => void;
 }
 
 export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
@@ -61,6 +65,9 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
   conversation = null,
   onQueryConversation,
   onClearConversation,
+  compactDetailTokens = false,
+  transientExactDetail = false,
+  onToggleTransientExact,
 }) => {
   const data = MonitorModel.sessionDetail(stats, detailKey, {
     deviceId,
@@ -127,7 +134,13 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
   const renderField = (
     label: string,
     value: React.ReactNode,
-    options?: { fullWidth?: boolean; copyValue?: string; mono?: boolean; breakAll?: boolean },
+    options?: {
+      fullWidth?: boolean;
+      copyValue?: string;
+      mono?: boolean;
+      breakAll?: boolean;
+      toggleExact?: boolean;
+    },
   ) => (
     <div className={`min-w-0 ${options?.fullWidth ? 'col-span-2' : ''}`}>
       <dt className="text-[11px] text-[var(--tm-text-muted)] flex items-center justify-between gap-2">
@@ -141,7 +154,18 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           options?.breakAll ? 'break-all' : 'break-words [overflow-wrap:anywhere]'
         } ${options?.mono ? 'font-mono-tabular' : 'tabular-nums'}`}
       >
-        {value}
+        {options?.toggleExact && compactDetailTokens ? (
+          <button
+            type="button"
+            data-detail-token-toggle="true"
+            onClick={() => onToggleTransientExact?.()}
+            className="font-mono-tabular underline decoration-dotted underline-offset-2 text-left"
+          >
+            {value}
+          </button>
+        ) : (
+          value
+        )}
       </dd>
     </div>
   );
@@ -210,9 +234,20 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
               {usageDisplay.tokensText}
             </div>
             <div className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular mt-0.5 break-all">
-              {usageDisplay.pending && MonitorModel.numeric(row.totalTokens) === null
-                ? '0'
-                : formatExact(row.totalTokens)}{' '}
+              {usageDisplay.pending && MonitorModel.numeric(row.totalTokens) === null ? (
+                '0'
+              ) : compactDetailTokens ? (
+                <button
+                  type="button"
+                  data-detail-token-toggle="true"
+                  onClick={() => onToggleTransientExact?.()}
+                  className="font-mono-tabular underline decoration-dotted underline-offset-2"
+                >
+                  {formatDetailTokens(row.totalTokens, compactDetailTokens, transientExactDetail)}
+                </button>
+              ) : (
+                formatExact(row.totalTokens)
+              )}{' '}
               Tokens
             </div>
           </div>
@@ -332,10 +367,26 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
         )}
 
         <dl className="grid grid-cols-2 gap-3.5 pt-2.5 border-t border-[var(--tm-border-subtle)]">
-          {renderField('输入 Tokens', formatExact(row.inputTokens), { mono: true })}
-          {renderField('输出 Tokens', formatExact(row.outputTokens), { mono: true })}
-          {renderField('缓存读取', formatExact(row.cacheReadTokens), { mono: true })}
-          {renderField('缓存写入', formatExact(row.cacheWriteTokens), { mono: true })}
+          {renderField(
+            '输入 Tokens',
+            formatDetailTokens(row.inputTokens, compactDetailTokens, transientExactDetail),
+            { mono: true, toggleExact: MonitorModel.numeric(row.inputTokens) !== null },
+          )}
+          {renderField(
+            '输出 Tokens',
+            formatDetailTokens(row.outputTokens, compactDetailTokens, transientExactDetail),
+            { mono: true, toggleExact: MonitorModel.numeric(row.outputTokens) !== null },
+          )}
+          {renderField(
+            '缓存读取',
+            formatDetailTokens(row.cacheReadTokens, compactDetailTokens, transientExactDetail),
+            { mono: true, toggleExact: MonitorModel.numeric(row.cacheReadTokens) !== null },
+          )}
+          {renderField(
+            '缓存写入',
+            formatDetailTokens(row.cacheWriteTokens, compactDetailTokens, transientExactDetail),
+            { mono: true, toggleExact: MonitorModel.numeric(row.cacheWriteTokens) !== null },
+          )}
           {renderField('输入缓存命中率', cache ? `${cache.percent.toFixed(1)}%` : '—', { mono: true })}
           <div className="min-w-0">
             <dt className="text-[11px] text-[var(--tm-text-muted)] truncate">最近使用模型</dt>
@@ -343,9 +394,21 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
               {latestModelLabel}
             </dd>
           </div>
-          {renderField('推理 Tokens', formatExact(row.reasoningTokens), { mono: true })}
-          {renderField('未分类 Tokens', formatExact(row.unclassifiedTokens), { mono: true })}
-          {renderField('匹配计时的输出', formatExact(row.timedOutputTokens), { mono: true })}
+          {renderField(
+            '推理 Tokens',
+            formatDetailTokens(row.reasoningTokens, compactDetailTokens, transientExactDetail),
+            { mono: true, toggleExact: MonitorModel.numeric(row.reasoningTokens) !== null },
+          )}
+          {renderField(
+            '未分类 Tokens',
+            formatDetailTokens(row.unclassifiedTokens, compactDetailTokens, transientExactDetail),
+            { mono: true, toggleExact: MonitorModel.numeric(row.unclassifiedTokens) !== null },
+          )}
+          {renderField(
+            '匹配计时的输出',
+            formatDetailTokens(row.timedOutputTokens, compactDetailTokens, transientExactDetail),
+            { mono: true, toggleExact: MonitorModel.numeric(row.timedOutputTokens) !== null },
+          )}
           {renderField(
             '匹配输出时长',
             timedDurationNum !== null && timedDurationNum >= 0

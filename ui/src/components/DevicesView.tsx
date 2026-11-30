@@ -4,14 +4,23 @@ import { DeviceIcon } from './DeviceIcon';
 import { CopyButton, EmptyState, ProgressMeter } from './ui/Primitives';
 import { MonitorModel } from '../model/monitorModel';
 import { MonitorStats } from '../types/monitor';
-import { formatShortTime } from '../utils/formatters';
+import { formatDetailTokens, formatShortTime } from '../utils/formatters';
 
 interface DevicesViewProps {
   stats: MonitorStats;
   onSelectDevice: (deviceId: string) => void;
+  compactDetailTokens?: boolean;
+  transientExactDetail?: boolean;
+  onToggleTransientExact?: () => void;
 }
 
-export const DevicesView: React.FC<DevicesViewProps> = ({ stats, onSelectDevice }) => {
+export const DevicesView: React.FC<DevicesViewProps> = ({
+  stats,
+  onSelectDevice,
+  compactDetailTokens = false,
+  transientExactDetail = false,
+  onToggleTransientExact,
+}) => {
   const devices = stats.devices || [];
 
   const enrichedDevices = useMemo(() => {
@@ -142,7 +151,22 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ stats, onSelectDevice 
               <div className="grid grid-cols-2 gap-3">
                 <div className="min-w-0">
                   <div className="text-lg font-bold text-[var(--tm-text-primary)] font-mono-tabular truncate">
-                    {todayPeriod ? MonitorModel.compact(todayPeriod.totalTokens) : '—'}
+                    {todayPeriod ? (
+                      compactDetailTokens ? (
+                        <button
+                          type="button"
+                          data-detail-token-toggle="true"
+                          onClick={() => onToggleTransientExact?.()}
+                          className="font-mono-tabular underline decoration-dotted underline-offset-2"
+                        >
+                          {formatDetailTokens(todayPeriod.totalTokens, compactDetailTokens, transientExactDetail)}
+                        </button>
+                      ) : (
+                        formatDetailTokens(todayPeriod.totalTokens, false, false)
+                      )
+                    ) : (
+                      '—'
+                    )}
                   </div>
                   <div className="text-[11px] text-[var(--tm-text-muted)] mt-0.5">今日 Tokens</div>
                 </div>
@@ -182,7 +206,21 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ stats, onSelectDevice 
               </span>
               {monthPeriod && (
                 <span className="text-[var(--tm-text-secondary)]">
-                  本月 <span className="font-mono-tabular font-medium">{MonitorModel.compact(monthPeriod.totalTokens)}</span>
+                  本月{' '}
+                  {compactDetailTokens ? (
+                    <button
+                      type="button"
+                      data-detail-token-toggle="true"
+                      onClick={() => onToggleTransientExact?.()}
+                      className="font-mono-tabular font-medium underline decoration-dotted underline-offset-2"
+                    >
+                      {formatDetailTokens(monthPeriod.totalTokens, compactDetailTokens, transientExactDetail)}
+                    </button>
+                  ) : (
+                    <span className="font-mono-tabular font-medium">
+                      {formatDetailTokens(monthPeriod.totalTokens, false, false)}
+                    </span>
+                  )}
                 </span>
               )}
             </div>

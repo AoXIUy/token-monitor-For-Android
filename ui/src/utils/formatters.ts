@@ -285,6 +285,17 @@ export function formatExact(value: unknown): string {
     : Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 3 });
 }
 
+export function formatDetailTokens(
+  value: unknown,
+  compactDetailTokens: boolean = false,
+  transientExact: boolean = false,
+): string {
+  if (MonitorModel.numeric(value) === null) return '—';
+  return compactDetailTokens && !transientExact
+    ? MonitorModel.compact(value)
+    : formatExact(value);
+}
+
 export async function copyTextToClipboard(text: string): Promise<boolean> {
   if (!text) return false;
   try {

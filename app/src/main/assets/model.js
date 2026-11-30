@@ -614,6 +614,99 @@
       reason: '',
     };
   }
+  const FORBIDDEN_PROJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  function resolveAllTimeProjects(stats, payload) {
+    if (!stats || typeof stats !== 'object') {
+      return { status: 'native', projectedStats: stats ?? null, pendingCount: 0, recoveredCount: 0 };
+    }
+    const devices = Array.isArray(stats.devices) ? stats.devices : [];
+    const revisions = stats.allTimeProjectRevisions || {};
+    const payloadDevices = payload?.devices && typeof payload.devices === 'object' ? payload.devices : null;
+    const allTime = stats.periods?.allTime || {};
+    const mergedProjects = {};
+    for (const [projKey, projVal] of Object.entries(allTime.projects || {})) {
+      if (!projKey || FORBIDDEN_PROJECT_KEYS.has(projKey) || !projVal || typeof projVal !== 'object') continue;
+      mergedProjects[projKey] = {
+        ...projVal,
+        ...(projVal.clients ? { clients: { ...projVal.clients } } : {}),
+        ...(projVal.models ? { models: { ...projVal.models } } : {}),
+      };
+    }
+    let eligibleCount = 0;
+    let recoveredCount = 0;
+    let pendingCount = 0;
+    const projectedDevices = devices.map((device) => {
+      if (!device || device.projectsEnabled === false || device.allTimeProjectsOmitted !== true
+        || device.allTimeProjectsIncomplete === true) {
+        return device;
+      }
+      eligibleCount += 1;
+      const expectedRev = revisions[device.deviceId];
+      const entry = payloadDevices?.[device.deviceId];
+      const entryProjects = entry?.projects;
+      if (!expectedRev || !entry || entry.revision !== expectedRev
+        || !entryProjects || typeof entryProjects !== 'object' || Array.isArray(entryProjects)) {
+        pendingCount += 1;
+        return device;
+      }
+      recoveredCount += 1;
+      const cleanDeviceProjects = {};
+      for (const [projKey, value] of Object.entries(entryProjects)) {
+        if (!projKey || FORBIDDEN_PROJECT_KEYS.has(projKey) || !value || typeof value !== 'object') continue;
+        cleanDeviceProjects[projKey] = value;
+        const previous = mergedProjects[projKey];
+        const nextProject = { label: previous?.label || value.label || projKey };
+        for (const field of ['tokens', 'costUsd', 'unpricedTokens']) {
+          const prevNum = numeric(previous?.[field]);
+          const valNum = numeric(value[field]);
+          if (field === 'costUsd') {
+            nextProject.costUsd = valNum !== null && prevNum !== null
+              ? Number((prevNum + valNum).toFixed(6))
+              : (previous ? previous.costUsd : valNum);
+          } else {
+            nextProject[field] = count(previous?.[field]) + count(value[field]);
+          }
+        }
+        for (const field of ['clients', 'models']) {
+          const counts = {};
+          for (const [k, v] of Object.entries(previous?.[field] || {})) counts[k] = count(counts[k]) + count(v);
+          for (const [k, v] of Object.entries(value[field] || {})) {
+            if (k && !FORBIDDEN_PROJECT_KEYS.has(k)) counts[k] = count(counts[k]) + count(v);
+          }
+          nextProject[field] = counts;
+        }
+        mergedProjects[projKey] = nextProject;
+      }
+      return {
+        ...device,
+        allTimeProjectsOmitted: false,
+        periods: {
+          ...(device.periods || {}),
+          allTime: { ...(device.periods?.allTime || {}), projects: cleanDeviceProjects },
+        },
+      };
+    });
+    if (eligibleCount === 0) {
+      return { status: 'native', projectedStats: stats, pendingCount: 0, recoveredCount: 0 };
+    }
+    const projectsIncomplete = projectedDevices.some(
+      (device) => Boolean(device?.allTimeProjectsOmitted || device?.allTimeProjectsIncomplete
+        || (device?.projectsEnabled === false && count(device?.periods?.allTime?.totalTokens) > 0))
+    );
+    const projectedStats = recoveredCount > 0
+      ? {
+          ...stats,
+          devices: projectedDevices,
+          projectsIncomplete,
+          periods: {
+            ...(stats.periods || {}),
+            allTime: { ...allTime, projects: mergedProjects },
+          },
+        }
+      : { ...stats, projectsIncomplete };
+    const status = pendingCount === 0 ? 'ready' : (payload?.loading ? 'loading' : 'partial');
+    return { status, projectedStats, pendingCount, recoveredCount };
+  }
   function select(stats, deviceId, periodName, now = Date.now()) {
     const device = deviceId ? (stats?.devices || []).find((row) => row.deviceId === deviceId) : null;
     // A removed device is unavailable. Never silently show the fleet's totals.
@@ -792,6 +885,66 @@
     const tools = [...new Set(rows.flatMap(clients))].sort();
     const tool = tools.length > 1 && tools.includes(selectedTool) ? selectedTool : '';
     return { tools, tool, rows: tool ? rows.filter(row => clients(row).includes(tool)) : rows };
+  }
+  function sessionToolSubtotal(period, rows, client, options = {}) {
+    if (!period || typeof period !== 'object' || !client || typeof client !== 'string') return null;
+    const incomplete = options?.incomplete === true;
+    const tokens = Object.prototype.hasOwnProperty.call(period.clients || {}, client) ? numeric(period.clients[client]) : null;
+    const cost = Object.prototype.hasOwnProperty.call(period.clientCosts || {}, client) ? numeric(period.clientCosts[client]) : null;
+    const unpriced = Object.prototype.hasOwnProperty.call(period.clientUnpricedTokens || {}, client)
+      ? numeric(period.clientUnpricedTokens[client]) : null;
+    const clientCostValues = Object.values(period.clientCosts || {});
+    const zeroCost = numeric(period.costUsd) === 0
+      && clientCostValues.every((value) => numeric(value) === 0);
+    const resolvedPeriodCost = cost ?? (zeroCost ? 0 : null);
+    let memberCount = 0;
+    let rowTokens = 0;
+    let rowCost = 0;
+    let hasRowCost = false;
+    let rowUnpriced = 0;
+    let anyUnavailable = false;
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const members = Array.isArray(row?.groupRows) && row.groupRows.length ? row.groupRows : [row];
+      for (const member of members) {
+        if (!member || member.client !== client) continue;
+        memberCount += 1;
+        if (member.tokenDataUnavailable === true) {
+          anyUnavailable = true;
+          continue;
+        }
+        const memberTokens = numeric(member.totalTokens);
+        const memberCost = numeric(member.costUsd);
+        if (memberTokens === null) {
+          anyUnavailable = true;
+          continue;
+        }
+        rowTokens += memberTokens;
+        if (memberCost !== null) {
+          hasRowCost = true;
+          rowCost += memberCost;
+        }
+        rowUnpriced += count(member.unpricedTokens);
+      }
+    }
+    const usePeriodOnly = incomplete || client === 'reasonix' || anyUnavailable
+      || (tokens !== null && cost !== null && unpriced !== null);
+    const finalTokens = usePeriodOnly ? tokens : (tokens ?? (memberCount > 0 ? rowTokens : null));
+    const finalCost = usePeriodOnly
+      ? resolvedPeriodCost
+      : (resolvedPeriodCost ?? (memberCount > 0 && hasRowCost ? Number(rowCost.toFixed(6)) : null));
+    const finalUnpriced = usePeriodOnly ? unpriced : (unpriced ?? (memberCount > 0 ? rowUnpriced : null));
+    const totalPeriodTokens = numeric(period.totalTokens);
+    const sharePct = totalPeriodTokens !== null && totalPeriodTokens > 0 && finalTokens !== null
+      ? Math.min(100, (finalTokens / totalPeriodTokens) * 100)
+      : null;
+    return {
+      client,
+      tokens: finalTokens,
+      cost: finalCost,
+      unpriced: finalUnpriced,
+      sharePct,
+      count: memberCount,
+    };
   }
   function filterSessionStatuses(statuses, filter = 'all') {
     const counts = { running: 0, waiting: 0, ended: 0 };
@@ -1191,6 +1344,21 @@
       ...(detail ? { detail: provider?.provider === 'minimax' ? `${detail} 次` : detail } : {}),
     };
   }
+  function limitWarning(input) {
+    let remainingPercent = null;
+    if (typeof input === 'number') {
+      remainingPercent = Number.isFinite(input) ? input : null;
+    } else if (input && typeof input === 'object') {
+      const pct = numeric(input.percent);
+      if (pct !== null) {
+        remainingPercent = input.remaining === false ? 100 - pct : pct;
+      }
+    }
+    if (remainingPercent === null || !Number.isFinite(remainingPercent)) return null;
+    if (remainingPercent <= 0) return 'exhausted';
+    if (remainingPercent < 20) return 'low';
+    return null;
+  }
   function limitWindows(provider) {
     let windows = provider.windows || [];
     if (provider.provider === 'antigravity' && windows.length > 0) {
@@ -1319,5 +1487,5 @@
       ? (row.topUps || []).reduce((sum, entry) => sum + count(entry.amountMinor), 0) / 100
       : numeric(row.amountMinor) === null ? null : row.amountMinor / 100;
   }
-  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, quotaTrendBounds, daily, activityDays, widgetHistory, components, subscriptionAmount };
+  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, resolveAllTimeProjects, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, sessionToolSubtotal, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, limitWarning, quotaTrendBounds, daily, activityDays, widgetHistory, components, subscriptionAmount };
 });

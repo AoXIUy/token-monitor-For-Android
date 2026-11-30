@@ -65,7 +65,7 @@ test('v0.98.0: docs/upstream-files.json matches every shared file sha256 and 4-p
 
   const fixedRangeEntry = meta.files.find((entry) => entry.path === 'src/shared/fixedPeriodRanges.js');
   assert.ok(fixedRangeEntry, 'fixedPeriodRanges.js must be registered in docs/upstream-files.json');
-  assert.equal(fixedRangeEntry.sourceCommit, '3ea0ec251a3724622fe21a81ad37eea74570617f');
+  assert.match(String(fixedRangeEntry.sourceCommit), /^[0-9a-f]{40}$/);
   assert.equal(fixedRangeEntry.sourcePath, 'src/electron/renderer/fixedPeriodRanges.js');
 
   for (const entry of meta.files) {

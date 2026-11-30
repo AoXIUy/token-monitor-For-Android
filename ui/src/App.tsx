@@ -30,6 +30,7 @@ import { SessionsView } from './components/SessionsView';
 import { SettingsView } from './components/SettingsView';
 import { EmptyState, InlineAlert, SegmentedControl } from './components/ui/Primitives';
 import { fixedRangeStatsSignature, isDerivedPeriodId, needsPagedSessions } from './fixedRangeState';
+import { allTimeProjectsStatsSignature } from './allTimeProjectsState.js';
 import { useNativeMonitor } from './hooks/useNativeMonitor';
 import { MonitorModel } from './model/monitorModel';
 import { receiveNativeMessage } from './nativeState';
@@ -89,6 +90,8 @@ function Dashboard({
   updateAgManagerFilter,
   queryFixedRange,
   cancelFixedRange,
+  queryAllTimeProjects,
+  cancelAllTimeProjects,
   saveLimitsPrefs,
   saveDisplayPrefs,
   pickCaCertificate,
@@ -136,6 +139,13 @@ function Dashboard({
   const [reportWindowTab, setReportWindowTab] = useState<ReportWindowTab>('ai');
   const [inputFocused, setInputFocused] = useState(false);
   const [previewViewportKeyboard, setPreviewViewportKeyboard] = useState(false);
+  const [transientExactDetail, setTransientExactDetail] = useState(false);
+
+  useEffect(() => {
+    if (!state.displayPrefs.compactDetailTokens) {
+      setTransientExactDetail(false);
+    }
+  }, [state.displayPrefs.compactDetailTokens]);
 
   const previewRefreshTimerRef = useRef<number | null>(null);
   const previewUpdateTimerRef = useRef<number | null>(null);
@@ -232,6 +242,8 @@ function Dashboard({
   const customPeriodTabs = state.displayPrefs.periodTabOrder;
   const hasCustomPeriodTabs = customPeriodTabs.length >= 3;
   const wantsPagedSessions = needsPagedSessions(stats, period);
+  const allTimeProjectsSig =
+    period === 'allTime' && stats ? allTimeProjectsStatsSignature(stats) : '';
   const fixedRangeSig =
     stats && (isDerivedPeriodId(period) || wantsPagedSessions)
       ? fixedRangeStatsSignature(stats, period)
@@ -287,13 +299,54 @@ function Dashboard({
     cancelFixedRange,
   ]);
 
+  useEffect(() => {
+    if (!foreground || !connection) {
+      cancelAllTimeProjects();
+      return;
+    }
+    const needsAllTime =
+      Boolean(stats) &&
+      period === 'allTime' &&
+      page === 'overview' &&
+      breakdownKind === 'projects' &&
+      Boolean(allTimeProjectsSig);
+    if (!needsAllTime) return;
+    const entry = state.allTimeProjects;
+    if (
+      entry.signature === allTimeProjectsSig &&
+      (entry.loading || entry.devices !== null || Boolean(entry.error))
+    ) {
+      return;
+    }
+    queryAllTimeProjects(allTimeProjectsSig);
+  }, [
+    foreground,
+    connection,
+    stats,
+    period,
+    page,
+    breakdownKind,
+    allTimeProjectsSig,
+    state.allTimeProjects,
+    queryAllTimeProjects,
+    cancelAllTimeProjects,
+  ]);
+
   const fixedRangeRes = MonitorModel.resolveFixedRange(
     stats,
     period,
     isDerivedPeriodId(period) || wantsPagedSessions ? state.fixedRange[period] ?? null : null,
     nowTick,
   );
-  const effectiveStats = fixedRangeRes.projectedStats || stats;
+  const allTimeProjectsRes =
+    period === 'allTime'
+      ? MonitorModel.resolveAllTimeProjects(
+          fixedRangeRes.projectedStats || stats,
+          state.allTimeProjects,
+        )
+      : null;
+  const effectiveStats =
+    allTimeProjectsRes?.projectedStats || fixedRangeRes.projectedStats || stats;
   const selected = MonitorModel.select(effectiveStats, device, period, nowTick);
   const detailsAvailable = !isDerivedPeriodId(period)
     ? true
@@ -1322,6 +1375,10 @@ function Dashboard({
                     onOpenSessionDetail={openSession}
                     separateQoderClients={state.displayPrefs.separateQoderClients}
                     exactTrendTokens={state.displayPrefs.exactTrendTokens}
+                    compactDetailTokens={state.displayPrefs.compactDetailTokens}
+                    transientExactDetail={transientExactDetail}
+                    onToggleTransientExact={() => setTransientExactDetail((prev) => !prev)}
+                    allTimeProjectsLoading={Boolean(allTimeProjectsRes?.status === 'loading')}
                     limitsPrefs={state.limitsPrefs}
                     limitAccountPresentation={state.limitAccountPresentation}
                     onSelectToolSessions={(toolId) => {
@@ -1342,6 +1399,9 @@ function Dashboard({
               {page === 'devices' && (
                 <DevicesView
                   stats={stats}
+                  compactDetailTokens={state.displayPrefs.compactDetailTokens}
+                  transientExactDetail={transientExactDetail}
+                  onToggleTransientExact={() => setTransientExactDetail((prev) => !prev)}
                   onSelectDevice={(devId) => {
                     setDevice(devId);
                     setPage('overview');
@@ -1396,6 +1456,9 @@ function Dashboard({
                   foreground={foreground}
                   fetchedAt={fetchedAt}
                   now={nowTick}
+                  compactDetailTokens={state.displayPrefs.compactDetailTokens}
+                  transientExactDetail={transientExactDetail}
+                  onToggleTransientExact={() => setTransientExactDetail((prev) => !prev)}
                 />
               )}
 
@@ -1415,6 +1478,9 @@ function Dashboard({
                   conversation={state.conversation}
                   onQueryConversation={queryConversation}
                   onClearConversation={clearConversation}
+                  compactDetailTokens={state.displayPrefs.compactDetailTokens}
+                  transientExactDetail={transientExactDetail}
+                  onToggleTransientExact={() => setTransientExactDetail((prev) => !prev)}
                 />
               )}
             </div>

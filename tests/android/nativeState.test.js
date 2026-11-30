@@ -188,12 +188,13 @@ test('approval alerts sanitize items, open overview on tap and reset on reconnec
   assert.equal(state.approvals.items.length, 0);
 });
 
-test('display preferences sanitize separateQoderClients, exactTrendTokens, theme, periodTabOrder, systemDark and survive Hub connection changes', async () => {
+test('display preferences sanitize separateQoderClients, exactTrendTokens, compactDetailTokens, theme, periodTabOrder, systemDark and survive Hub connection changes', async () => {
   const { createInitialState, receiveNativeMessage } = await stateModule;
   let state = createInitialState();
   assert.deepEqual(state.displayPrefs, {
     separateQoderClients: false,
     exactTrendTokens: false,
+    compactDetailTokens: false,
     theme: 'obsidian',
     periodTabOrder: [],
   });
@@ -204,6 +205,7 @@ test('display preferences sanitize separateQoderClients, exactTrendTokens, theme
     type: 'displayPrefs',
     separateQoderClients: true,
     exactTrendTokens: true,
+    compactDetailTokens: true,
     theme: 'daylight',
     periodTabOrder: ['today', 'yesterday', 'last7', 'month', 'today', 'invalid'],
     systemDark: false,
@@ -211,6 +213,7 @@ test('display preferences sanitize separateQoderClients, exactTrendTokens, theme
   assert.deepEqual(state.displayPrefs, {
     separateQoderClients: true,
     exactTrendTokens: true,
+    compactDetailTokens: true,
     theme: 'daylight',
     periodTabOrder: ['today', 'yesterday', 'last7', 'month'],
   });
@@ -220,12 +223,14 @@ test('display preferences sanitize separateQoderClients, exactTrendTokens, theme
     type: 'displayPrefs',
     separateQoderClients: 'truthy-string',
     exactTrendTokens: 1,
+    compactDetailTokens: 'yes',
     theme: 'not-a-real-theme',
     systemDark: 'yes',
   });
   assert.deepEqual(state.displayPrefs, {
     separateQoderClients: true,
     exactTrendTokens: true,
+    compactDetailTokens: true,
     theme: 'daylight',
     periodTabOrder: ['today', 'yesterday', 'last7', 'month'],
   });
@@ -249,6 +254,7 @@ test('display preferences sanitize separateQoderClients, exactTrendTokens, theme
   assert.deepEqual(state.displayPrefs, {
     separateQoderClients: true,
     exactTrendTokens: true,
+    compactDetailTokens: true,
     theme: 'auto',
     periodTabOrder: [],
   });
@@ -603,4 +609,49 @@ test('custom CA profile metadata and caCertDraft sanitize fields without leaking
   state = receiveNativeMessage(state, { type: 'connection', url: 'https://other.example.com', allowHttp: false, hasCustomCa: false });
   assert.equal(state.caDraft, null);
   assert.equal(state.hasCustomCa, false);
+});
+
+test('allTimeProjectsResult tracks requestIds, pauses on background lifecycle, and resets on reconnect', async () => {
+  const { createInitialState, receiveNativeMessage } = await stateModule;
+  const { beginAllTimeProjectsQuery } = await import('../../ui/src/allTimeProjectsState.js');
+  const rev = 'd'.repeat(64);
+  let state = createInitialState();
+  state = {
+    ...state,
+    allTimeProjects: beginAllTimeProjectsQuery(state.allTimeProjects, {
+      requestId: 'atp-10',
+      signature: 'sig-10',
+    }),
+  };
+  assert.equal(state.allTimeProjects.loading, true);
+
+  const stale = receiveNativeMessage(state, {
+    type: 'allTimeProjectsResult',
+    requestId: 'atp-other',
+    devices: { pc1: { revision: rev, projects: { a: { label: 'a', tokens: 5 } } } },
+  });
+  assert.equal(stale.allTimeProjects.loading, true);
+  assert.equal(stale.allTimeProjects.devices, null);
+
+  state = receiveNativeMessage(state, {
+    type: 'allTimeProjectsResult',
+    requestId: 'atp-10',
+    devices: { pc1: { revision: rev, projects: { a: { label: 'a', tokens: 5 } } } },
+  });
+  assert.equal(state.allTimeProjects.loading, false);
+  assert.equal(state.allTimeProjects.devices?.pc1?.projects?.a?.tokens, 5);
+
+  state = {
+    ...state,
+    allTimeProjects: beginAllTimeProjectsQuery(state.allTimeProjects, {
+      requestId: 'atp-11',
+      signature: 'sig-11',
+    }),
+  };
+  state = receiveNativeMessage(state, { type: 'lifecycle', foreground: false });
+  assert.equal(state.allTimeProjects.loading, false);
+
+  state = receiveNativeMessage(state, { type: 'connection', url: 'https://new-hub.example' });
+  assert.equal(state.allTimeProjects.devices, null);
+  assert.equal(state.allTimeProjects.requestId, '');
 });

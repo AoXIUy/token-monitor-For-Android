@@ -840,7 +840,7 @@ public final class StartupTest {
         evaluate("window.receiveNative(" + org.json.JSONObject.quote(snapshot) + ")");
         evaluate("document.querySelector('[data-page=\"sessions\"]').click()");
         awaitScript("document.querySelector('[data-subagent-count=\"16\"]')");
-        assertEquals("true", evaluate("document.querySelectorAll('.session').length === 1 && document.querySelector('.session').textContent.includes('98.5M')"));
+        assertEquals("true", evaluate("document.querySelectorAll('.session').length === 1 && document.querySelector('.session').textContent.includes('98,500,000')"));
         evaluate("document.querySelector('.session-toggle').click()");
         awaitScript("document.querySelectorAll('[data-session-member]').length === 17");
         evaluate("document.querySelector('[data-session-member=\"antigravity%3Achild-0\"]').click()");
@@ -874,7 +874,7 @@ public final class StartupTest {
         String refreshed = new org.json.JSONObject().put("type", "stats").put("data", stats)
                 .put("fetchedAt", System.currentTimeMillis()).toString();
         evaluate("window.receiveNative(" + org.json.JSONObject.quote(refreshed) + ")");
-        awaitScript("document.querySelector('.session').textContent.includes('2.47K')");
+        awaitScript("document.querySelector('.session').textContent.includes('2,468')");
         assertEquals("true", evaluate("Boolean(document.querySelector('[data-session-state=\"running\"][data-state-source=\"native\"]'))"));
         assertEquals("true", evaluate("document.querySelector('.session-toggle').getAttribute('aria-expanded') === 'true'"));
     }
@@ -2685,6 +2685,226 @@ public final class StartupTest {
                 responder.join(5000);
             }
         }
+    }
+
+    @Test public void allTimeProjectsRecoveryVerifiesSha256AndRejectsTamperedPages() throws Exception {
+        awaitConnectionPage();
+        List<String> requests = Collections.synchronizedList(new ArrayList<>());
+        String nowIso = java.time.Instant.now().toString();
+
+        String row0 = "[\"/repo/alpha\",{\"label\":\"alpha/app\",\"tokens\":1500,\"costUsd\":1.5}]";
+        String row1 = "[\"/repo/beta\",{\"label\":\"beta/cli\",\"tokens\":2500,\"costUsd\":2.5}]";
+        String flatOk = "[" + row0 + "," + row1 + "]";
+        String revOk = sha256HexText(flatOk);
+        String okIndex = new org.json.JSONObject().put("revision", revOk).put("pageCount", 2).toString();
+        String okPage0 = "{\"revision\":\"" + revOk + "\",\"rows\":[" + row0 + "]}";
+        String okPage1 = "{\"revision\":\"" + revOk + "\",\"rows\":[" + row1 + "]}";
+
+        String badExpectedFlat = "[[\"/repo/good\",{\"label\":\"good\",\"tokens\":100}]]";
+        String revBad = sha256HexText(badExpectedFlat);
+        String badIndex = new org.json.JSONObject().put("revision", revBad).put("pageCount", 1).toString();
+        String badPage0 = "{\"revision\":\"" + revBad + "\",\"rows\":[[\"/repo/tampered\",{\"label\":\"tampered/evil\",\"tokens\":99999}]]}";
+
+        org.json.JSONObject statsPayload = new org.json.JSONObject()
+                .put("subscriptionsUpdatedAt", "")
+                .put("allTimeProjectRevisions", new org.json.JSONObject()
+                        .put("proj-ok", revOk)
+                        .put("proj-bad", revBad))
+                .put("projectsIncomplete", true)
+                .put("periods", new org.json.JSONObject()
+                        .put("today", new org.json.JSONObject().put("totalTokens", 100).put("costUsd", 0.1))
+                        .put("allTime", new org.json.JSONObject().put("totalTokens", 5000).put("costUsd", 5.0).put("projects", new org.json.JSONObject())))
+                .put("devices", new org.json.JSONArray()
+                        .put(new org.json.JSONObject()
+                                .put("deviceId", "proj-ok")
+                                .put("hostname", "Proj-OK")
+                                .put("updatedAt", nowIso)
+                                .put("stale", false)
+                                .put("projectsEnabled", true)
+                                .put("allTimeProjectsOmitted", true)
+                                .put("allTimeProjectsRevision", revOk)
+                                .put("periods", new org.json.JSONObject()
+                                        .put("today", new org.json.JSONObject().put("totalTokens", 100).put("costUsd", 0.1))
+                                        .put("allTime", new org.json.JSONObject().put("totalTokens", 4000).put("costUsd", 4.0))))
+                        .put(new org.json.JSONObject()
+                                .put("deviceId", "proj-bad")
+                                .put("hostname", "Proj-Bad")
+                                .put("updatedAt", nowIso)
+                                .put("stale", false)
+                                .put("projectsEnabled", true)
+                                .put("allTimeProjectsOmitted", true)
+                                .put("allTimeProjectsRevision", revBad)
+                                .put("periods", new org.json.JSONObject()
+                                        .put("today", new org.json.JSONObject().put("totalTokens", 0).put("costUsd", 0.0))
+                                        .put("allTime", new org.json.JSONObject().put("totalTokens", 1000).put("costUsd", 1.0)))));
+
+        try (ServerSocket server = new ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))) {
+            Thread responder = new Thread(() -> {
+                while (!server.isClosed()) {
+                    try (Socket socket = server.accept()) {
+                        socket.setSoTimeout(5000);
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                        String first = reader.readLine();
+                        if (first == null) continue;
+                        requests.add(first);
+                        String line;
+                        while ((line = reader.readLine()) != null && !line.isEmpty()) { }
+                        String body;
+                        if (first.contains("/api/subscriptions ")) {
+                            body = "{\"subscriptions\":[],\"updatedAt\":\"\"}";
+                        } else if (first.contains("/api/all-time-projects?deviceId=proj-ok&revision=" + revOk + "&page=0 ")) {
+                            body = okPage0;
+                        } else if (first.contains("/api/all-time-projects?deviceId=proj-ok&revision=" + revOk + "&page=1 ")) {
+                            body = okPage1;
+                        } else if (first.contains("/api/all-time-projects?deviceId=proj-ok ")) {
+                            body = okIndex;
+                        } else if (first.contains("/api/all-time-projects?deviceId=proj-bad&revision=" + revBad + "&page=0 ")) {
+                            body = badPage0;
+                        } else if (first.contains("/api/all-time-projects?deviceId=proj-bad ")) {
+                            body = badIndex;
+                        } else {
+                            body = statsPayload.toString();
+                        }
+                        byte[] payload = body.getBytes(StandardCharsets.UTF_8);
+                        socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                                + payload.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                        socket.getOutputStream().write(payload);
+                    } catch (java.net.SocketException ignored) {
+                    } catch (Exception error) {
+                        if (!server.isClosed()) throw new RuntimeException(error);
+                    }
+                }
+            }, "test-all-time-projects-hub");
+            responder.setDaemon(true);
+            responder.start();
+            try {
+                evaluate("window.HubNative.connect('http://127.0.0.1:" + server.getLocalPort() + "', 'projects-test-secret', true)");
+                awaitScript("document.querySelector('[data-period=\"allTime\"]')");
+                evaluate("document.querySelector('[data-period=\"allTime\"]').click()");
+                awaitScript("document.querySelector('[data-breakdown=\"projects\"]')");
+                evaluate("document.querySelector('[data-breakdown=\"projects\"]').click()");
+                awaitScript("document.getElementById('overview-breakdown').innerText.includes('alpha/app')"
+                        + " && document.getElementById('overview-breakdown').innerText.includes('beta/cli')");
+                assertEquals("false", evaluate("document.getElementById('overview-breakdown').innerText.includes('tampered/evil')"));
+                assertEquals("true", evaluate("document.getElementById('overview-breakdown').innerText.includes('部分设备未提供完整项目明细')"));
+
+                assertTrue(requests.contains("GET /api/all-time-projects?deviceId=proj-ok HTTP/1.1"));
+                assertTrue(requests.contains("GET /api/all-time-projects?deviceId=proj-ok&revision=" + revOk + "&page=0 HTTP/1.1"));
+                assertTrue(requests.contains("GET /api/all-time-projects?deviceId=proj-ok&revision=" + revOk + "&page=1 HTTP/1.1"));
+                assertTrue(requests.contains("GET /api/all-time-projects?deviceId=proj-bad&revision=" + revBad + "&page=0 HTTP/1.1"));
+                assertTrue(requests.stream().allMatch(req -> req.startsWith("GET ")));
+
+                evaluate("window.HubNative.disconnect()");
+                awaitConnectionPage();
+            } finally {
+                server.close();
+                responder.join(5000);
+            }
+        }
+    }
+
+    @Test public void sessionToolSubtotalAndQuotaWarningLevelsRenderDistinctTones() throws Exception {
+        awaitConnectionPage();
+        String nowIso = java.time.Instant.now().toString();
+        org.json.JSONObject periods = new org.json.JSONObject()
+                .put("today", new org.json.JSONObject()
+                        .put("totalTokens", 1000)
+                        .put("costUsd", 2.0)
+                        .put("clients", new org.json.JSONObject().put("codex", 250).put("claude", 750))
+                        .put("clientCosts", new org.json.JSONObject().put("codex", 0.5).put("claude", 1.5))
+                        .put("sessions", new org.json.JSONObject()
+                                .put("codex:c1", new org.json.JSONObject().put("client", "codex").put("sessionId", "c1").put("totalTokens", 250).put("costUsd", 0.5).put("lastUsedAt", nowIso))
+                                .put("claude:cl1", new org.json.JSONObject().put("client", "claude").put("sessionId", "cl1").put("totalTokens", 750).put("costUsd", 1.5).put("lastUsedAt", nowIso))
+                                .put("reasonix:r1", new org.json.JSONObject().put("client", "reasonix").put("sessionId", "r1").put("totalTokens", 400).put("costUsd", 0.8).put("lastUsedAt", nowIso))));
+        org.json.JSONObject limits = new org.json.JSONObject().put("providers", new org.json.JSONArray()
+                .put(new org.json.JSONObject()
+                        .put("provider", "codex")
+                        .put("status", "ok")
+                        .put("updatedAt", nowIso)
+                        .put("windows", new org.json.JSONArray()
+                                .put(new org.json.JSONObject().put("kind", "session").put("remainingPercent", 0))
+                                .put(new org.json.JSONObject().put("kind", "weekly").put("remainingPercent", 15))))
+                .put(new org.json.JSONObject()
+                        .put("provider", "claude")
+                        .put("status", "ok")
+                        .put("updatedAt", nowIso)
+                        .put("windows", new org.json.JSONArray()
+                                .put(new org.json.JSONObject().put("kind", "session").put("remainingPercent", 50)))));
+        String statsJson = new org.json.JSONObject()
+                .put("subscriptionsUpdatedAt", "")
+                .put("periods", periods)
+                .put("limits", limits)
+                .put("devices", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("deviceId", "warn-pc").put("updatedAt", nowIso).put("stale", false).put("periods", periods).put("limits", limits)))
+                .toString();
+
+        evaluate("window.receiveNative({type:'connection',url:'https://monitor.example.com'})");
+        evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsJson + "})");
+        awaitScript("document.querySelector('[data-limit-warning=\"exhausted\"]') && document.querySelector('[data-limit-warning=\"low\"]')");
+        assertEquals("true", evaluate("document.querySelectorAll('[data-limit-warning]').length === 2"));
+
+        evaluate("document.querySelector('[data-page=\"limits\"]').click()");
+        awaitScript("document.querySelector('[data-limit-account]') && document.querySelector('[data-limit-warning=\"exhausted\"]') && document.querySelector('[data-limit-warning=\"low\"]')");
+
+        evaluate("document.querySelector('[data-page=\"sessions\"]').click()");
+        awaitScript("document.querySelector('[data-session-tool=\"codex\"]')");
+        evaluate("document.querySelector('[data-session-tool=\"codex\"]').click()");
+        awaitScript("document.querySelector('[data-session-tool-subtotal=\"codex\"]')");
+        assertEquals("true", evaluate("(() => { const el = document.querySelector('[data-session-tool-subtotal=\"codex\"]'); return Boolean(el) && el.innerText.includes('25.0%') && el.innerText.includes('250') && el.innerText.includes('$0.50'); })()"));
+
+        // Reasonix sessions without period.clients.reasonix stay un-summed (#1661).
+        evaluate("document.querySelector('[data-session-tool=\"reasonix\"]').click()");
+        awaitScript("document.querySelector('[data-session-tool-subtotal=\"reasonix\"]')");
+        assertEquals("true", evaluate("document.querySelector('[data-session-tool-subtotal=\"reasonix\"]').innerText.includes('—')"));
+    }
+
+    @Test public void compactDetailTokensPersistsAndTransientExactResetsOnRecreate() throws Exception {
+        awaitConnectionPage();
+        String nowIso = java.time.Instant.now().toString();
+        org.json.JSONObject periods = new org.json.JSONObject()
+                .put("today", new org.json.JSONObject()
+                        .put("totalTokens", 2500)
+                        .put("costUsd", 1.0)
+                        .put("clients", new org.json.JSONObject().put("codex", 2500))
+                        .put("clientCosts", new org.json.JSONObject().put("codex", 1.0)));
+        String statsJson = new org.json.JSONObject()
+                .put("subscriptionsUpdatedAt", "")
+                .put("periods", periods)
+                .put("devices", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("deviceId", "compact-pc").put("updatedAt", nowIso).put("stale", false).put("periods", periods)))
+                .toString();
+
+        // Enable compactDetailTokens in Settings.
+        evaluate("document.getElementById('compact-detail-tokens').click()");
+        awaitScript("document.getElementById('compact-detail-tokens').checked === true");
+
+        evaluate("window.receiveNative({type:'connection',url:'https://monitor.example.com'})");
+        evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsJson + "})");
+        awaitScript("document.querySelector('#overview-breakdown [data-detail-token-toggle=\"true\"]')");
+        assertEquals("true", evaluate("document.querySelector('#overview-breakdown [data-detail-token-toggle=\"true\"]').innerText.trim() === '2.5K'"));
+
+        // Tap once to toggle transient exact display in memory.
+        evaluate("document.querySelector('#overview-breakdown [data-detail-token-toggle=\"true\"]').click()");
+        awaitScript("document.querySelector('#overview-breakdown [data-detail-token-toggle=\"true\"]').innerText.trim() === '2,500'");
+
+        // Recreate resets transient override back to compact while keeping persisted compactDetailTokens=true.
+        scenario.recreate();
+        awaitConnectionPage();
+        assertEquals("true", evaluate("JSON.parse(window.HubNative.initialDisplayPrefs()).compactDetailTokens === true"));
+        evaluate("window.receiveNative({type:'connection',url:'https://monitor.example.com'})");
+        evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsJson + "})");
+        awaitScript("document.querySelector('#overview-breakdown [data-detail-token-toggle=\"true\"]')");
+        assertEquals("true", evaluate("document.querySelector('#overview-breakdown [data-detail-token-toggle=\"true\"]').innerText.trim() === '2.5K'"));
+    }
+
+    private static String sha256HexText(String value) throws Exception {
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(value.getBytes(StandardCharsets.UTF_8));
+        StringBuilder hex = new StringBuilder(64);
+        for (byte b : digest) {
+            hex.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+        }
+        return hex.toString();
     }
 
     private static String testStats(boolean completed) throws Exception {

@@ -143,6 +143,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   displayPrefs = {
     separateQoderClients: false,
     exactTrendTokens: false,
+    compactDetailTokens: false,
     theme: 'obsidian',
     periodTabOrder: [],
   },
@@ -1024,6 +1025,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onChangeDisplayPrefs({ ...displayPrefs, exactTrendTokens: checked })
               }
               ariaLabel="趋势详情显示精确 Token 数"
+            />
+          </div>
+
+          <div className="pt-3.5 border-t border-[var(--tm-border-subtle)] flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold text-[var(--tm-text-primary)]">
+                明细 Token 紧凑显示
+              </h3>
+              <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-1">
+                开启后在总览分布、会话及设备明细中使用紧凑计数，点击数值可临时切换为精确计数。
+              </p>
+            </div>
+            <ToggleSwitch
+              id="compact-detail-tokens"
+              checked={displayPrefs.compactDetailTokens}
+              onChange={(checked) =>
+                onChangeDisplayPrefs({ ...displayPrefs, compactDetailTokens: checked })
+              }
+              ariaLabel="明细 Token 紧凑显示"
             />
           </div>
 

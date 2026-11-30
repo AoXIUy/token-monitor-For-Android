@@ -1,6 +1,7 @@
 import type {
-  BreakdownKind, DailyHistoryRow, DeviceData, LimitAccountPresentationMap, LimitProvider, ModelTokenComponents, MonitorStats,
-  PeriodData, PeriodId, QuotaWindow, SessionDevice, SessionRow, SessionStatusResult, SubscriptionRow,
+  AllTimeProjectsState, BreakdownKind, DailyHistoryRow, DeviceData, LimitAccountPresentationMap, LimitProvider, LimitWarningLevel,
+  ModelTokenComponents, MonitorStats, PeriodData, PeriodId, QuotaWindow, SessionDevice, SessionRow, SessionStatusResult,
+  SessionToolSubtotal, SubscriptionRow,
 } from '../types/monitor';
 
 export interface Selection {
@@ -60,6 +61,12 @@ export interface FixedRangeResolution {
   projectedStats: MonitorStats | null;
   reason: string;
 }
+export interface AllTimeProjectsResolution {
+  status: 'native' | 'loading' | 'ready' | 'partial';
+  projectedStats: MonitorStats | null;
+  pendingCount: number;
+  recoveredCount: number;
+}
 export interface SessionListPresentation {
   heading: string;
   detailHeading: string;
@@ -76,6 +83,7 @@ export interface MonitorModelApi {
   isDerivedPeriod(value?: string): boolean;
   normalizePeriodTabOrder(value: unknown): PeriodId[];
   resolveFixedRange(stats: MonitorStats | null, period: PeriodId, payload?: unknown, now?: number): FixedRangeResolution;
+  resolveAllTimeProjects(stats: MonitorStats | null, payload?: AllTimeProjectsState | null): AllTimeProjectsResolution;
   select(stats: MonitorStats | null, deviceId: string, period: PeriodId, now?: number): Selection;
   breakdown(period: PeriodData | null, kind: Exclude<BreakdownKind, 'devices'>, options?: { separateQoderClients?: boolean }): BreakdownRow[];
   deviceBreakdown(stats: MonitorStats | null, period: PeriodId, now?: number, options?: { separateQoderClients?: boolean }): DeviceBreakdownRow[];
@@ -89,6 +97,12 @@ export interface MonitorModelApi {
   sessionAgeShort(value?: string | number | null, now?: number): string;
   sessionAgeText(value?: string | number | null, now?: number): string;
   filterSessionTools(rows: SessionRow[], tool?: string): { rows: SessionRow[]; tools: string[]; tool: string };
+  sessionToolSubtotal(
+    period: PeriodData | null | undefined,
+    rows: SessionRow[],
+    client: string,
+    options?: { incomplete?: boolean },
+  ): SessionToolSubtotal | null;
   filterSessionStatuses(statuses: SessionStatusResult[], filter?: 'all' | 'running' | 'waiting' | 'ended'): {
     counts: { running: number; waiting: number; ended: number }; indices: number[];
   };
@@ -115,6 +129,7 @@ export interface MonitorModelApi {
   limitBalanceDetails(provider: LimitProvider): Array<{key: string; label: string; value: string}>;
   quotaTrendBounds(provider: LimitProvider, window: QuotaWindow, now: number): { start: number; end: number; cycle: boolean };
   quota(provider: LimitProvider, window: QuotaWindow, options?: { showUsed?: boolean }): { label: string; value: string; percent: number | null; remaining?: boolean; detail?: string; description?: string };
+  limitWarning(input: number | { percent: number | null; remaining?: boolean } | null | undefined): LimitWarningLevel;
   limitWindows(provider: LimitProvider): QuotaWindow[];
   limitHasHistory(provider: LimitProvider): boolean;
   subscriptionAmount(row: SubscriptionRow): number | null;

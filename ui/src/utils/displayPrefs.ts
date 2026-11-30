@@ -9,6 +9,7 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
   return {
     separateQoderClients: input.separateQoderClients === true,
     exactTrendTokens: input.exactTrendTokens === true,
+    compactDetailTokens: input.compactDetailTokens === true,
     theme: sanitizeThemePreference(input.theme),
     periodTabOrder: sanitizePeriodTabOrder(input.periodTabOrder),
   };

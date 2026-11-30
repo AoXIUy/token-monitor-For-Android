@@ -12,6 +12,11 @@ import {
   receiveFixedRangeResult,
   sanitizePeriodTabOrder,
 } from './fixedRangeState.js';
+import {
+  createInitialAllTimeProjectsState,
+  pauseAllTimeProjectsLoading,
+  receiveAllTimeProjectsResult,
+} from './allTimeProjectsState.js';
 
 /** @type {readonly import('./types/monitor').ThemeId[]} */
 export const THEME_IDS = Object.freeze(['obsidian', 'daylight', 'amber', 'emerald', 'nebula', 'frost']);
@@ -198,13 +203,14 @@ export function createInitialState() {
     approvalsPending: false,
     connectPending: false, formError: '', connectionEpoch: 0,
     limitsPrefs: { hideUncollected: true, showRemaining: false, hiddenAccountHashes: [] },
-    displayPrefs: { separateQoderClients: false, exactTrendTokens: false, theme: 'obsidian', periodTabOrder: [] },
+    displayPrefs: { separateQoderClients: false, exactTrendTokens: false, compactDetailTokens: false, theme: 'obsidian', periodTabOrder: [] },
     systemDark: true,
     imeVisible: false,
     limitAccountPresentation: {},
     reports: createInitialReportsState(),
     agManager: createInitialAgManagerState(),
     fixedRange: createInitialFixedRangeState(),
+    allTimeProjects: createInitialAllTimeProjectsState(),
   };
 }
 
@@ -229,6 +235,8 @@ export function receiveNativeMessage(state, message) {
       return { ...state, agManager: receiveAgManagerError(state.agManager, message) };
     case 'fixedRangeResult':
       return { ...state, fixedRange: receiveFixedRangeResult(state.fixedRange, message) };
+    case 'allTimeProjectsResult':
+      return { ...state, allTimeProjects: receiveAllTimeProjectsResult(state.allTimeProjects, message) };
     case 'appUpdate': {
       /** @param {string} key @param {number} limit */
       const text = (key, limit) => typeof message[key] === 'string' ? String(message[key]).slice(0, limit) : '';
@@ -363,6 +371,9 @@ export function receiveNativeMessage(state, message) {
           exactTrendTokens: typeof message.exactTrendTokens === 'boolean'
             ? message.exactTrendTokens
             : state.displayPrefs.exactTrendTokens,
+          compactDetailTokens: typeof message.compactDetailTokens === 'boolean'
+            ? message.compactDetailTokens
+            : state.displayPrefs.compactDetailTokens,
           theme: parsedTheme ?? state.displayPrefs.theme,
           periodTabOrder: Array.isArray(message.periodTabOrder)
             ? sanitizePeriodTabOrder(message.periodTabOrder)
@@ -423,6 +434,9 @@ export function receiveNativeMessage(state, message) {
       fixedRange: message.foreground
         ? state.fixedRange
         : pauseFixedRangeLoading(state.fixedRange),
+      allTimeProjects: message.foreground
+        ? state.allTimeProjects
+        : pauseAllTimeProjectsLoading(state.allTimeProjects),
     };
     case 'notifications':
       return {

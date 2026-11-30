@@ -63,6 +63,14 @@ final class HubClient {
         return getUrl(spec, spec.fixedRangesPageEndpoint(deviceId, revision, page), 1024 * 1024);
     }
 
+    JSONObject allTimeProjectsIndex(ConnectionSpec spec, String deviceId) throws Exception {
+        return getUrl(spec, spec.allTimeProjectsIndexEndpoint(deviceId), 64 * 1024);
+    }
+
+    String allTimeProjectsPageRaw(ConnectionSpec spec, String deviceId, String revision, int page) throws Exception {
+        return getUrlText(spec, spec.allTimeProjectsPageEndpoint(deviceId, revision, page), 1024 * 1024);
+    }
+
     JSONObject devices(ConnectionSpec spec) throws Exception {
         return get(spec, "/api/devices");
     }
@@ -81,6 +89,10 @@ final class HubClient {
     }
 
     private JSONObject getUrl(ConnectionSpec spec, String url, int maxBytes) throws Exception {
+        return new JSONObject(getUrlText(spec, url, maxBytes));
+    }
+
+    private String getUrlText(ConnectionSpec spec, String url, int maxBytes) throws Exception {
         if (cancelled) throw new IOException("Cancelled");
         URL parsed = new URL(url);
         if ("http".equalsIgnoreCase(parsed.getProtocol()) && !spec.allowHttp) {
@@ -123,7 +135,7 @@ final class HubClient {
                     if (output.size() + count > maxBytes) throw new HubError(status, "Hub 响应超过大小限制");
                     output.write(buffer, 0, count);
                 }
-                return new JSONObject(output.toString(StandardCharsets.UTF_8.name()));
+                return output.toString(StandardCharsets.UTF_8.name());
             }
         } finally {
             connection.disconnect();
