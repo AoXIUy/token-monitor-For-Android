@@ -2897,6 +2897,61 @@ public final class StartupTest {
         assertEquals("true", evaluate("document.querySelector('#overview-breakdown [data-detail-token-toggle=\"true\"]').innerText.trim() === '2.5K'"));
     }
 
+    @Test public void modelBreakdownFilterAndSessionStatusRingGlyphsRenderCleanly() throws Exception {
+        awaitConnectionPage();
+        String nowIso = java.time.Instant.now().toString();
+        org.json.JSONObject sessions = new org.json.JSONObject()
+                .put("codex:run-1", new org.json.JSONObject()
+                        .put("client", "codex").put("sessionId", "run-1")
+                        .put("title", "Running Turn").put("totalTokens", 1200)
+                        .put("costUsd", 0.5).put("lastUsedAt", nowIso).put("turnEnded", false))
+                .put("claude:end-1", new org.json.JSONObject()
+                        .put("client", "claude").put("sessionId", "end-1")
+                        .put("title", "Interrupted Turn").put("totalTokens", 800)
+                        .put("costUsd", 0.3).put("lastUsedAt", nowIso).put("turnEnded", true));
+        org.json.JSONObject models = new org.json.JSONObject()
+                .put("claude-sonnet-4-5", 800)
+                .put("gpt-5.4", 1200);
+        org.json.JSONObject modelCosts = new org.json.JSONObject()
+                .put("claude-sonnet-4-5", 0.3)
+                .put("gpt-5.4", 0.5);
+        org.json.JSONObject today = new org.json.JSONObject()
+                .put("totalTokens", 2000)
+                .put("costUsd", 0.8)
+                .put("models", models)
+                .put("modelCosts", modelCosts)
+                .put("sessions", sessions);
+        org.json.JSONObject periods = new org.json.JSONObject().put("today", today);
+        String statsJson = new org.json.JSONObject()
+                .put("subscriptionsUpdatedAt", "")
+                .put("periods", periods)
+                .put("devices", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("deviceId", "filter-pc").put("updatedAt", nowIso).put("stale", false).put("periods", periods)))
+                .toString();
+
+        evaluate("window.receiveNative({type:'connection',url:'https://monitor.example.com'})");
+        evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsJson + "})");
+        awaitScript("document.querySelector('#overview-breakdown [data-breakdown=\"models\"]')");
+
+        evaluate("document.querySelector('#overview-breakdown [data-breakdown=\"models\"]').click()");
+        awaitScript("document.querySelector('#overview-breakdown [data-breakdown-search=\"true\"]')");
+        assertEquals("true", evaluate("document.body.innerText.includes('claude-sonnet-4-5') && document.body.innerText.includes('gpt-5.4')"));
+
+        // Filter to a matching model; top hero period total must remain 2,000 / 2K.
+        evaluate("(() => { const el = document.querySelector('#overview-breakdown [data-breakdown-search=\"true\"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, 'claude'); el.dispatchEvent(new Event('input', { bubbles: true })); })()");
+        awaitScript("document.querySelector('#overview-breakdown').innerText.includes('claude-sonnet-4-5') && !document.querySelector('#overview-breakdown').innerText.includes('gpt-5.4') && document.body.innerText.includes('2K')");
+
+        // Non-matching query displays empty message and clear button; clearing restores both models.
+        evaluate("(() => { const el = document.querySelector('#overview-breakdown [data-breakdown-search=\"true\"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, 'nonexistent'); el.dispatchEvent(new Event('input', { bubbles: true })); })()");
+        awaitScript("document.querySelector('#overview-breakdown [data-breakdown-search-clear=\"true\"]') && document.querySelector('#overview-breakdown').innerText.includes('没有匹配的模型')");
+        evaluate("document.querySelector('#overview-breakdown [data-breakdown-search-clear=\"true\"]').click()");
+        awaitScript("document.querySelector('#overview-breakdown').innerText.includes('gpt-5.4')");
+
+        // Verify SVG status ring glyphs on Sessions page (#1749).
+        evaluate("document.querySelector('[data-page=\"sessions\"]').click()");
+        awaitScript("document.querySelector('[data-session-state=\"running\"] [data-session-glyph=\"running\"] svg circle') && document.querySelector('[data-session-state=\"ended\"] [data-session-glyph=\"ended\"] svg path')");
+    }
+
     private static String sha256HexText(String value) throws Exception {
         byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(value.getBytes(StandardCharsets.UTF_8));

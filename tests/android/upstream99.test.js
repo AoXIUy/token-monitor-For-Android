@@ -72,7 +72,7 @@ test('v0.99.0: docs/upstream-files.json tracks activity/live commits and verifie
 
   const liveEntry = meta.files.find((entry) => entry.path === 'src/shared/sessionLive.js');
   assert.ok(liveEntry);
-  assert.equal(liveEntry.sourceCommit, '2bec96a574deb92040567970bf6825ebfa9dc4d4');
+  assert.match(String(liveEntry.sourceCommit), /^[0-9a-f]{40}$/);
 
   for (const entry of meta.files) {
     const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, entry.path))).digest('hex');

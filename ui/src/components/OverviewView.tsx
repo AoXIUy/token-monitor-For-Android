@@ -1802,7 +1802,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           }))}
         />
 
-        {(totalRawBreakdownCount > 5 || breakdownSearch !== '') && (
+        {((effectiveBreakdownKind === 'models' && totalRawBreakdownCount > 0) ||
+          totalRawBreakdownCount > 5 ||
+          breakdownSearch !== '') && (
           <SearchField
             value={breakdownSearch}
             onChange={(val) => {
@@ -1968,15 +1970,30 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               );
             })}
           </div>
+        ) : searchKeyword ? (
+          <div className="py-6 flex flex-col items-center gap-2 text-center">
+            <p className="text-xs text-[var(--tm-text-muted)]">
+              {effectiveBreakdownKind === 'models' ? '没有匹配的模型' : '无匹配的分布项'}
+            </p>
+            <button
+              type="button"
+              data-breakdown-search-clear="true"
+              onClick={() => {
+                setBreakdownSearch('');
+                setShowAllBreakdown(false);
+              }}
+              className="min-h-[44px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-accent-text)] active:scale-[0.97] transition-all"
+            >
+              清除筛选
+            </button>
+          </div>
         ) : (
           <p className="text-center text-xs text-[var(--tm-text-muted)] py-6">
-            {searchKeyword
-              ? '无匹配的分布项'
-              : effectiveBreakdownKind === 'projects' && period === 'allTime' && allTimeProjectsLoading
-                ? '正在向 Hub 拉取完整项目明细…'
-                : effectiveBreakdownKind === 'projects' && detailsAvailable === false
-                  ? '当前范围包含历史记录汇总，暂不含项目分布明细'
-                  : '此周期暂无明细'}
+            {effectiveBreakdownKind === 'projects' && period === 'allTime' && allTimeProjectsLoading
+              ? '正在向 Hub 拉取完整项目明细…'
+              : effectiveBreakdownKind === 'projects' && detailsAvailable === false
+                ? '当前范围包含历史记录汇总，暂不含项目分布明细'
+                : '此周期暂无明细'}
           </p>
         )}
 

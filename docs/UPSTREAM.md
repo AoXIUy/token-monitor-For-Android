@@ -8,6 +8,11 @@ Android 源码从现有工作区的 `android/` 提取，初次提取版本为 **
 
 ## 共享模块
 
+2026-12-01 增量同步与适配主线 `v0.102.0`（**`15216847b2006c0b42e87f6e0c8a681cca43b0d9`**）：逐字节同步上游 `src/shared/sessionLive.js`（`cf73a064`，升级运行与结束状态圆环 SVG 路径，共用圆环旋转闭合与对勾标记），其余 12 个既有共享计算模块无上游变更并保持逐字节 SHA-256 一致，且 `clientCatalog.js` 与配额窗口标签无变更（`WidgetLayoutPolicy.java` 无需调整）。完成全部只读客户端适配：
+- 总览「用量分布」切换至「模型」维度时，只要模型数量 `> 0` 即始终展示名称搜索栏（不再要求超过 5 项，保持所选周期顶部总计不变，`#1750`），无匹配结果时显示「没有匹配的模型」并提供可点击的「清除筛选」按钮；
+- 会话列表状态胶囊对齐 `#1749` 描边 SVG 状态指示：运行中显示静态描边开环圆弧，本轮结束切换为闭合圆环与对勾，等待输入保持双竖线停顿符号，避免低帧率软件渲染下持续 CSS 旋转动画阻塞主线程；
+- 核验 `#1457`（Claude 本地斜杠命令与中断不再误标为运行中）及 `#1757`（Mistral Vibe 3.x 统一会话用量恢复）通过既有 Hub 统计字段自动呈现。桌面端跟随系统浅/深色配色重写与透明玻璃默认值下调（`#1601`、`#1758`，Android 已具备 6 套主题与 `auto` 跟随系统）、macOS 小组件外观选项（`#1601`）、Codex 本机切换与活动状态设置（`#1744`）、Widget GPU 模糊剔除（`#1756`）、Copilot 登录弹窗保持验证码（`#1656`）、Edge Dock 失败提供商占位及支出弹窗（`#1742`、`#1747`）、Live Flow 拓扑工具色（`#1745`）、日常增量历史刷新（`#1748`）及 New API 10 秒超时（`#1181`）属于桌面采集或桌面窗口实现，不改变 Android 只读 Hub 边界。
+
 2026-11-30 增量同步与适配主线 `v0.100.0` + `v0.100.1` + `v0.101.0`（**`78df916fbd02ccf01cda636c400f257d4964649c`**）：逐字节同步上游 `src/shared/clientCatalog.js`（`6d13b00b`，仅更新自同步注释，无新增客户端 ID）与 `src/shared/fixedPeriodRanges.js`（自 `src/electron/renderer/fixedPeriodRanges.js` `@ 61032c03` 同步，新增按设备时区的下一自然日边界查找 `nextDeviceDayBoundary()`），其余 11 个既有共享计算模块无上游变更并保持逐字节 SHA-256 一致。完成全部只读客户端适配：
 - 当设备或全量统计因负载裁剪了累计项目明细（`allTimeProjectsOmitted` + `stats.allTimeProjectRevisions`）且允许展示项目时，原生侧通过只读端点 `GET /api/all-time-projects`（`MAX_ALL_TIME_PROJECT_PAGES = 32`）按修订号拉取分页索引与原始 `rows` 页数据，由纯 Java `ProjectPagesVerifier` 对逐页原始 `"rows"` 数组拼装后的扁平数组验证 UTF-8 SHA-256 摘要，验证通过后合并至设备与 `allTime.projects` 视图（`#1726`），并在不完整或旧版 Hub / Worker 404 时平滑降级与提示；
 - 会话列表与详情在按工具筛选时新增 `MonitorModel.sessionToolSubtotal()` 工具小计卡片（展示工具汇总 Token、占本周期总量比例 `sharePct` 及费用，`#1710`、`#1739`），保持 Reasonix（`#1661`）、不完整汇总及 `tokenDataUnavailable` 场景不混算缺失流水；

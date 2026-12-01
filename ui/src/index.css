@@ -946,3 +946,22 @@
     animation-iteration-count: infinite !important;
   }
 }
+
+.tm-session-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.tm-session-ring svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  display: block;
+}
+
+.tm-session-ring--spin circle {
+  stroke-dasharray: 68 32;
+  stroke-dashoffset: 18;
+}

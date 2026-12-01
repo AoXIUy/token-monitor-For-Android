@@ -59,10 +59,10 @@ function loadBrowserBundle() {
   return window;
 }
 
-test('v0.101.0: docs/upstream-files.json records v0.101.0 and verifies SHA-256 across all shared modules', () => {
+test('v0.101.0: docs/upstream-files.json records valid upstream metadata and verifies SHA-256 across all shared modules', () => {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/upstream-files.json'), 'utf8'));
-  assert.equal(meta.upstreamVersion, '0.101.0');
-  assert.equal(meta.upstreamCommit, '78df916fbd02ccf01cda636c400f257d4964649c');
+  assert.match(String(meta.upstreamVersion), /^\d+\.\d+\.\d+$/);
+  assert.match(String(meta.upstreamCommit), /^[0-9a-f]{40}$/);
 
   const catalogEntry = meta.files.find((entry) => entry.path === 'src/shared/clientCatalog.js');
   assert.ok(catalogEntry);

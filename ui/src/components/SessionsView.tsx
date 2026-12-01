@@ -84,7 +84,64 @@ export function renderStatusText(status: SessionStatusResult) {
       aria-label={`会话状态：${status.label}${inferred ? '，根据最近活动推断' : ''}`}
       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${pillClass}`}
     >
-      <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
+      {isRunning ? (
+        <span
+          className="tm-session-ring tm-session-ring--spin shrink-0"
+          data-session-glyph="running"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="9" pathLength={100} />
+          </svg>
+        </span>
+      ) : isEnded ? (
+        <span
+          className="tm-session-ring tm-session-ring--ended shrink-0"
+          data-session-glyph="ended"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="9" pathLength={100} />
+            <path d="m8.7 12.2 2.1 2.1 4.5-4.6" pathLength={1} />
+          </svg>
+        </span>
+      ) : isWaiting ? (
+        <span
+          className="tm-session-ring tm-session-ring--waiting shrink-0"
+          data-session-glyph="waiting"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+          >
+            <path d="M8 5v14M16 5v14" pathLength={1} />
+          </svg>
+        </span>
+      ) : (
+        <i
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`}
+          data-session-glyph={status.state}
+          aria-hidden="true"
+        />
+      )}
       <span>{status.label}</span>
       {inferred && <span className="text-[11px] opacity-85">(推断)</span>}
     </span>

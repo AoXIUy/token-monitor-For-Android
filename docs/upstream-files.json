@@ -26,9 +26,9 @@
     },
     {
       "path": "src/shared/sessionLive.js",
-      "sha256": "278c8a86c7b2e29eeedcaeca8a9c5e468e261ee2562b6cf638953d197077528b",
+      "sha256": "68294bf00ef3c56d854b795ba6717c3410be4447e6b6c126e2732f00c22ed2cb",
       "sourcePath": "src/shared/sessionLive.js",
-      "sourceCommit": "2bec96a574deb92040567970bf6825ebfa9dc4d4"
+      "sourceCommit": "cf73a06428023d93652ef0b77c327736df34c474"
     },
     {
       "path": "src/shared/limits/windowLabels.js",
@@ -75,6 +75,6 @@
       "sourceCommit": "61032c03ae283bc09e393624b9046a747d91c403"
     }
   ],
-  "upstreamVersion": "0.101.0",
-  "upstreamCommit": "78df916fbd02ccf01cda636c400f257d4964649c"
+  "upstreamVersion": "0.102.0",
+  "upstreamCommit": "15216847b2006c0b42e87f6e0c8a681cca43b0d9"
 }
