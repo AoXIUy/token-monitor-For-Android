@@ -749,8 +749,8 @@ function Dashboard({
           ...previous.appUpdate,
           checking: false,
           checkedAt: Date.now(),
-          currentVersion: previous.appUpdate.currentVersion || '1.30.0',
-          latestVersion: previous.appUpdate.currentVersion || '1.30.0',
+          currentVersion: previous.appUpdate.currentVersion || '1.31.0',
+          latestVersion: previous.appUpdate.currentVersion || '1.31.0',
           available: false,
         }),
       );
