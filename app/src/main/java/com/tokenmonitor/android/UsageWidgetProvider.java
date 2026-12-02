@@ -115,26 +115,30 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
         boolean failed = snapshot.optBoolean("failed");
         String datePart = hasData ? new SimpleDateFormat("MM-dd", Locale.getDefault()).format(new Date(fetchedAt)) : "";
         String timestamp = hasData ? new SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(new Date(fetchedAt)) : "";
+        boolean auth = snapshot.optBoolean("authentication");
         String status = !connected ? context.getString(R.string.widget_connect)
-                : snapshot.optBoolean("authentication") ? context.getString(R.string.widget_authentication)
+                : auth ? context.getString(R.string.widget_authentication)
                 : failed ? context.getString(hasData ? R.string.widget_offline_snapshot : R.string.widget_offline)
                 : hasData ? context.getString(R.string.widget_snapshot) : context.getString(R.string.widget_waiting);
         String updatedText = hasData ? status + " · " + timestamp : status;
-        int updatedColor = failed ? Color.rgb(241, 217, 115) : Color.rgb(163, 173, 187);
+        int updatedColor = (connected && (failed || auth)) ? Color.rgb(241, 217, 115) : Color.rgb(163, 173, 187);
 
         RemoteViews views;
         if (kind == WidgetLayoutPolicy.Kind.COMPACT && size == WidgetLayoutPolicy.Size.COMPACT_BAR) {
             views = new RemoteViews(context.getPackageName(), R.layout.widget_compact_2x1);
+            boolean showBarError = connected && (failed || auth);
             views.setTextViewText(R.id.widget_period, hasData
-                    ? datePart + " · " + context.getString(R.string.widget_today_short)
+                    ? datePart + " · " + (showBarError ? status : context.getString(R.string.widget_today_short))
                     : context.getString(R.string.widget_today));
+            views.setTextColor(R.id.widget_period,
+                    hasData && showBarError ? Color.rgb(241, 217, 115) : Color.rgb(163, 173, 187));
             views.setTextViewText(R.id.widget_tokens, hasData ? snapshot.optString("tokens", "—") : "—");
             String barSub = !connected ? context.getString(R.string.widget_connect)
-                    : failed && !hasData ? context.getString(R.string.widget_offline)
+                    : showBarError && !hasData ? status
                     : hasData ? snapshot.optString("cost", "—")
                     : context.getString(R.string.widget_waiting);
             views.setTextViewText(R.id.widget_cost, barSub);
-            int barSubColor = failed ? Color.rgb(241, 217, 115)
+            int barSubColor = showBarError ? Color.rgb(241, 217, 115)
                     : (!connected || !hasData || "—".equals(barSub)) ? Color.rgb(163, 173, 187)
                     : Color.rgb(183, 234, 212);
             views.setTextColor(R.id.widget_cost, barSubColor);
@@ -170,7 +174,7 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
                     : R.layout.widget_periods_medium;
             views = new RemoteViews(context.getPackageName(), layoutId);
             views.setTextViewText(R.id.widget_period, hasData
-                    ? context.getString(R.string.widget_today_short) + " · " + datePart
+                    ? datePart + " · " + context.getString(R.string.widget_today_short)
                     : context.getString(R.string.widget_today_short));
             views.setTextViewText(R.id.widget_tokens, hasData ? snapshot.optString("tokens", "—") : "—");
             views.setTextViewText(R.id.widget_cost, hasData ? snapshot.optString("cost", "—") : "—");
@@ -295,11 +299,15 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(labelId, item.optString("label", "配额"));
         int pct = Math.max(0, Math.min(100, item.optInt("percent", 0)));
         boolean warn = item.optBoolean("warn", false);
+        boolean showWarn = warn || pct >= 95;
         views.setTextViewText(valueId, item.optString("value", pct + "%") + " 已用");
-        views.setTextColor(valueId, warn ? Color.rgb(241, 217, 115) : Color.rgb(115, 189, 245));
-        views.setViewVisibility(barOkId, warn ? View.GONE : View.VISIBLE);
-        views.setViewVisibility(barWarnId, warn ? View.VISIBLE : View.GONE);
-        views.setProgressBar(warn ? barWarnId : barOkId, 100, pct, false);
+        int valueColor = pct >= 95 ? Color.rgb(249, 164, 176)
+                : showWarn ? Color.rgb(241, 217, 115)
+                : Color.rgb(115, 189, 245);
+        views.setTextColor(valueId, valueColor);
+        views.setViewVisibility(barOkId, showWarn ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(barWarnId, showWarn ? View.VISIBLE : View.GONE);
+        views.setProgressBar(showWarn ? barWarnId : barOkId, 100, pct, false);
     }
 
     private static String formatTopClients(JSONArray topClients) {

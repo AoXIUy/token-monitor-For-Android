@@ -113,6 +113,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:paddingStart="0dp"
+            android:paddingEnd="5dp"
             android:orientation="vertical">
             <TextView
                 android:id="@+id/widget_cost_label"
@@ -141,18 +143,24 @@
                 android:autoSizeMaxTextSize="14sp"
                 android:autoSizeStepGranularity="1sp" />
         </LinearLayout>
+        <FrameLayout
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginVertical="3dp"
+            android:background="#1D222A"
+            android:importantForAccessibility="no" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:paddingStart="8dp"
-            android:paddingEnd="0dp"
+            android:paddingStart="5dp"
+            android:paddingEnd="5dp"
             android:orientation="vertical">
             <TextView
                 android:includeFontPadding="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/widget_cache"
+                android:text="@string/widget_cache_short"
                 android:textColor="#A3ADBB"
                 android:textSize="11sp"
                 android:maxLines="1"
@@ -174,18 +182,24 @@
                 android:autoSizeMaxTextSize="14sp"
                 android:autoSizeStepGranularity="1sp" />
         </LinearLayout>
+        <FrameLayout
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginVertical="3dp"
+            android:background="#1D222A"
+            android:importantForAccessibility="no" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:paddingStart="8dp"
+            android:paddingStart="5dp"
             android:paddingEnd="0dp"
             android:orientation="vertical">
             <TextView
                 android:includeFontPadding="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/widget_devices"
+                android:text="@string/widget_devices_short"
                 android:textColor="#A3ADBB"
                 android:textSize="11sp"
                 android:maxLines="1"

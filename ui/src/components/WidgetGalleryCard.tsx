@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
-  Gauge,
-  Layers,
   LayoutGrid,
   Maximize2,
   RefreshCw,
@@ -48,9 +46,9 @@ const WidgetRefreshBadge: React.FC<{
   variant === 'pill' ? (
     <span
       aria-hidden="true"
-      className="h-[30px] px-2.5 rounded-[14px] bg-[#1A1F26] border border-[#2C333E] inline-flex items-center gap-1 text-[11px] font-medium text-[#B7EAD4] shrink-0 whitespace-nowrap"
+      className="h-[30px] px-2.5 rounded-full bg-[#1A1F26] border border-[#2C333E] inline-flex items-center gap-1 text-[11px] font-medium text-[#73BDF5] shrink-0 whitespace-nowrap"
     >
-      <RefreshCw className="w-3 h-3 shrink-0" />
+      <RefreshCw className="w-3 h-3 shrink-0 text-[#B7EAD4]" />
       <span>刷新</span>
     </span>
   ) : (
@@ -58,7 +56,7 @@ const WidgetRefreshBadge: React.FC<{
       aria-hidden="true"
       className={`${
         size === 'sm' ? 'w-7 h-7' : 'w-8 h-8'
-      } rounded-[9px] bg-[#1A1F26] border border-[#2C333E] flex items-center justify-center text-[#B7EAD4] shrink-0`}
+      } rounded-[10px] bg-[#1A1F26] border border-[#2C333E] flex items-center justify-center text-[#B7EAD4] shrink-0`}
     >
       <RefreshCw className="w-3.5 h-3.5" />
     </span>
@@ -453,8 +451,8 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
               {size === '4x3' && preview.cachePct !== null && (
                 <WidgetProgressBar percent={preview.cachePct} />
               )}
-              <div className={`grid grid-cols-3 gap-2 px-2.5 py-2 ${WIDGET_INSET_CLASS}`}>
-                <div className="min-w-0">
+              <div className={`grid grid-cols-3 px-2.5 py-2 ${WIDGET_INSET_CLASS}`}>
+                <div className="min-w-0 pr-2">
                   <div className="text-[11px] text-[#A3ADBB] truncate">
                     {preview.partialCost ? '费用小计' : '费用 · USD'}
                   </div>
@@ -462,13 +460,15 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
                     {preview.todayCost}
                   </div>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 relative px-2">
+                  <span aria-hidden="true" className="absolute left-0 top-0.5 bottom-0.5 w-px bg-[#1D222A]" />
                   <div className="text-[11px] text-[#A3ADBB] truncate">缓存占比</div>
                   <div className="text-xs font-semibold font-mono-tabular text-[#B7EAD4] mt-0.5 truncate">
                     {preview.cacheStr}
                   </div>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 relative pl-2">
+                  <span aria-hidden="true" className="absolute left-0 top-0.5 bottom-0.5 w-px bg-[#1D222A]" />
                   <div className="text-[11px] text-[#A3ADBB] truncate">近期设备</div>
                   <div className="text-xs font-semibold font-mono-tabular text-[#73BDF5] mt-0.5 truncate">
                     {preview.devicesStr}
@@ -490,9 +490,8 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
           {kind === 'periods' && (size === '4x2' || size === '4x3') && (
             <WidgetFrame className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold tracking-wider text-[#B7EAD4] flex items-center gap-1.5 min-w-0 truncate">
-                  <Layers className="w-3.5 h-3.5 text-[#73BDF5] shrink-0" aria-hidden="true" />
-                  <span className="truncate">TOKEN MONITOR · 多周期</span>
+                <span className="text-[11px] font-bold tracking-wider text-[#B7EAD4] min-w-0 truncate">
+                  TOKEN MONITOR · 多周期
                 </span>
                 <WidgetRefreshBadge variant="pill" />
               </div>
@@ -500,7 +499,7 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
               <div className="grid grid-cols-3 gap-1.5">
                 <div className={`${WIDGET_INSET_CLASS} p-2.5 min-w-0`}>
                   <div className="text-[11px] text-[#B7EAD4] truncate tabular-nums">
-                    {preview.hasData ? `今日 · ${preview.dateTag}` : '今日'}
+                    {preview.hasData ? `${preview.dateTag} · 今日` : '今日'}
                   </div>
                   <div className="text-base font-bold font-mono-tabular text-[#EEF5FB] mt-1 truncate">
                     {preview.todayTokens}
@@ -531,8 +530,8 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
 
               {size === '4x3' && (
                 <>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5 text-xs">
-                    <div className="min-w-0">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-2 pt-0.5 text-xs">
+                    <div className="min-w-0 pr-2">
                       <div className="text-[11px] text-[#A3ADBB] truncate">
                         {preview.sevenDayDays > 0 && preview.sevenDayDays < 7
                           ? '7日小计'
@@ -545,19 +544,22 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
                         {preview.sevenDayStr}
                       </div>
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 relative pl-2 sm:px-2">
+                      <span aria-hidden="true" className="absolute left-0 top-0.5 bottom-0.5 w-px bg-[#1D222A]" />
                       <div className="text-[11px] text-[#A3ADBB] truncate">14日峰值</div>
                       <div className="text-[#73BDF5] font-semibold font-mono-tabular mt-0.5 truncate">
                         {preview.peakDayStr}
                       </div>
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 relative pr-2 sm:px-2">
+                      <span aria-hidden="true" className="hidden sm:block absolute left-0 top-0.5 bottom-0.5 w-px bg-[#1D222A]" />
                       <div className="text-[11px] text-[#A3ADBB] truncate">缓存占比</div>
                       <div className="text-[#B7EAD4] font-semibold font-mono-tabular mt-0.5 truncate">
                         {preview.cacheStr}
                       </div>
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 relative pl-2">
+                      <span aria-hidden="true" className="absolute left-0 top-0.5 bottom-0.5 w-px bg-[#1D222A]" />
                       <div className="text-[11px] text-[#A3ADBB] truncate">近期设备</div>
                       <div className="text-[#B7EAD4] font-semibold font-mono-tabular mt-0.5 truncate">
                         {preview.devicesStr}
@@ -579,24 +581,23 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
 
           {kind === 'quota' && (
             <WidgetFrame narrow={size === '2x2'} className="space-y-2.5">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold tracking-wider text-[#B7EAD4] inline-flex items-center gap-1.5 min-w-0 truncate">
-                    <Gauge className="w-3.5 h-3.5 text-[#73BDF5] shrink-0" aria-hidden="true" />
-                    <span className="truncate">{size === '2x2' ? '额度监控' : 'TOKEN MONITOR · 额度'}</span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className="text-[11px] font-bold tracking-wider text-[#B7EAD4] shrink-0 truncate max-w-full">
+                    {size === '2x2' ? '额度监控' : 'TOKEN MONITOR · 额度'}
                   </span>
-                  <WidgetRefreshBadge variant={size === '2x2' ? 'icon' : 'pill'} size="sm" />
+                  {size !== '2x2' && preview.hasData && preview.totalAccounts > 0 && (
+                    <span
+                      className={`text-[11px] tabular-nums truncate min-w-0 ${
+                        preview.alertAccounts > 0 ? 'text-[#F1D973]' : 'text-[#B7EAD4]'
+                      }`}
+                    >
+                      正常 {preview.healthyAccounts}/{preview.totalAccounts}
+                      {preview.alertAccounts > 0 ? ` · 关注 ${preview.alertAccounts}` : ''}
+                    </span>
+                  )}
                 </div>
-                {size !== '2x2' && preview.hasData && preview.totalAccounts > 0 && (
-                  <div
-                    className={`text-[11px] tabular-nums truncate ${
-                      preview.alertAccounts > 0 ? 'text-[#F1D973]' : 'text-[#B7EAD4]'
-                    }`}
-                  >
-                    正常 {preview.healthyAccounts}/{preview.totalAccounts}
-                    {preview.alertAccounts > 0 ? ` · 关注 ${preview.alertAccounts}` : ''}
-                  </div>
-                )}
+                <WidgetRefreshBadge variant={size === '2x2' ? 'icon' : 'pill'} size="sm" />
               </div>
 
               {size === '2x2' && (
@@ -640,7 +641,11 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
                           </span>
                           <span
                             className={`tabular-nums font-semibold shrink-0 ${
-                              qRow.warn ? 'text-[#F1D973]' : 'text-[#73BDF5]'
+                              qRow.pct >= 95
+                                ? 'text-[#F9A4B0]'
+                                : qRow.warn
+                                  ? 'text-[#F1D973]'
+                                  : 'text-[#73BDF5]'
                             }`}
                           >
                             {qRow.pct}% 已用

@@ -5,12 +5,14 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_background"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="9dp">
+    android:paddingStart="12dp"
+    android:paddingTop="3dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="9dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="28dp"
+        android:layout_height="40dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <TextView
@@ -25,20 +27,21 @@
             android:textStyle="bold"
             android:maxLines="1"
             android:ellipsize="end" />
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/widget_refresh"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:background="@drawable/widget_icon_button"
-            android:gravity="center"
-            android:orientation="horizontal"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="@string/widget_refresh_description">
             <ImageView
-                android:layout_width="13dp"
-                android:layout_height="13dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:padding="7.5dp"
+                android:scaleType="fitCenter"
+                android:background="@drawable/widget_icon_button"
                 android:src="@drawable/widget_refresh"
                 android:importantForAccessibility="no" />
-        </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 
     <RelativeLayout

@@ -75,7 +75,7 @@
                 android:includeFontPadding="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="今日 · 04-18"
+                android:text="04-18 · 今日"
                 android:textColor="#B7EAD4"
                 android:textSize="11sp"
                 android:maxLines="1"
