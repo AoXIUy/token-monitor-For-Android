@@ -33,6 +33,7 @@ export interface ThemeMeta {
     textMuted: string;
     accent: string;
     accentSecondary: string;
+    accentGradient?: string;
   };
 }
 
@@ -52,6 +53,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
       textMuted: '#9AA5B4',
       accent: '#B7EAD4',
       accentSecondary: '#73BDF5',
+      accentGradient: 'linear-gradient(90deg, #B7EAD4 0%, #8FD9BE 100%)',
     },
   },
   {
@@ -69,6 +71,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
       textMuted: '#54524E',
       accent: '#1D63B0',
       accentSecondary: '#18794E',
+      accentGradient: 'linear-gradient(90deg, #1D63B0 0%, #18794E 100%)',
     },
   },
   {
@@ -86,6 +89,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
       textMuted: '#A39689',
       accent: '#F59E0B',
       accentSecondary: '#FB923C',
+      accentGradient: 'linear-gradient(90deg, #F59E0B 0%, #FB923C 100%)',
     },
   },
   {
@@ -103,6 +107,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
       textMuted: '#8CAEA2',
       accent: '#5EEAD4',
       accentSecondary: '#B7EAD4',
+      accentGradient: 'linear-gradient(90deg, #5EEAD4 0%, #B7EAD4 100%)',
     },
   },
   {
@@ -120,6 +125,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
       textMuted: '#9694BC',
       accent: '#B394F4',
       accentSecondary: '#73BDF5',
+      accentGradient: 'linear-gradient(90deg, #B394F4 0%, #73BDF5 100%)',
     },
   },
   {
@@ -137,6 +143,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
       textMuted: '#4C607D',
       accent: '#4F46E5',
       accentSecondary: '#18794E',
+      accentGradient: 'linear-gradient(90deg, #4F46E5 0%, #0D9488 100%)',
     },
   },
 ];

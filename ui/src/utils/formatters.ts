@@ -103,8 +103,8 @@ export function clientTone(client?: string): {
     case 'stepfun':
       return {
         text: 'tm-tone-violet',
-        dot: 'bg-violet-400',
-        bar: 'from-violet-400 to-fuchsia-400',
+        dot: 'bg-[#a78bfa]',
+        bar: 'from-[#a78bfa] to-[#e879f9]',
       };
     case 'cursor':
     case 'opencode':

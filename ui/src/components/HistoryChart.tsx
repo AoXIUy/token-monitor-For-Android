@@ -22,7 +22,7 @@ const VIEW_HEIGHT = 124;
 const PLOT_TOP = 14;
 const PLOT_BOTTOM = 110;
 const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
-const PLOT_LEFT = 38;
+const PLOT_LEFT = 40;
 const PLOT_RIGHT = 312;
 const PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
 
@@ -139,19 +139,19 @@ export function HistoryChart({
       }
     >
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-accent-text)] shrink-0">
-            <Activity className="w-3.5 h-3.5 text-[var(--tm-accent)]" aria-hidden="true" />
-            <span>{embedded ? (isBarMode ? '每日柱状图' : '趋势曲线') : '历史用量 · 全部设备'}</span>
-          </span>
-          {!embedded && (
+        {!embedded && (
+          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-accent-text)] shrink-0">
+              <Activity className="w-3.5 h-3.5 text-[var(--tm-accent)]" aria-hidden="true" />
+              <span>历史用量 · 全部设备</span>
+            </span>
             <span className="text-[11px] font-mono-tabular text-[var(--tm-text-secondary)] truncate">
               · {activeRow ? activeRow.date.slice(5) : ''} {formatTrendTokens(selectedValue)}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className={`flex items-center gap-1.5 flex-wrap ${embedded ? 'w-full justify-between' : ''}`}>
           {embedded && (
             <SegmentedControl<'line' | 'bar'>
               size="sm"
@@ -235,21 +235,21 @@ export function HistoryChart({
             <>
               <text
                 x={PLOT_LEFT - 5}
-                y={PLOT_TOP + 3}
+                y={PLOT_TOP + 3.5}
                 textAnchor="end"
                 fill="var(--tm-chart-axis)"
-                fontSize="8.5"
+                fontSize="9.5"
                 fontFamily="var(--font-mono)"
               >
                 {MonitorModel.compact(peak)}
               </text>
               <text
                 x={PLOT_LEFT - 5}
-                y={midY + 3}
+                y={midY + 3.5}
                 textAnchor="end"
                 fill="var(--tm-chart-axis)"
                 fillOpacity="0.88"
-                fontSize="8.5"
+                fontSize="9.5"
                 fontFamily="var(--font-mono)"
               >
                 {MonitorModel.compact(Math.round(peak / 2))}
@@ -258,18 +258,18 @@ export function HistoryChart({
           )}
           <text
             x={PLOT_LEFT - 5}
-            y={PLOT_BOTTOM + 3}
+            y={PLOT_BOTTOM + 3.5}
             textAnchor="end"
             fill="var(--tm-chart-axis)"
             fillOpacity="0.88"
-            fontSize="8.5"
+            fontSize="9.5"
             fontFamily="var(--font-mono)"
           >
             0
           </text>
 
-          {/* Subtle daily average reference line (numeric average is shown in footer below) */}
-          {showAvg && (
+          {/* Subtle daily average reference line in line mode (bar mode draws above bars below) */}
+          {showAvg && !isBarMode && (
             <line
               x1={PLOT_LEFT}
               y1={avgY}
@@ -402,47 +402,82 @@ export function HistoryChart({
 
         {/* Bar mode interactive columns aligned precisely inside the SVG plot area */}
         {isBarMode && (
-          <div
-            className="absolute flex items-end gap-1.5"
-            style={{
-              left: `${(PLOT_LEFT / VIEW_WIDTH) * 100}%`,
-              right: `${((VIEW_WIDTH - PLOT_RIGHT) / VIEW_WIDTH) * 100}%`,
-              top: `${(PLOT_TOP / VIEW_HEIGHT) * 100}%`,
-              bottom: `${((VIEW_HEIGHT - PLOT_BOTTOM) / VIEW_HEIGHT) * 100}%`,
-            }}
-            role="group"
-            aria-label="每日 Token 用量柱状图，轻触柱体查看单日详情"
-          >
-            {dedupedTrend.map((row, index) => {
-              const val = values[index];
-              const pct = val > 0 ? Math.max(4, (val / scaleMax) * 100) : 0;
-              const isSelected = index === resolvedIndex;
-              return (
-                <button
-                  key={row.date}
-                  type="button"
-                  onClick={() => onSelectDate?.(row.date)}
-                  data-trend={row.date}
-                  aria-pressed={isSelected}
-                  aria-label={`${row.date} · ${formatTrendTokens(val)} tokens · ${MonitorModel.money(row.cost)}`}
-                  title={`${row.date} · ${formatTrendTokens(val)}`}
-                  className="trend-col flex-1 h-full flex flex-col justify-end items-center group rounded-t-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] min-h-0"
-                >
-                  <div
-                    style={{
-                      height: `${pct}%`,
-                      backgroundImage: isSelected
-                        ? 'linear-gradient(to top, var(--tm-chart-bar-active-start), var(--tm-chart-bar-active-end))'
-                        : 'linear-gradient(to top, var(--tm-chart-bar-idle-start), var(--tm-chart-bar-idle-end))',
-                    }}
-                    className={`trend-bar w-full max-w-[22px] rounded-t-[3px] transition-all duration-150 ${
-                      isSelected ? 'ring-1 ring-[var(--tm-border-accent)]' : 'group-hover:opacity-90'
+          <>
+            <div
+              className="absolute flex items-end gap-1.5"
+              style={{
+                left: `${(PLOT_LEFT / VIEW_WIDTH) * 100}%`,
+                right: `${((VIEW_WIDTH - PLOT_RIGHT) / VIEW_WIDTH) * 100}%`,
+                top: `${(PLOT_TOP / VIEW_HEIGHT) * 100}%`,
+                bottom: `${((VIEW_HEIGHT - PLOT_BOTTOM) / VIEW_HEIGHT) * 100}%`,
+              }}
+              role="group"
+              aria-label="每日 Token 用量柱状图，轻触柱体查看单日详情"
+            >
+              {dedupedTrend.map((row, index) => {
+                const val = values[index];
+                const pct = val > 0 ? Math.max(4, (val / scaleMax) * 100) : 0;
+                const isSelected = index === resolvedIndex;
+                return (
+                  <button
+                    key={row.date}
+                    type="button"
+                    onClick={() => onSelectDate?.(row.date)}
+                    data-trend={row.date}
+                    aria-pressed={isSelected}
+                    aria-label={`${row.date} · ${formatTrendTokens(val)} tokens · ${MonitorModel.money(row.cost)}`}
+                    title={`${row.date} · ${formatTrendTokens(val)}`}
+                    className={`trend-col relative flex-1 h-full flex flex-col justify-end items-center group rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] min-h-0 transition-colors ${
+                      isSelected ? 'bg-[var(--tm-bg-control)]' : 'hover:bg-[var(--tm-bg-row)]'
                     }`}
-                  />
-                </button>
-              );
-            })}
-          </div>
+                  >
+                    <div
+                      style={{
+                        height: `${pct}%`,
+                        backgroundImage: isSelected
+                          ? 'linear-gradient(to top, var(--tm-chart-bar-active-start), var(--tm-chart-bar-active-end))'
+                          : 'linear-gradient(to top, var(--tm-chart-bar-idle-start), var(--tm-chart-bar-idle-end))',
+                      }}
+                      className={`trend-bar w-full max-w-[22px] rounded-t-[3px] transition-all duration-150 ${
+                        isSelected ? 'ring-1 ring-[var(--tm-border-accent)]' : 'group-hover:opacity-90'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+            {showAvg && (
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 w-full h-full overflow-visible block"
+                style={{ color: seriesColor }}
+                viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+              >
+                <line
+                  x1={PLOT_LEFT}
+                  y1={avgY}
+                  x2={PLOT_RIGHT}
+                  y2={avgY}
+                  stroke="var(--tm-bg-surface)"
+                  strokeOpacity="0.65"
+                  strokeWidth="2.5"
+                  strokeDasharray="4 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  x1={PLOT_LEFT}
+                  y1={avgY}
+                  x2={PLOT_RIGHT}
+                  y2={avgY}
+                  stroke="currentColor"
+                  strokeOpacity="0.68"
+                  strokeWidth="1.25"
+                  strokeDasharray="4 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            )}
+          </>
         )}
       </div>
 

@@ -843,7 +843,11 @@ function Dashboard({
           : page === 'sessionDetail'
             ? '会话用量、模型与活动明细'
             : devicesList.length > 0
-              ? `${activeDevicesCount}/${devicesList.length} 台设备在线${updatedTimeShort ? ` · ${updatedTimeShort} 更新` : ''}`
+              ? `${activeDevicesCount}/${devicesList.length} 台设备在线 · ${
+                  selectedDeviceObj
+                    ? selectedDeviceObj.hostname || selectedDeviceObj.deviceId
+                    : '全局遥测'
+                }`
               : 'AI 遥测与额度监控';
 
   return (
@@ -878,7 +882,7 @@ function Dashboard({
                 onClick={() => openReportsZone('daily', false)}
                 className="min-h-[44px] py-1 inline-flex items-center shrink-0 active:scale-[0.97] transition-transform"
               >
-              <span className="h-8 px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-accent)] inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--tm-accent-text)] transition-colors whitespace-nowrap">
+                <span className="h-8 px-2.5 rounded-[9px] glass-pill-bar border-[var(--tm-accent-soft-border)] hover:border-[var(--tm-border-accent)] inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--tm-accent-text)] transition-colors whitespace-nowrap">
                   <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>报告</span>
                 </span>
@@ -974,14 +978,14 @@ function Dashboard({
                         setPage('settings');
                         setRevealAppUpdate(true);
                       }}
-                      className="min-h-[44px] px-3 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:brightness-105 border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all whitespace-nowrap"
+                      className="min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all whitespace-nowrap"
                     >
                       查看更新
                     </button>
                     <button
                       type="button"
                       aria-label="稍后更新"
-                      className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--tm-info-text)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all"
+                      className="min-w-[44px] min-h-[44px] rounded-[9px] flex items-center justify-center text-[var(--tm-info-text)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all"
                       onClick={() =>
                         update((previous) => ({
                           ...previous,

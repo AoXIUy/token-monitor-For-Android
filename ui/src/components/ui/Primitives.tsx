@@ -361,7 +361,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
         const ok = await copy(text, 'btn');
         if (ok) onCopied?.();
       }}
-      className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-[8px] border text-[11.5px] font-semibold transition-all active:scale-[0.97] disabled:opacity-40 shrink-0 whitespace-nowrap ${
+      className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 py-1.5 rounded-[9px] border text-[11.5px] font-semibold transition-all active:scale-[0.97] disabled:opacity-40 shrink-0 whitespace-nowrap ${
         copied
           ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
           : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-accent-text)]'
@@ -550,7 +550,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
             <HeadingTag className="text-sm font-semibold text-[var(--tm-text-primary)] tracking-tight min-w-0 break-words">
               {title}
             </HeadingTag>

@@ -923,13 +923,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 />
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-x-5 gap-y-2 pt-0.5">
               {heroSegments.map((seg) => {
                 const pct = ((seg.count / heroPartsSum) * 100).toFixed(1);
                 return (
                   <div
                     key={seg.key}
-                    className="px-3 py-2 rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] space-y-0.5 min-w-0"
+                    className="space-y-0.5 min-w-0"
                   >
                     <div className="flex items-center gap-1.5 text-[11px] text-[var(--tm-text-secondary)]">
                       <i
@@ -1084,15 +1084,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 icon={<MessageSquare className="w-4 h-4" />}
                 title="实时会话速览"
                 badge={
-                  <div className="flex items-center gap-1.5 flex-wrap tabular-nums text-[11px]">
+                  <div className="flex items-center gap-1 flex-wrap tabular-nums text-[10.5px]">
                     {sessionPulse.runningCount > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)] font-medium">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)] font-medium whitespace-nowrap">
                         <i className="w-1.5 h-1.5 rounded-full bg-[var(--tm-success)]" aria-hidden="true" />
                         <span>{sessionPulse.runningCount} 运行中</span>
                       </span>
                     )}
                     {sessionPulse.waitingCount > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)] font-medium">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)] font-medium whitespace-nowrap">
                         <span>{sessionPulse.waitingCount} 等待</span>
                       </span>
                     )}
@@ -1102,39 +1102,35 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   </div>
                 }
                 action={
-                  <div className="flex items-center gap-1.5">
-                    <div
-                      role="group"
-                      aria-label="会话速览展示密度"
-                      className="inline-flex items-center rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] p-0.5 text-[11px]"
-                    >
-                      {(['detailed', 'compact'] as const).map((mId) => {
-                        const active = overviewSessionsMode === mId;
-                        return (
-                          <button
-                            key={mId}
-                            type="button"
-                            data-overview-sessions-mode={mId}
-                            aria-pressed={active}
-                            onClick={() => setOverviewSessionsMode(mId)}
-                            className={`min-h-[34px] px-2 rounded-lg font-semibold transition-colors whitespace-nowrap ${
-                              active
-                                ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)]'
-                                : 'text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
-                            }`}
-                          >
-                            {mId === 'detailed' ? '详细' : '紧凑'}
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="flex items-center gap-1">
+                    <SegmentedControl<'detailed' | 'compact'>
+                      size="sm"
+                      tone="neutral"
+                      fullWidth={false}
+                      ariaLabel="会话速览展示密度"
+                      value={overviewSessionsMode}
+                      onChange={setOverviewSessionsMode}
+                      className="[&>button]:px-1.5 [&>button]:text-[11px]"
+                      options={[
+                        {
+                          value: 'detailed',
+                          label: '详细',
+                          dataAttrs: { 'data-overview-sessions-mode': 'detailed' },
+                        },
+                        {
+                          value: 'compact',
+                          label: '紧凑',
+                          dataAttrs: { 'data-overview-sessions-mode': 'compact' },
+                        },
+                      ]}
+                    />
                     {onNavigate && (
                       <button
                         type="button"
                         onClick={() => onNavigate('sessions')}
-                        className="inline-flex items-center gap-0.5 min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all tabular-nums whitespace-nowrap"
+                        className="inline-flex items-center gap-0.5 min-h-[44px] px-2 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all tabular-nums whitespace-nowrap"
                       >
-                        <span>全部 ({sessionPulse.totalCount})</span>
+                        <span>全部 {sessionPulse.totalCount}</span>
                         <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     )}
@@ -1239,44 +1235,42 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                             {presentation.heading}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 mt-1 text-[11px] text-[var(--tm-text-muted)] truncate">
-                          <span className="shrink-0">{clientName(row.client)}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono-tabular truncate">
-                            {MonitorModel.sessionModelLabel(row)}
+                        <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-1 text-[11px] text-[var(--tm-text-muted)]">
+                          <span className="min-w-0 max-w-full">
+                            <span>{clientName(row.client)}</span>
+                            <span aria-hidden="true" className="mx-1">·</span>
+                            <span className="font-mono-tabular inline-block max-w-full align-bottom truncate">
+                              {MonitorModel.sessionModelLabel(row)}
+                            </span>
                           </span>
                           {sources.length > 0 && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="inline-flex items-center gap-1 shrink-0 max-w-[110px] truncate">
-                                <DeviceIcon kind={sources[0].deviceKind} className="w-3 h-3 shrink-0" />
-                                <span className="truncate">
-                                  {sources[0].hostname}
-                                  {sources.length > 1 ? ` +${sources.length - 1}` : ''}
-                                </span>
+                            <span className="inline-flex items-center gap-1 min-w-0 max-w-full">
+                              <DeviceIcon kind={sources[0].deviceKind} className="w-3 h-3 shrink-0" />
+                              <span className="truncate">
+                                {sources[0].hostname}
+                                {sources.length > 1 ? ` +${sources.length - 1}` : ''}
                               </span>
-                            </>
-                          )}
-                          {showAge && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span
-                                role="img"
-                                aria-label={ageText}
-                                className="font-mono-tabular shrink-0"
-                              >
-                                {ageShort}
-                              </span>
-                            </>
+                            </span>
                           )}
                         </div>
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-xs font-semibold font-mono-tabular text-[var(--tm-text-primary)]">
-                          {usageDisplay.tokensText}
+                        <div className="inline-flex items-baseline justify-end gap-1.5 font-mono-tabular">
+                          {showAge && (
+                            <span
+                              role="img"
+                              aria-label={ageText}
+                              className="text-[11px] font-normal text-[var(--tm-text-muted)]"
+                            >
+                              {ageShort}
+                            </span>
+                          )}
+                          <span className="text-xs font-semibold text-[var(--tm-text-primary)]">
+                            {usageDisplay.tokensText}
+                          </span>
                         </div>
-                        <div className={`inline-flex items-center gap-1 text-[11px] mt-0.5 ${stateTone}`}>
+                        <div className={`flex items-center justify-end gap-1 text-[11px] mt-0.5 ${stateTone}`}>
                           <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${stateDot}`} aria-hidden="true" />
                           <span>{status.label}</span>
                           {inferred && <span className="opacity-85">(推断)</span>}
@@ -1404,7 +1398,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                             </div>
 
                             {validQuotas.length > 0 ? (
-                              <div className="space-y-2">
+                              <div className="space-y-2.5">
                                 {validQuotas.map(({ win, q: wq }, wIdx) => {
                                   const winWarning = MonitorModel.limitWarning(wq);
                                   const resetHint = win?.resetsAt
@@ -1451,7 +1445,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                         />
                                       )}
                                       {wq.detail && (
-                                        <div className="text-[11px] text-[var(--tm-text-muted)] tabular-nums truncate">
+                                        <div className="!mt-0.5 text-[11px] text-[var(--tm-text-muted)] tabular-nums truncate">
                                           {wq.detail}
                                         </div>
                                       )}
@@ -1550,18 +1544,22 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               />
 
               <div className="grid grid-cols-2 gap-2.5">
-                {devicesPulse.map(({ device: dev, tokens, cost, expired }) => {
+                {devicesPulse.map(({ device: dev, tokens, cost, expired }, idx) => {
                   const pct =
                     tokens !== null && totalTokensCount > 0
                       ? Math.min(100, (tokens / totalTokensCount) * 100)
                       : 0;
+                  const isOddLastCard =
+                    devicesPulse.length % 2 === 1 && idx === devicesPulse.length - 1;
                   return (
                     <button
                       key={dev.deviceId}
                       type="button"
                       data-overview-device={dev.deviceId}
                       onClick={() => onSelectDevice?.(dev.deviceId)}
-                      className="text-left p-3 rounded-[11px] bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border border-[var(--tm-border-subtle)] active:scale-[0.985] transition-all space-y-2 min-w-0"
+                      className={`text-left p-3 rounded-[11px] bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border border-[var(--tm-border-subtle)] active:scale-[0.985] transition-all space-y-2 min-w-0 ${
+                        isOddLastCard ? 'col-span-2' : ''
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <div className="flex items-center gap-1.5 min-w-0">
@@ -1879,9 +1877,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               return (
                 <div
                   key={row.id}
-                  className="py-2.5 first:pt-0.5 last:pb-0.5 space-y-2"
+                  className="py-2 first:pt-0.5 last:pb-0.5 space-y-1.5"
                 >
-                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       <span className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] w-5 shrink-0">
                         {String(idx + 1).padStart(2, '0')}
@@ -1896,68 +1894,67 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         {displayLabel}
                       </span>
                     </div>
-                    {breakdownSort === 'cost' ? (
-                      <span
-                        className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-success-text)]"
-                      >
-                        {MonitorModel.money(row.cost)}
-                      </span>
-                    ) : compactDetailTokens ? (
-                      <button
-                        type="button"
-                        data-detail-token-toggle="true"
-                        onClick={() => onToggleTransientExact?.()}
-                        className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-text-primary)] underline decoration-dotted underline-offset-2"
-                      >
-                        {formatDetail(row.tokens)}
-                      </button>
-                    ) : (
-                      <span className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-text-primary)]">
-                        {formatDetail(row.tokens)}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--tm-text-muted)]">
-                    <div className="flex items-baseline gap-2 min-w-0 flex-wrap tabular-nums">
-                      <span>占比 {formatSharePct(pct)}</span>
-                      <span aria-hidden="true">·</span>
+                    <div className="flex items-center gap-2 shrink-0">
                       {breakdownSort === 'cost' ? (
-                        compactDetailTokens ? (
-                          <button
-                            type="button"
-                            data-detail-token-toggle="true"
-                            onClick={() => onToggleTransientExact?.()}
-                            className="font-mono-tabular text-[var(--tm-text-secondary)] underline decoration-dotted underline-offset-2"
-                          >
-                            {formatDetail(row.tokens)}
-                          </button>
-                        ) : (
-                          <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
-                            {formatDetail(row.tokens)}
-                          </span>
-                        )
-                      ) : (
-                        <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                        <span
+                          className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-success-text)]"
+                        >
                           {MonitorModel.money(row.cost)}
                         </span>
+                      ) : compactDetailTokens ? (
+                        <button
+                          type="button"
+                          data-detail-token-toggle="true"
+                          onClick={() => onToggleTransientExact?.()}
+                          className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-text-primary)] underline decoration-dotted underline-offset-2"
+                        >
+                          {formatDetail(row.tokens)}
+                        </button>
+                      ) : (
+                        <span className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-text-primary)]">
+                          {formatDetail(row.tokens)}
+                        </span>
+                      )}
+                      {canDrillSessions && (
+                        <button
+                          type="button"
+                          data-breakdown-tool-sessions={row.id}
+                          onClick={() =>
+                            onSelectToolSessions?.(
+                              matchingSessionTools.length === 1 ? matchingSessionTools[0] : row.id
+                            )
+                          }
+                          aria-label={`查看 ${displayLabel} 的会话`}
+                          className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all shrink-0"
+                        >
+                          <span>会话</span>
+                          <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                        </button>
                       )}
                     </div>
-                    {canDrillSessions && (
-                      <button
-                        type="button"
-                        data-breakdown-tool-sessions={row.id}
-                        onClick={() =>
-                          onSelectToolSessions?.(
-                            matchingSessionTools.length === 1 ? matchingSessionTools[0] : row.id
-                          )
-                        }
-                        aria-label={`查看 ${displayLabel} 的会话`}
-                        className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all shrink-0"
-                      >
-                        <span>会话</span>
-                        <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                      </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--tm-text-muted)] tabular-nums">
+                    <span>占比 {formatSharePct(pct)}</span>
+                    {breakdownSort === 'cost' ? (
+                      compactDetailTokens ? (
+                        <button
+                          type="button"
+                          data-detail-token-toggle="true"
+                          onClick={() => onToggleTransientExact?.()}
+                          className="font-mono-tabular text-[var(--tm-text-secondary)] underline decoration-dotted underline-offset-2"
+                        >
+                          {formatDetail(row.tokens)}
+                        </button>
+                      ) : (
+                        <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                          {formatDetail(row.tokens)}
+                        </span>
+                      )
+                    ) : (
+                      <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                        {MonitorModel.money(row.cost)}
+                      </span>
                     )}
                   </div>
 
@@ -2036,7 +2033,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {onOpenReports && (
         <section
           id="overview-reports-card"
-          className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3 border-[var(--tm-border-accent)]"
+          className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3 border-[var(--tm-violet-soft-border)]"
         >
           <div className="flex items-start justify-between gap-2.5">
             <div className="min-w-0 space-y-1.5">
@@ -2094,7 +2091,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <BookOpen className="w-4 h-4 text-[var(--tm-violet)] shrink-0" aria-hidden="true" />
                 <span className="truncate">打开 AI 报告窗口</span>
               </span>
-              <ArrowRight className="w-3.5 h-3.5 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
+              <ArrowRight className="w-3.5 h-3.5 text-[var(--tm-violet-text)] shrink-0" aria-hidden="true" />
             </button>
           )}
         </section>
