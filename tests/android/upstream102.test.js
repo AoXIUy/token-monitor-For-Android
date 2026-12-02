@@ -58,10 +58,10 @@ function loadBrowserBundle() {
   return window;
 }
 
-test('v0.102.0: docs/upstream-files.json records v0.102.0 and verifies SHA-256 across all shared modules', () => {
+test('v0.102.1: docs/upstream-files.json records v0.102.1 and verifies SHA-256 across all shared modules', () => {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/upstream-files.json'), 'utf8'));
-  assert.equal(meta.upstreamVersion, '0.102.0');
-  assert.equal(meta.upstreamCommit, '15216847b2006c0b42e87f6e0c8a681cca43b0d9');
+  assert.equal(meta.upstreamVersion, '0.102.1');
+  assert.equal(meta.upstreamCommit, 'a149efa88ec0d667129a7007456beaa5cb410839');
 
   const liveEntry = meta.files.find((entry) => entry.path === 'src/shared/sessionLive.js');
   assert.ok(liveEntry);
