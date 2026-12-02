@@ -693,7 +693,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                 key={child.key}
                 type="button"
                 onClick={() => onSelectSession(child.key)}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[10px] glass-inset hover:border-[var(--tm-border-strong)] active:scale-[0.99] flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-accent-text)] transition-all text-left"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] active:scale-[0.99] flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-accent-text)] transition-all text-left"
               >
                 <span className="min-w-0 flex-1 truncate">子会话：{child.label}</span>
                 <ArrowRight className="w-4 h-4 shrink-0 text-[var(--tm-accent)]" aria-hidden="true" />

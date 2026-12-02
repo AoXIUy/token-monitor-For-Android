@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Bot,
@@ -61,6 +61,40 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
   const [fontScale, setFontScale] = useState<'md' | 'lg'>('md');
   const [activeHeadingId, setActiveHeadingId] = useState('');
   const [scrollPct, setScrollPct] = useState(0);
+  const tabTrackRef = useRef<HTMLDivElement | null>(null);
+  const tabBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  const syncTabIndicator = useCallback(() => {
+    const activeEl = tabBtnRefs.current[activeTab];
+    if (!activeEl || activeEl.offsetWidth <= 0) {
+      setTabIndicator((prev) => (prev.ready ? { left: 0, width: 0, ready: false } : prev));
+      return;
+    }
+    const left = activeEl.offsetLeft;
+    const width = activeEl.offsetWidth;
+    setTabIndicator((prev) =>
+      prev.ready && prev.left === left && prev.width === width ? prev : { left, width, ready: true },
+    );
+  }, [activeTab]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    syncTabIndicator();
+    const track = tabTrackRef.current;
+    if (!track || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => syncTabIndicator());
+    observer.observe(track);
+    for (const item of TAB_ITEMS) {
+      const btn = tabBtnRefs.current[item.id];
+      if (btn) observer.observe(btn);
+    }
+    return () => observer.disconnect();
+  }, [open, syncTabIndicator]);
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -179,23 +213,23 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="report-window-dialog tm-dialog m-auto w-[calc(100%-0.5rem)] max-w-[540px] h-[94dvh] max-h-[94dvh] rounded-[16px] p-0 overflow-hidden"
+      className="report-window-dialog tm-dialog m-auto w-[calc(100%-1rem)] max-w-[540px] h-[94dvh] max-h-[94dvh] rounded-[16px] p-0 overflow-hidden"
     >
       <div className="flex flex-col h-full min-h-0 overflow-hidden">
         {/* Compact 2-Row Sticky Window Header */}
-        <div className="shrink-0 px-3.5 pt-3 pb-2.5 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)] space-y-2">
+        <div className="shrink-0 px-4 sm:px-5 pt-3.5 pb-3 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)] space-y-2.5">
           {/* Row 1: Title/Period + Font Scale Toggle + Copy + 44x44 Close */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <span
-                className={`w-7 h-7 rounded-[8px] border flex items-center justify-center shrink-0 ${
+                className={`w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0 ${
                   activeTab === 'ai'
                     ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]'
                     : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                 }`}
                 aria-hidden="true"
               >
-                <activeTabMeta.Icon className="w-3.5 h-3.5" />
+                <activeTabMeta.Icon className="w-4 h-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <h2
@@ -210,7 +244,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 data-report-font-scale="lg"
@@ -242,35 +276,57 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                 type="button"
                 aria-label="关闭报告窗口"
                 onClick={onClose}
-                className="w-11 h-11 -mr-1 rounded-full flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
+                className="min-h-[44px] min-w-[44px] -mr-2 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
           {/* Row 2: 3-Tab Switcher */}
           <div
+            ref={tabTrackRef}
             role="tablist"
             aria-label="报告窗口阅读模式"
             className="tm-seg-track p-[3px] rounded-[11px] flex gap-0.5"
           >
+            {tabIndicator.ready && (
+              <span
+                aria-hidden="true"
+                style={{
+                  width: `${tabIndicator.width}px`,
+                  transform: `translateX(${tabIndicator.left}px)`,
+                }}
+                className={`tm-seg-indicator top-[3px] bottom-[3px] left-0 rounded-[8px] motion-reduce:transition-none ${
+                  activeTab === 'ai'
+                    ? '!bg-[var(--tm-violet-soft-bg)] !border-[var(--tm-violet-soft-border)]'
+                    : '!bg-[var(--tm-accent-soft-bg)] !border-[var(--tm-accent-soft-border)]'
+                }`}
+              />
+            )}
             {TAB_ITEMS.map(({ id, label }) => {
               const selected = activeTab === id;
               return (
                 <button
                   key={id}
+                  ref={(el) => {
+                    tabBtnRefs.current[id] = el;
+                  }}
                   type="button"
                   role="tab"
                   data-report-window-tab={id}
                   aria-selected={selected}
                   onClick={() => onChangeTab(id)}
-                  className={`flex-1 min-h-[40px] px-2 rounded-[8px] text-xs font-semibold transition-all whitespace-nowrap inline-flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                  className={`relative z-[1] flex-1 min-h-[40px] px-2 rounded-[8px] border text-xs font-semibold transition-colors whitespace-nowrap inline-flex items-center justify-center gap-1.5 active:scale-[0.98] ${
                     selected
-                      ? id === 'ai'
-                        ? 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border border-[var(--tm-violet-soft-border)]'
-                        : 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border border-[var(--tm-accent-soft-border)]'
-                      : 'border border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-secondary)]'
+                      ? !tabIndicator.ready
+                        ? id === 'ai'
+                          ? 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]'
+                          : 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border-[var(--tm-accent-soft-border)]'
+                        : id === 'ai'
+                          ? 'text-[var(--tm-violet-text)] border-transparent'
+                          : 'text-[var(--tm-accent-text)] border-transparent'
+                      : 'border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-secondary)]'
                   }`}
                 >
                   <span className="truncate">{label}</span>
@@ -386,12 +442,12 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                 <span>正在读取周期报告与 AI 分析内容…</span>
               </div>
               <div className="space-y-2 animate-pulse">
-                <div className="h-5 w-2/3 rounded-xl bg-[var(--tm-bg-control-hover)]" />
-                <div className="h-3.5 w-full rounded-lg bg-[var(--tm-bg-control)]" />
-                <div className="h-3.5 w-5/6 rounded-lg bg-[var(--tm-bg-control)]" />
+                <div className="h-5 w-2/3 rounded-[8px] bg-[var(--tm-bg-control-hover)]" />
+                <div className="h-3.5 w-full rounded-[8px] bg-[var(--tm-bg-control)]" />
+                <div className="h-3.5 w-5/6 rounded-[8px] bg-[var(--tm-bg-control)]" />
                 <div className="h-24 w-full rounded-[10px] bg-[var(--tm-bg-control)] mt-3" />
-                <div className="h-3.5 w-4/5 rounded-lg bg-[var(--tm-bg-control)]" />
-                <div className="h-3.5 w-3/4 rounded-lg bg-[var(--tm-bg-control)]" />
+                <div className="h-3.5 w-4/5 rounded-[8px] bg-[var(--tm-bg-control)]" />
+                <div className="h-3.5 w-3/4 rounded-[8px] bg-[var(--tm-bg-control)]" />
               </div>
             </div>
           ) : showErrorState ? (

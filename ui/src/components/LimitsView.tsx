@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -89,6 +89,43 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
   const [subKindFilter, setSubKindFilter] = useState<SubKindFilterId>('all');
   const [subSearch, setSubSearch] = useState('');
   const [clock, setClock] = useState(() => Date.now());
+  const subStripRef = useRef<HTMLDivElement>(null);
+  const statusStripRef = useRef<HTMLDivElement>(null);
+  const [subCanFadeRight, setSubCanFadeRight] = useState(false);
+  const [statusCanFadeRight, setStatusCanFadeRight] = useState(false);
+
+  const updateSubStripFade = useCallback(() => {
+    const el = subStripRef.current;
+    if (!el) {
+      setSubCanFadeRight(false);
+      return;
+    }
+    const overflow = el.scrollWidth > el.clientWidth + 2;
+    setSubCanFadeRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  const updateStatusStripFade = useCallback(() => {
+    const el = statusStripRef.current;
+    if (!el) {
+      setStatusCanFadeRight(false);
+      return;
+    }
+    const overflow = el.scrollWidth > el.clientWidth + 2;
+    setStatusCanFadeRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  useEffect(() => {
+    updateSubStripFade();
+    updateStatusStripFade();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      updateSubStripFade();
+      updateStatusStripFade();
+    });
+    if (subStripRef.current) observer.observe(subStripRef.current);
+    if (statusStripRef.current) observer.observe(statusStripRef.current);
+    return () => observer.disconnect();
+  }, [quotaTab, providers.length, subscriptions?.subscriptions?.length, updateSubStripFade, updateStatusStripFade]);
 
   useEffect(() => {
     if (!foreground || now !== undefined) return;
@@ -605,9 +642,15 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 )}
                 {subCount > 0 && topupCount > 0 && (
                   <div
+                    ref={subStripRef}
+                    onScroll={updateSubStripFade}
                     role="group"
                     aria-label="按订阅类型筛选"
-                    className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+                    className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 ${
+                      subCanFadeRight
+                        ? 'pr-4 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]'
+                        : ''
+                    }`}
                   >
                     {(
                       [
@@ -626,7 +669,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           className={`shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap tabular-nums ${
                             active
                               ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                              : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
+                              : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
                           }`}
                         >
                           {label}
@@ -940,13 +983,13 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             {summary.warnSeg > 0 && (
               <div
                 style={{ width: `${(summary.warnSeg / summary.total) * 100}%` }}
-                className="h-full bg-[var(--tm-danger)] rounded-full"
+                className="h-full bg-[var(--tm-warning)] rounded-full"
               />
             )}
             {summary.abnormalSeg > 0 && (
               <div
                 style={{ width: `${(summary.abnormalSeg / summary.total) * 100}%` }}
-                className="h-full bg-[var(--tm-warning)] rounded-full"
+                className="h-full bg-[var(--tm-danger)] rounded-full"
               />
             )}
             {summary.uncollectedSeg > 0 && (
@@ -967,16 +1010,30 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() =>
               setStatusFilter((prev) => (prev === 'collected' ? 'all' : 'collected'))
             }
-            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
+            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
               statusFilter === 'collected'
                 ? 'bg-[var(--tm-accent-soft-bg)] ring-1 ring-[var(--tm-accent-soft-border)]'
-                : 'hover:bg-[var(--tm-bg-row-hover)]'
+                : summary.collectedCount > 0
+                  ? 'hover:bg-[var(--tm-bg-row-hover)]'
+                  : ''
             }`}
           >
-            <div className="text-sm font-bold font-mono-tabular text-[var(--tm-accent-text)] leading-tight">
+            <div
+              className={`text-sm font-bold font-mono-tabular leading-tight ${
+                summary.collectedCount > 0
+                  ? 'text-[var(--tm-accent-text)]'
+                  : 'text-[var(--tm-text-subtle)]'
+              }`}
+            >
               {summary.collectedCount}
             </div>
-            <div className="text-[11px] text-[var(--tm-text-secondary)] font-medium mt-0.5">
+            <div
+              className={`text-[11px] font-medium mt-0.5 ${
+                summary.collectedCount > 0
+                  ? 'text-[var(--tm-text-secondary)]'
+                  : 'text-[var(--tm-text-subtle)]'
+              }`}
+            >
               有采集
             </div>
           </button>
@@ -988,10 +1045,12 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() =>
               setStatusFilter((prev) => (prev === 'healthy' ? 'all' : 'healthy'))
             }
-            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
+            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
               statusFilter === 'healthy'
                 ? 'bg-[var(--tm-success-soft-bg)] ring-1 ring-[var(--tm-success-soft-border)]'
-                : 'hover:bg-[var(--tm-bg-row-hover)]'
+                : summary.healthyCount > 0
+                  ? 'hover:bg-[var(--tm-bg-row-hover)]'
+                  : ''
             }`}
           >
             <div
@@ -1019,10 +1078,12 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             disabled={summary.warnCount === 0}
             aria-pressed={statusFilter === 'warn'}
             onClick={() => setStatusFilter((prev) => (prev === 'warn' ? 'all' : 'warn'))}
-            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
+            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
               statusFilter === 'warn'
                 ? 'bg-[var(--tm-danger-soft-bg)] ring-1 ring-[var(--tm-danger-soft-border)]'
-                : 'hover:bg-[var(--tm-bg-row-hover)]'
+                : summary.warnCount > 0
+                  ? 'hover:bg-[var(--tm-bg-row-hover)]'
+                  : ''
             }`}
           >
             <div
@@ -1052,10 +1113,12 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() =>
               setStatusFilter((prev) => (prev === 'abnormal' ? 'all' : 'abnormal'))
             }
-            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
+            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
               statusFilter === 'abnormal'
                 ? 'bg-[var(--tm-warning-soft-bg)] ring-1 ring-[var(--tm-warning-soft-border)]'
-                : 'hover:bg-[var(--tm-bg-row-hover)]'
+                : summary.abnormalCount > 0
+                  ? 'hover:bg-[var(--tm-bg-row-hover)]'
+                  : ''
             }`}
           >
             <div
@@ -1139,7 +1202,13 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
           )}
 
           <div
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+            ref={statusStripRef}
+            onScroll={updateStatusStripFade}
+            className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 ${
+              statusCanFadeRight
+                ? 'pr-4 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]'
+                : ''
+            }`}
             role="group"
             aria-label="额度状态筛选"
           >
@@ -1163,7 +1232,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   className={`shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap tabular-nums ${
                     active
                       ? activeTone
-                      : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
+                      : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
                   }`}
                 >
                   {fLabel}
@@ -1189,7 +1258,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     setStatusFilter('all');
                     setSortBy('default');
                   }}
-                  className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-accent-text)] active:scale-95 transition-all"
+                  className="inline-flex items-center gap-1 min-h-[40px] px-3 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-accent-text)] active:scale-95 transition-all"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>重置</span>
@@ -1241,7 +1310,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     setSearch('');
                     setStatusFilter('all');
                   }}
-                  className="min-h-[44px] px-4 rounded-[9px] glass-inset text-xs font-semibold text-[var(--tm-accent-text)] hover:border-[var(--tm-accent-soft-border)] active:scale-[0.98] transition-all"
+                  className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] hover:border-[var(--tm-accent-soft-border)] active:scale-[0.98] transition-all"
                 >
                   清除筛选
                 </button>
@@ -1277,7 +1346,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             key={group.key}
             className={
               group.linked
-                ? 'rounded-[28px] border border-[var(--tm-accent-soft-border)] bg-[var(--tm-accent-soft-bg)] p-2.5 space-y-2.5'
+                ? 'rounded-[18px] border border-[var(--tm-accent-soft-border)] bg-[var(--tm-accent-soft-bg)] p-2.5 space-y-2.5'
                 : 'space-y-3.5'
             }
           >
@@ -1350,9 +1419,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         ? 'border-[var(--tm-danger-soft-border)]'
                         : accountWarning === 'low'
                           ? 'border-[var(--tm-warning-soft-border)]'
-                          : !hasHistory
-                            ? 'opacity-90'
-                            : ''
+                          : ''
                     }`}
                   >
                     <div className="space-y-1.5">
@@ -1462,7 +1529,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                             return (
                               <div
                                 key={`${win.kind || 'win'}-${wIdx}`}
-                                className="rounded-[10px] glass-inset p-3.5 space-y-1.5"
+                                className="rounded-[10px] border border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] p-3.5 space-y-1.5"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-xs font-medium text-[var(--tm-text-secondary)] min-w-0 break-words">
@@ -1677,7 +1744,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           onClick={() => toggleManualHide(accountHash, displayTitle)}
                           aria-label={`隐藏 ${displayTitle}`}
                           title="隐藏此工具"
-                          className="min-w-[44px] min-h-[44px] rounded-[9px] glass-inset hover:border-[var(--tm-border-strong)] active:scale-[0.97] flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] transition-all"
+                          className="min-w-[44px] min-h-[44px] rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] active:scale-[0.97] flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] transition-all"
                         >
                           <EyeOff className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -1690,7 +1757,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           className={`min-h-[44px] px-3 rounded-[9px] border flex items-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
                             isHistoryOpen
                               ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                              : 'glass-inset hover:border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                              : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                           }`}
                         >
                           <History className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1755,7 +1822,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   data-limits-manage-hidden="true"
                   onClick={() => setShowHiddenDrawer((prev) => !prev)}
                   aria-expanded={showHiddenDrawer}
-                  className="min-h-[44px] px-3.5 rounded-[9px] glass-inset text-xs font-medium text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)] active:scale-[0.98] transition-all"
+                  className="min-h-[44px] px-3.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)] active:scale-[0.98] transition-all"
                 >
                   {showHiddenDrawer ? '收起管理' : '管理隐藏'}
                 </button>

@@ -39,7 +39,7 @@ const ACCENT_STYLES: Record<
 > = {
   sky: {
     h2Bar: 'bg-[var(--tm-info)]',
-    blockquote: 'border-[var(--tm-info-soft-border)] bg-[var(--tm-info-soft-bg)]',
+    blockquote: 'border-l-[var(--tm-info)] bg-[var(--tm-info-soft-bg)]',
     inlineCode: 'bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] border-[var(--tm-info-soft-border)]',
     bullet: 'bg-[var(--tm-info)]',
     orderedIndex: 'text-[var(--tm-info-text)]',
@@ -49,7 +49,7 @@ const ACCENT_STYLES: Record<
   },
   violet: {
     h2Bar: 'bg-[var(--tm-violet)]',
-    blockquote: 'border-[var(--tm-violet-soft-border)] bg-[var(--tm-violet-soft-bg)]',
+    blockquote: 'border-l-[var(--tm-violet)] bg-[var(--tm-violet-soft-bg)]',
     inlineCode: 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]',
     bullet: 'bg-[var(--tm-violet)]',
     orderedIndex: 'text-[var(--tm-violet-text)]',
@@ -446,7 +446,7 @@ function renderBlocks(
         return (
           <blockquote
             key={key}
-            className={`rounded-[10px] border-l-2 px-3.5 py-2.5 text-[var(--tm-text-secondary)] space-y-2 ${theme.blockquote}`}
+            className={`rounded-[10px] border border-[var(--tm-border-subtle)] border-l-2 px-3.5 py-2.5 text-[var(--tm-text-secondary)] space-y-2 ${theme.blockquote}`}
           >
             {renderBlocks(block.blocks, theme, scale, idPrefix, key, listDepth)}
           </blockquote>

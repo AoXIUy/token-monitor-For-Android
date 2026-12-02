@@ -87,7 +87,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
         <section
           id="approval-alerts-collapsed"
           aria-label="已收起的待确认提醒"
-          className="glass-panel rounded-[12px] px-3.5 py-1.5 mb-3 flex items-center justify-between gap-2 border-[var(--tm-warning-soft-border)] bg-[var(--tm-warning-soft-bg)]"
+          className="glass-panel rounded-[12px] border-l-2 border-l-[var(--tm-warning)] px-3.5 py-1.5 mb-3 flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <Bell className="w-4 h-4 text-[var(--tm-warning-text)] shrink-0" aria-hidden="true" />
@@ -135,10 +135,8 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
     return (
       <section
         id="approval-alerts-banner"
-        className={`glass-panel rounded-[12px] px-3.5 py-2.5 mb-3 flex items-start gap-2.5 ${
-          isWarn
-            ? 'border-[var(--tm-warning-soft-border)] bg-[var(--tm-warning-soft-bg)]'
-            : 'border-[var(--tm-danger-soft-border)] bg-[var(--tm-danger-soft-bg)]'
+        className={`glass-panel rounded-[12px] border-l-2 px-3.5 py-2.5 mb-3 flex items-start gap-2.5 ${
+          isWarn ? 'border-l-[var(--tm-warning)]' : 'border-l-[var(--tm-danger)]'
         }`}
       >
         <div
@@ -192,7 +190,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
         <article
           key={item.id}
           data-approval-alert-id={item.id}
-          className="glass-panel rounded-[14px] p-3.5 border-[var(--tm-warning-soft-border)] bg-[var(--tm-warning-soft-bg)] space-y-2.5"
+          className="glass-panel rounded-[14px] border-l-2 border-l-[var(--tm-warning)] p-3.5 space-y-2.5"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1 space-y-1">

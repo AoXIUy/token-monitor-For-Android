@@ -275,7 +275,7 @@ export function SessionConversation({
                 className={`min-h-[42px] px-3 rounded-[9px] text-xs font-semibold border inline-flex items-center gap-1.5 transition-all active:scale-[0.98] ${
                   showAllEvents
                     ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                    : 'glass-inset hover:border-[var(--tm-border-strong)] text-[var(--tm-text-secondary)]'
+                    : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
                 }`}
               >
                 {showAllEvents ? (

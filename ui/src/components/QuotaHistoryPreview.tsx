@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { MonitorModel } from '../model/monitorModel';
 import type { LimitProvider, QuotaHistoryPayload, QuotaHistoryPoint } from '../types/monitor';
 import { formatShortTime } from '../utils/formatters';
@@ -11,11 +11,11 @@ const historyModel = (
   window as unknown as { TokenMonitorLimitsHistoryModel: HistoryModel }
 ).TokenMonitorLimitsHistoryModel;
 
-const PLOT_LEFT = 12;
-const PLOT_RIGHT = 308;
+const PLOT_LEFT = 6;
+const PLOT_RIGHT = 314;
 const PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
-const PLOT_TOP = 24;
-const PLOT_BOTTOM = 104;
+const PLOT_TOP = 10;
+const PLOT_BOTTOM = 122;
 const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
 const PLOT_MID = PLOT_TOP + PLOT_HEIGHT / 2;
 
@@ -34,7 +34,13 @@ export function QuotaHistoryPreview({
   const [day, setDay] = useState('');
   const [activePointKey, setActivePointKey] = useState<string>('');
   const gradientId = useId().replace(/:/g, '');
+  const windowStripRef = useRef<HTMLDivElement>(null);
   const barStripRef = useRef<HTMLDivElement>(null);
+  const [windowFadeRight, setWindowFadeRight] = useState(false);
+  const [barFade, setBarFade] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
   const key = provider.androidHistoryKey;
   const data = history?.key === key ? history : null;
   const canLoadNative = typeof window !== 'undefined' && Boolean(window.HubNative?.quotaHistory);
@@ -73,12 +79,49 @@ export function QuotaHistoryPreview({
   );
   const largestDay = dayPeak > 0 ? dayPeak : 1;
 
+  const updateWindowFade = useCallback(() => {
+    const el = windowStripRef.current;
+    if (!el) {
+      setWindowFadeRight(false);
+      return;
+    }
+    const overflow = el.scrollWidth > el.clientWidth + 2;
+    setWindowFadeRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  const updateBarFade = useCallback(() => {
+    const el = barStripRef.current;
+    if (!el) {
+      setBarFade({ left: false, right: false });
+      return;
+    }
+    const overflow = el.scrollWidth > el.clientWidth + 2;
+    if (!overflow) {
+      setBarFade({ left: false, right: false });
+      return;
+    }
+    setBarFade({
+      left: el.scrollLeft > 4,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+  }, []);
+
   useEffect(() => {
     const strip = barStripRef.current;
     if (strip) {
       strip.scrollLeft = strip.scrollWidth;
     }
-  }, [entry?.key, buckets.length]);
+    updateWindowFade();
+    updateBarFade();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      updateWindowFade();
+      updateBarFade();
+    });
+    if (windowStripRef.current) observer.observe(windowStripRef.current);
+    if (barStripRef.current) observer.observe(barStripRef.current);
+    return () => observer.disconnect();
+  }, [entry?.key, buckets.length, data?.windows.length, updateWindowFade, updateBarFade]);
 
   const flatPoints = segments.flatMap((segment, segIdx) =>
     segment.map((point, ptIdx) => ({
@@ -147,7 +190,13 @@ export function QuotaHistoryPreview({
       {entry && bounds && (
         <>
           <div
-            className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+            ref={windowStripRef}
+            onScroll={updateWindowFade}
+            className={`flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 ${
+              windowFadeRight
+                ? 'pr-4 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]'
+                : ''
+            }`}
             role="group"
             aria-label="历史额度窗口"
           >
@@ -166,7 +215,7 @@ export function QuotaHistoryPreview({
                   className={`shrink-0 min-h-[40px] px-3 rounded-[9px] text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                      : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
+                      : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
                   }`}
                 >
                   {MonitorModel.quota(provider, row.window).label}
@@ -196,151 +245,144 @@ export function QuotaHistoryPreview({
               </div>
             )}
 
-            <svg
-              viewBox="0 0 320 132"
-              className="w-full h-36 text-[var(--tm-chart-primary)] overflow-visible"
-              role="img"
-              aria-label={`${percent ? '剩余额度' : '额度'}观测趋势${
-                percent && bounds.cycle ? '；虚线为均匀使用参考，不是预测' : ''
-              }`}
-            >
-              <defs>
-                <linearGradient id={`qh-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
-                  <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path
-                d={`M${PLOT_LEFT} ${PLOT_TOP}H${PLOT_RIGHT} M${PLOT_LEFT} ${PLOT_MID}H${PLOT_RIGHT} M${PLOT_LEFT} ${PLOT_BOTTOM}H${PLOT_RIGHT}`}
-                stroke="var(--tm-chart-grid)"
-                strokeDasharray="3 5"
-                fill="none"
-              />
-              {percent && bounds.cycle && (
-                <path
-                  d={`M${PLOT_LEFT} ${PLOT_TOP}L${PLOT_RIGHT} ${PLOT_BOTTOM}`}
-                  stroke="currentColor"
-                  strokeOpacity="0.34"
-                  strokeDasharray="4 4"
-                  fill="none"
-                />
-              )}
-              {segments.map((segment, index) => {
-                const pts = segment.map(
-                  (point) => `${x(point.at).toFixed(2)},${y(remaining(point)).toFixed(2)}`,
-                );
-                const areaPath =
-                  segment.length >= 2
-                    ? `M${pts[0]} ${pts
-                        .slice(1)
-                        .map((p) => `L${p}`)
-                        .join(' ')} L${x(segment[segment.length - 1].at).toFixed(2)},${PLOT_BOTTOM} L${x(
-                        segment[0].at,
-                      ).toFixed(2)},${PLOT_BOTTOM} Z`
-                    : '';
-                return (
-                  <g key={index}>
-                    {areaPath && <path d={areaPath} fill={`url(#qh-fill-${gradientId})`} />}
-                    {segment.length >= 2 && (
-                      <polyline
-                        points={pts.join(' ')}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    )}
-                    {segment.map((point, pIndex) => {
-                      const ptId = `${index}-${pIndex}-${point.at}`;
-                      const cx = x(point.at);
-                      const cy = y(remaining(point));
-                      const isActive = activePoint?.id === ptId;
-                      const strip = hitStrips.get(ptId);
-                      return (
-                        <g
-                          key={ptId}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`${formatShortTime(point.at)}：${value(remaining(point))}`}
-                          aria-pressed={isActive}
-                          onClick={() => setActivePointKey(ptId)}
-                          onFocus={() => setActivePointKey(ptId)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              setActivePointKey(ptId);
-                            }
-                          }}
-                          className="cursor-pointer focus:outline-none [&:focus-visible_.qh-focus-ring]:opacity-100"
-                        >
-                          {strip && (
-                            <rect
-                              x={strip.x}
-                              y={PLOT_TOP - 8}
-                              width={strip.width}
-                              height={PLOT_HEIGHT + 16}
-                              fill="transparent"
-                            />
-                          )}
-                          <circle
-                            className="qh-focus-ring opacity-0 transition-opacity"
-                            cx={cx}
-                            cy={cy}
-                            r="7"
+            <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-stretch">
+              <div
+                aria-hidden="true"
+                className="flex flex-col justify-between text-right text-[10.5px] leading-none font-mono-tabular text-[var(--tm-chart-axis)] py-[6%] select-none"
+              >
+                <span>{percent ? '100%' : points.length > 0 ? value(peak) : value(0)}</span>
+                <span>{percent ? '0%' : value(0)}</span>
+              </div>
+              <div className="min-w-0">
+                <svg
+                  viewBox="0 0 320 132"
+                  className="w-full aspect-[320/132] text-[var(--tm-chart-primary)] overflow-visible block"
+                  role="img"
+                  aria-label={`${percent ? '剩余额度' : '额度'}观测趋势${
+                    percent && bounds.cycle ? '；虚线为均匀使用参考，不是预测' : ''
+                  }`}
+                >
+                  <defs>
+                    <linearGradient id={`qh-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
+                      <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d={`M${PLOT_LEFT} ${PLOT_TOP}H${PLOT_RIGHT} M${PLOT_LEFT} ${PLOT_MID}H${PLOT_RIGHT} M${PLOT_LEFT} ${PLOT_BOTTOM}H${PLOT_RIGHT}`}
+                    stroke="var(--tm-chart-grid)"
+                    strokeDasharray="3 5"
+                    fill="none"
+                  />
+                  {percent && bounds.cycle && (
+                    <path
+                      d={`M${PLOT_LEFT} ${PLOT_TOP}L${PLOT_RIGHT} ${PLOT_BOTTOM}`}
+                      stroke="currentColor"
+                      strokeOpacity="0.34"
+                      strokeDasharray="4 4"
+                      fill="none"
+                    />
+                  )}
+                  {segments.map((segment, index) => {
+                    const pts = segment.map(
+                      (point) => `${x(point.at).toFixed(2)},${y(remaining(point)).toFixed(2)}`,
+                    );
+                    const areaPath =
+                      segment.length >= 2
+                        ? `M${pts[0]} ${pts
+                            .slice(1)
+                            .map((p) => `L${p}`)
+                            .join(' ')} L${x(segment[segment.length - 1].at).toFixed(2)},${PLOT_BOTTOM} L${x(
+                            segment[0].at,
+                          ).toFixed(2)},${PLOT_BOTTOM} Z`
+                        : '';
+                    return (
+                      <g key={index}>
+                        {areaPath && <path d={areaPath} fill={`url(#qh-fill-${gradientId})`} />}
+                        {segment.length >= 2 && (
+                          <polyline
+                            points={pts.join(' ')}
                             fill="none"
-                            stroke="var(--tm-focus-ring)"
-                            strokeWidth="1.8"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            vectorEffect="non-scaling-stroke"
                           />
-                          {isActive && (
-                            <circle cx={cx} cy={cy} r="5.5" fill="currentColor" fillOpacity="0.24" />
-                          )}
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            r={isActive ? '3.4' : '2.3'}
-                            fill="currentColor"
-                          >
-                            <title>
-                              {formatShortTime(point.at)}：{value(remaining(point))}
-                            </title>
-                          </circle>
-                        </g>
-                      );
-                    })}
-                  </g>
-                );
-              })}
-              <text
-                x={PLOT_LEFT}
-                y="14"
-                fontSize="9.5"
-                fontFamily="var(--font-mono)"
-                fill="var(--tm-chart-axis)"
-              >
-                {percent ? '100%' : points.length > 0 ? value(peak) : value(0)}
-              </text>
-              <text
-                x={PLOT_LEFT}
-                y="124"
-                fontSize="9.5"
-                fontFamily="var(--font-mono)"
-                fill="var(--tm-chart-axis)"
-              >
-                {percent ? '0%' : value(0)}
-              </text>
-            </svg>
+                        )}
+                        {segment.map((point, pIndex) => {
+                          const ptId = `${index}-${pIndex}-${point.at}`;
+                          const cx = x(point.at);
+                          const cy = y(remaining(point));
+                          const isActive = activePoint?.id === ptId;
+                          const strip = hitStrips.get(ptId);
+                          return (
+                            <g
+                              key={ptId}
+                              role="button"
+                              tabIndex={0}
+                              aria-label={`${formatShortTime(point.at)}：${value(remaining(point))}`}
+                              aria-pressed={isActive}
+                              onClick={() => setActivePointKey(ptId)}
+                              onFocus={() => setActivePointKey(ptId)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  setActivePointKey(ptId);
+                                }
+                              }}
+                              className="cursor-pointer focus:outline-none [&:focus-visible_.qh-focus-ring]:opacity-100"
+                            >
+                              {strip && (
+                                <rect
+                                  x={strip.x}
+                                  y={PLOT_TOP - 8}
+                                  width={strip.width}
+                                  height={PLOT_HEIGHT + 16}
+                                  fill="transparent"
+                                />
+                              )}
+                              <circle
+                                className="qh-focus-ring opacity-0 transition-opacity"
+                                cx={cx}
+                                cy={cy}
+                                r="7"
+                                fill="none"
+                                stroke="var(--tm-focus-ring)"
+                                strokeWidth="1.8"
+                              />
+                              {isActive && (
+                                <circle cx={cx} cy={cy} r="5.5" fill="currentColor" fillOpacity="0.24" />
+                              )}
+                              <circle
+                                cx={cx}
+                                cy={cy}
+                                r={isActive ? '3.4' : '2.3'}
+                                fill="currentColor"
+                              >
+                                <title>
+                                  {formatShortTime(point.at)}：{value(remaining(point))}
+                                </title>
+                              </circle>
+                            </g>
+                          );
+                        })}
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+              <div className="col-start-2 flex justify-between text-[11px] text-[var(--tm-text-muted)] font-mono-tabular">
+                <span>{formatShortTime(bounds.start)}</span>
+                <span>{formatShortTime(bounds.end)}</span>
+              </div>
+            </div>
 
             {!points.length && (
               <p className="text-xs text-[var(--tm-text-muted)]">
                 当前范围暂无观测，未读取的区间保持空白。
               </p>
             )}
-            <div className="flex justify-between text-[11px] text-[var(--tm-text-muted)] font-mono-tabular">
-              <span>{formatShortTime(bounds.start)}</span>
-              <span>{formatShortTime(bounds.end)}</span>
-            </div>
           </div>
 
           <div className="glass-inset rounded-[11px] p-3.5 space-y-2.5">
@@ -351,18 +393,27 @@ export function QuotaHistoryPreview({
 
             <div
               ref={barStripRef}
-              className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 h-28 items-end"
+              onScroll={updateBarFade}
+              className={`flex gap-1.5 overflow-x-auto no-scrollbar pb-1 h-28 items-end ${
+                barFade.left && barFade.right
+                  ? '[mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)]'
+                  : barFade.left
+                    ? '[mask-image:linear-gradient(to_right,transparent,black_20px)]'
+                    : barFade.right
+                      ? '[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)]'
+                      : ''
+              }`}
               role="group"
               aria-label="近14天额度净变化"
             >
               {buckets.map((bucket) => {
                 const isSelected = chosenDay?.key === bucket.key;
-                const barHeight =
-                  bucket.value === null
-                    ? 4
-                    : bucket.value <= 0
-                      ? 2
-                      : Math.max(6, (bucket.value / largestDay) * 68);
+                const isMissing = bucket.value === null;
+                const isZeroOrNegative = !isMissing && bucket.value! <= 0;
+                const positiveHeight =
+                  !isMissing && !isZeroOrNegative
+                    ? Math.max(6, (bucket.value! / largestDay) * 68)
+                    : 0;
                 return (
                   <button
                     type="button"
@@ -379,18 +430,22 @@ export function QuotaHistoryPreview({
                         : 'hover:bg-[var(--tm-bg-row-hover)] active:bg-[var(--tm-bg-control-hover)]'
                     }`}
                   >
-                    <span
-                      className={`w-full max-w-[16px] rounded-t transition-all ${
-                        bucket.value === null || bucket.value <= 0
-                          ? 'bg-[var(--tm-track-bg)]'
-                          : bucket.uncertain
-                            ? 'bg-[var(--tm-accent-soft-bg)] border border-dashed border-[var(--tm-accent-soft-border)]'
+                    {isMissing ? (
+                      <span className="w-full max-w-[16px] h-[2px] border-t border-dashed border-[var(--tm-border-strong)] bg-transparent" />
+                    ) : isZeroOrNegative ? (
+                      <span className="w-full max-w-[14px] h-[3px] rounded-full bg-[var(--tm-border-strong)]" />
+                    ) : (
+                      <span
+                        className={`w-full max-w-[16px] rounded-t transition-all ${
+                          bucket.uncertain
+                            ? 'bg-[var(--tm-accent-soft-bg)] border-t-2 border-dashed border-[var(--tm-chart-primary)]'
                             : isSelected
                               ? 'bg-[var(--tm-chart-primary)]'
-                              : 'bg-[var(--tm-chart-primary)] opacity-75'
-                      }`}
-                      style={{ height: barHeight }}
-                    />
+                              : 'bg-[var(--tm-chart-bar-idle-end)]'
+                        }`}
+                        style={{ height: positiveHeight }}
+                      />
+                    )}
                     <span
                       className={`text-[11px] font-mono-tabular leading-none ${
                         isSelected

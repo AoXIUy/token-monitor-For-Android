@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, MessageSquare, RotateCcw } from 'lucide-react';
 import { MonitorModel } from '../model/monitorModel';
 import {
@@ -143,7 +143,7 @@ export function renderStatusText(status: SessionStatusResult) {
         />
       )}
       <span>{status.label}</span>
-      {inferred && <span className="text-[11px] opacity-85">(推断)</span>}
+      {inferred && <span className="text-[11px]">(推断)</span>}
     </span>
   );
 }
@@ -175,6 +175,8 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
 }) => {
   const [statusFilter, setStatusFilter] = useState<StatusFilterId>('all');
   const [sortBy, setSortBy] = useState<SessionSortId>('recent');
+  const toolStripRef = useRef<HTMLDivElement>(null);
+  const [toolCanFadeRight, setToolCanFadeRight] = useState(false);
 
   useEffect(() => {
     setStatusFilter('all');
@@ -203,6 +205,25 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
 
   const activeTool = periodToolSelection.tool;
   const availableTools = periodToolSelection.tools;
+
+  const updateToolStripFade = useCallback(() => {
+    const el = toolStripRef.current;
+    if (!el) {
+      setToolCanFadeRight(false);
+      return;
+    }
+    const overflow = el.scrollWidth > el.clientWidth + 2;
+    setToolCanFadeRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  useEffect(() => {
+    updateToolStripFade();
+    const el = toolStripRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => updateToolStripFade());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [availableTools.length, updateToolStripFade]);
 
   const allRows = useMemo(() => {
     if (!activeTool) return searchedRows;
@@ -297,49 +318,56 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
         />
 
         {periodRows.length > 0 && (
-          <div
-            className="tm-seg-track p-[3px] rounded-[11px] flex gap-0.5 overflow-x-auto no-scrollbar"
-            role="group"
-            aria-label="按会话状态筛选"
-          >
-            {(
-              [
-                ['all', '全部', allRows.length],
-                ['running', '运行中', activeCount],
-                ['waiting', '等待中', waitingCount],
-                ['ended', '已结束', endedCount],
-              ] as Array<[StatusFilterId, string, number]>
-            ).map(([fId, fLabel, count]) => {
-              const active = statusFilter === fId;
-              return (
-                <button
-                  key={fId}
-                  type="button"
-                  data-session-status-filter={fId}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setStatusFilter(fId);
-                    onResetLimit?.();
-                  }}
-                  className={`flex-1 min-w-fit min-h-[38px] px-2.5 rounded-[8px] text-xs font-semibold flex items-center justify-center gap-1 transition-all duration-150 whitespace-nowrap active:scale-[0.98] ${
-                    active
-                      ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border border-[var(--tm-selection-border)]'
-                      : 'border border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
-                  }`}
-                >
-                  <span>{fLabel}</span>
-                  <span className="tabular-nums text-[11px] opacity-85">{count}</span>
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl<StatusFilterId>
+            size="sm"
+            tone="neutral"
+            fullWidth
+            ariaLabel="按会话状态筛选"
+            value={statusFilter}
+            onChange={(fId) => {
+              setStatusFilter(fId);
+              onResetLimit?.();
+            }}
+            options={[
+              {
+                value: 'all',
+                label: '全部',
+                badge: allRows.length,
+                dataAttrs: { 'data-session-status-filter': 'all' },
+              },
+              {
+                value: 'running',
+                label: '运行中',
+                badge: activeCount,
+                dataAttrs: { 'data-session-status-filter': 'running' },
+              },
+              {
+                value: 'waiting',
+                label: '等待中',
+                badge: waitingCount,
+                dataAttrs: { 'data-session-status-filter': 'waiting' },
+              },
+              {
+                value: 'ended',
+                label: '已结束',
+                badge: endedCount,
+                dataAttrs: { 'data-session-status-filter': 'ended' },
+              },
+            ]}
+          />
         )}
 
         {availableTools.length > 1 && (
           <div
+            ref={toolStripRef}
+            onScroll={updateToolStripFade}
             role="group"
             aria-label="按工具筛选会话"
-            className="flex gap-1.5 overflow-x-auto no-scrollbar pt-0.5"
+            className={`flex gap-1.5 overflow-x-auto no-scrollbar pt-0.5 ${
+              toolCanFadeRight
+                ? 'pr-4 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]'
+                : ''
+            }`}
           >
             {['', ...availableTools].map((client) => {
               const active = activeTool === client;
@@ -350,10 +378,10 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                   data-session-tool={client}
                   aria-pressed={active}
                   onClick={() => onToolChange(active ? '' : client)}
-                  className={`min-h-[44px] shrink-0 px-3.5 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
+                  className={`min-h-[40px] shrink-0 px-3.5 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                      : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
+                      : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
                   }`}
                 >
                   {client ? clientName(client) : '全部工具'}
@@ -878,7 +906,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                                     type="button"
                                     data-session-member={encodeURIComponent(member.key)}
                                     onClick={() => onOpenSessionDetail(member.key)}
-                                    className="w-full min-h-[44px] glass-inset hover:border-[var(--tm-border-strong)] active:scale-[0.99] rounded-[10px] p-3 text-left space-y-1.5 transition-all"
+                                    className="w-full min-h-[44px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] active:scale-[0.99] rounded-[10px] p-3 text-left space-y-1.5 transition-all"
                                   >
                                     <div className="flex items-center justify-between gap-2 flex-wrap">
                                       <span className="text-[11px] font-semibold text-[var(--tm-accent-text)]">

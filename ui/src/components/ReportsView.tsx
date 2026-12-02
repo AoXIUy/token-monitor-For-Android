@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -103,6 +103,73 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const [markdownSubMode, setMarkdownSubMode] = useState<'rendered' | 'source'>('rendered');
   const [showAllTimeline, setShowAllTimeline] = useState(false);
 
+  const granTrackRef = useRef<HTMLDivElement | null>(null);
+  const granBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [granIndicator, setGranIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+  const syncGranIndicator = useCallback(() => {
+    const activeEl = granBtnRefs.current[reports.granularity];
+    if (!activeEl || activeEl.offsetWidth <= 0) {
+      setGranIndicator((prev) => (prev.ready ? { left: 0, width: 0, ready: false } : prev));
+      return;
+    }
+    const left = activeEl.offsetLeft;
+    const width = activeEl.offsetWidth;
+    setGranIndicator((prev) =>
+      prev.ready && prev.left === left && prev.width === width ? prev : { left, width, ready: true },
+    );
+  }, [reports.granularity]);
+
+  useLayoutEffect(() => {
+    syncGranIndicator();
+    const track = granTrackRef.current;
+    if (!track || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => syncGranIndicator());
+    observer.observe(track);
+    for (const tab of GRANULARITY_TABS) {
+      const btn = granBtnRefs.current[tab.id];
+      if (btn) observer.observe(btn);
+    }
+    return () => observer.disconnect();
+  }, [syncGranIndicator]);
+
+  const mdTrackRef = useRef<HTMLDivElement | null>(null);
+  const mdBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [mdIndicator, setMdIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+  const syncMdIndicator = useCallback(() => {
+    const activeEl = mdBtnRefs.current[markdownSubMode];
+    if (!activeEl || activeEl.offsetWidth <= 0) {
+      setMdIndicator((prev) => (prev.ready ? { left: 0, width: 0, ready: false } : prev));
+      return;
+    }
+    const left = activeEl.offsetLeft;
+    const width = activeEl.offsetWidth;
+    setMdIndicator((prev) =>
+      prev.ready && prev.left === left && prev.width === width ? prev : { left, width, ready: true },
+    );
+  }, [markdownSubMode]);
+
+  useLayoutEffect(() => {
+    if (viewMode !== 'markdown') return;
+    syncMdIndicator();
+    const track = mdTrackRef.current;
+    if (!track || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => syncMdIndicator());
+    observer.observe(track);
+    for (const mode of ['rendered', 'source'] as const) {
+      const btn = mdBtnRefs.current[mode];
+      if (btn) observer.observe(btn);
+    }
+    return () => observer.disconnect();
+  }, [viewMode, syncMdIndicator]);
+
   useEffect(() => {
     if (!foreground || !connected) return;
     onRefresh(reports.granularity, reports.periodKey || 'current');
@@ -204,7 +271,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             type="button"
             disabled={!connected && !report}
             onClick={() => onOpenWindow(preferredWindowTab)}
-            className="min-h-[44px] px-3.5 py-2 rounded-full bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-accent-text)] disabled:opacity-45 transition-all whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-accent-text)] disabled:opacity-45 transition-all whitespace-nowrap shrink-0"
           >
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
             <span>报告窗口</span>
@@ -229,25 +296,41 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 日/周/月分段切换 */}
       <div
+        ref={granTrackRef}
         id="reports-granularity-tabs"
         role="tablist"
         aria-label="报告周期类型"
         className="tm-seg-track p-[3px] rounded-[11px] flex gap-0.5"
       >
+        {granIndicator.ready && (
+          <span
+            aria-hidden="true"
+            style={{
+              width: `${granIndicator.width}px`,
+              transform: `translateX(${granIndicator.left}px)`,
+            }}
+            className="tm-seg-indicator top-[3px] bottom-[3px] left-0 rounded-[8px] motion-reduce:transition-none"
+          />
+        )}
         {GRANULARITY_TABS.map((tab) => {
           const active = reports.granularity === tab.id;
           return (
             <button
               key={tab.id}
+              ref={(el) => {
+                granBtnRefs.current[tab.id] = el;
+              }}
               type="button"
               role="tab"
               data-report-granularity={tab.id}
               aria-selected={active}
               onClick={() => onSelectGranularity(tab.id)}
-              className={`flex-1 min-h-[40px] rounded-[8px] text-xs font-semibold transition-all duration-150 whitespace-nowrap active:scale-[0.98] ${
+              className={`relative z-[1] flex-1 min-h-[40px] rounded-[8px] border text-xs font-semibold transition-colors duration-150 whitespace-nowrap active:scale-[0.98] ${
                 active
-                  ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border border-[var(--tm-selection-border)]'
-                  : 'border border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
+                  ? !granIndicator.ready
+                    ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border-[var(--tm-selection-border)]'
+                    : 'text-[var(--tm-selection-text)] border-transparent'
+                  : 'border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
               }`}
             >
               {tab.label}
@@ -258,42 +341,36 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 独立全宽可滚动期次选择条 + 归档/视图模式行 */}
       <div className="space-y-2">
-        <div className="relative">
-          <div
-            id="reports-period-chips"
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 pr-6"
-          >
-            {periodChoices.map((choice) => {
-              const active = (reports.periodKey || 'current') === choice.key;
-              return (
-                <button
-                  key={choice.key}
-                  type="button"
-                  data-report-period={choice.key}
-                  aria-pressed={active}
-                  onClick={() => onSelectPeriodKey(reports.granularity, choice.key)}
-                  className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all active:scale-[0.98] border inline-flex items-center gap-1.5 tabular-nums ${
-                    active
-                      ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border-[var(--tm-accent-soft-border)]'
-                      : 'bg-[var(--tm-bg-control)] text-[var(--tm-text-secondary)] border-[var(--tm-border-default)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
-                  }`}
-                >
-                  {choice.hasAiAnalysis && (
-                    <i
-                      aria-hidden="true"
-                      title="包含 AI 智能分析"
-                      className="w-1.5 h-1.5 rounded-full bg-[var(--tm-violet)] shrink-0"
-                    />
-                  )}
-                  <span>{choice.label}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[var(--tm-bg-canvas)] to-transparent"
-          />
+        <div
+          id="reports-period-chips"
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 pr-6 [mask-image:linear-gradient(to_right,black_88%,transparent)]"
+        >
+          {periodChoices.map((choice) => {
+            const active = (reports.periodKey || 'current') === choice.key;
+            return (
+              <button
+                key={choice.key}
+                type="button"
+                data-report-period={choice.key}
+                aria-pressed={active}
+                onClick={() => onSelectPeriodKey(reports.granularity, choice.key)}
+                className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all active:scale-[0.98] border inline-flex items-center gap-1.5 tabular-nums ${
+                  active
+                    ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border-[var(--tm-accent-soft-border)]'
+                    : 'bg-[var(--tm-bg-control)] text-[var(--tm-text-secondary)] border-[var(--tm-border-default)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
+                }`}
+              >
+                {choice.hasAiAnalysis && (
+                  <i
+                    aria-hidden="true"
+                    title="包含 AI 智能分析"
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--tm-violet)] shrink-0"
+                  />
+                )}
+                <span>{choice.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* 归档覆盖率摘要与图表/排版切换 */}
@@ -464,30 +541,55 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           />
 
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="inline-flex rounded-[9px] glass-inset p-0.5 gap-0.5">
+            <div
+              ref={mdTrackRef}
+              role="group"
+              aria-label="报告文档阅读形式"
+              className="tm-seg-track inline-flex rounded-[10px] p-[3px] gap-0.5"
+            >
+              {mdIndicator.ready && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: `${mdIndicator.width}px`,
+                    transform: `translateX(${mdIndicator.left}px)`,
+                  }}
+                  className="tm-seg-indicator top-[3px] bottom-[3px] left-0 rounded-[7px] !bg-[var(--tm-accent-soft-bg)] !border-[var(--tm-accent-soft-border)] motion-reduce:transition-none"
+                />
+              )}
               <button
+                ref={(el) => {
+                  mdBtnRefs.current.rendered = el;
+                }}
                 id="reports-markdown-rendered-toggle"
                 type="button"
                 aria-pressed={markdownSubMode === 'rendered'}
                 onClick={() => setMarkdownSubMode('rendered')}
-                className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-[0.98] ${
+                className={`relative z-[1] min-h-[36px] px-3 rounded-[7px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] ${
                   markdownSubMode === 'rendered'
-                    ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border border-[var(--tm-accent-soft-border)]'
-                    : 'border border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
+                    ? !mdIndicator.ready
+                      ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border-[var(--tm-accent-soft-border)]'
+                      : 'text-[var(--tm-accent-text)] border-transparent'
+                    : 'border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>排版阅读</span>
               </button>
               <button
+                ref={(el) => {
+                  mdBtnRefs.current.source = el;
+                }}
                 id="reports-markdown-source-toggle"
                 type="button"
                 aria-pressed={markdownSubMode === 'source'}
                 onClick={() => setMarkdownSubMode('source')}
-                className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-[0.98] ${
+                className={`relative z-[1] min-h-[36px] px-3 rounded-[7px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] ${
                   markdownSubMode === 'source'
-                    ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border border-[var(--tm-accent-soft-border)]'
-                    : 'border border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
+                    ? !mdIndicator.ready
+                      ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border-[var(--tm-accent-soft-border)]'
+                      : 'text-[var(--tm-accent-text)] border-transparent'
+                    : 'border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
                 }`}
               >
                 <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -506,7 +608,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
 
           {markdownSubMode === 'rendered' ? (
-            <div id="reports-markdown-rendered" className="glass-inset rounded-[11px] p-3.5 sm:p-4">
+            <div
+              id="reports-markdown-rendered"
+              className="rounded-[11px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-3.5 sm:p-4"
+            >
               <MarkdownRenderer
                 markdown={reports.markdown}
                 variant="reader"
@@ -745,7 +850,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           {thirdPartyProviders.length > 0 && (
             <section
               id="reports-thirdparty-quotas"
-              className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3"
+              className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
             >
               <SectionHeader
                 icon={<Wallet className="w-4 h-4 text-[var(--tm-success)]" />}
@@ -901,7 +1006,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           {/* 3. 项目使用深度分析 */}
           <section
             id="reports-projects-section"
-            className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3"
+            className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
           >
             <SectionHeader
               icon={<FolderGit2 className="w-4 h-4" />}

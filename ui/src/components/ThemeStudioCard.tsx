@@ -133,7 +133,9 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
                   </div>
                   <div
                     style={{
-                      backgroundImage: `linear-gradient(90deg, ${swatches.accent}, ${swatches.accentSecondary})`,
+                      backgroundImage:
+                        (swatches as { accentGradient?: string }).accentGradient ??
+                        `linear-gradient(90deg, ${swatches.accent}, ${swatches.accentSecondary})`,
                     }}
                     className="w-full h-1 rounded-full"
                   />

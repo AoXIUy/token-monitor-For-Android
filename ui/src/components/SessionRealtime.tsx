@@ -154,6 +154,17 @@ export function SessionRealtime({
   }, [stats, detailKey, selected, available, foreground, clock, tracker]);
 
   const drawing = useMemo(() => rates.chart(reading.points, nowMs), [reading.points, nowMs]);
+  const lastCoord = useMemo(() => {
+    if (!drawing.segments.length) return null;
+    const lastSeg = drawing.segments[drawing.segments.length - 1]?.trim();
+    if (!lastSeg) return null;
+    const lastPair = lastSeg.split(/\s+/).at(-1);
+    if (!lastPair) return null;
+    const [rawX, rawY] = lastPair.split(',');
+    const cx = Number(rawX);
+    const cy = Number(rawY);
+    return Number.isFinite(cx) && Number.isFinite(cy) ? { cx, cy } : null;
+  }, [drawing.segments]);
   const stateMeta = STATE_META[reading.state];
   const hasChartData = reading.points.length > 0 && drawing.segments.length > 0;
   const showSourceSelect = sources.length > 1 || (Boolean(selected) && !owner);
@@ -195,14 +206,14 @@ export function SessionRealtime({
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="glass-inset rounded-[10px] p-3.5 min-w-0">
+        <div className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-3.5 min-w-0">
           <span className="text-[11px] text-[var(--tm-text-muted)] block">实时输出</span>
           <div className="text-lg font-bold text-[var(--tm-accent-text)] font-mono-tabular mt-1 break-words">
             <span data-rate-output="second">{format(reading.tokensPerSecond)}</span>{' '}
             <span className="text-xs text-[var(--tm-text-muted)] font-normal">tok/s</span>
           </div>
         </div>
-        <div className="glass-inset rounded-[10px] p-3.5 min-w-0">
+        <div className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-3.5 min-w-0">
           <span className="text-[11px] text-[var(--tm-text-muted)] block">同一采样间隔折算</span>
           <div className="text-lg font-bold text-[var(--tm-success-text)] font-mono-tabular mt-1 break-words">
             <span data-rate-output="minute">{format(reading.tokensPerMinute)}</span>{' '}
@@ -222,84 +233,95 @@ export function SessionRealtime({
         </div>
 
         {hasChartData ? (
-          <>
-            <div className="flex items-stretch gap-2">
-              {/* Dedicated Y-axis gutter outside SVG plot so scale labels never collide with curve */}
-              <div
-                aria-hidden="true"
-                className="flex flex-col justify-between text-right text-[11px] font-mono-tabular text-[var(--tm-chart-axis)] shrink-0 min-w-[26px] py-0.5 select-none"
-              >
-                <span>{drawing.peak > 0 ? format(drawing.peak) : ''}</span>
-                <span>0</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <svg
-                  viewBox="0 0 280 76"
-                  preserveAspectRatio="none"
-                  role="img"
-                  aria-label="最近五分钟实时输出速率趋势"
-                  style={{ color: 'var(--tm-chart-primary)' }}
-                  className="w-full h-20 block"
-                  data-realtime-chart="true"
-                >
-                  <defs>
-                    <linearGradient id={`rt-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
-                      <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
-                    </linearGradient>
-                  </defs>
-                  <line
-                    x1="0"
-                    y1="4"
-                    x2="280"
-                    y2="4"
-                    stroke="var(--tm-chart-grid)"
-                    strokeDasharray="3 4"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  <line
-                    x1="0"
-                    y1="38"
-                    x2="280"
-                    y2="38"
-                    stroke="var(--tm-chart-grid)"
-                    strokeDasharray="3 4"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  <line
-                    x1="0"
-                    y1="72"
-                    x2="280"
-                    y2="72"
-                    stroke="var(--tm-border-default)"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  {drawing.segments.map((points, index) => {
-                    const area = segmentAreaPath(points);
-                    return area ? (
-                      <path key={`area-${index}`} d={area} fill={`url(#rt-fill-${gradientId})`} />
-                    ) : null;
-                  })}
-                  {drawing.segments.map((points, index) => (
-                    <polyline
-                      key={index}
-                      points={points}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  ))}
-                </svg>
-              </div>
+          <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-stretch">
+            {/* Dedicated Y-axis gutter outside SVG plot so scale labels never collide with curve */}
+            <div
+              aria-hidden="true"
+              className="flex flex-col justify-between text-right text-[11px] font-mono-tabular text-[var(--tm-chart-axis)] min-w-[26px] py-0.5 select-none"
+            >
+              <span>{drawing.peak > 0 ? format(drawing.peak) : ''}</span>
+              <span>0</span>
             </div>
-            <div className="flex justify-between text-[11px] text-[var(--tm-text-muted)] tabular-nums pl-[34px]">
+            <div className="min-w-0">
+              <svg
+                viewBox="0 0 280 76"
+                role="img"
+                aria-label="最近五分钟实时输出速率趋势"
+                style={{ color: 'var(--tm-chart-primary)' }}
+                className="w-full aspect-[280/76] block"
+                data-realtime-chart="true"
+              >
+                <defs>
+                  <linearGradient id={`rt-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
+                    <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <line
+                  x1="0"
+                  y1="4"
+                  x2="280"
+                  y2="4"
+                  stroke="var(--tm-chart-grid)"
+                  strokeDasharray="3 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  x1="0"
+                  y1="38"
+                  x2="280"
+                  y2="38"
+                  stroke="var(--tm-chart-grid)"
+                  strokeDasharray="3 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  x1="0"
+                  y1="72"
+                  x2="280"
+                  y2="72"
+                  stroke="var(--tm-border-default)"
+                  vectorEffect="non-scaling-stroke"
+                />
+                {drawing.segments.map((points, index) => {
+                  const area = segmentAreaPath(points);
+                  return area ? (
+                    <path key={`area-${index}`} d={area} fill={`url(#rt-fill-${gradientId})`} />
+                  ) : null;
+                })}
+                {drawing.segments.map((points, index) => (
+                  <polyline
+                    key={index}
+                    points={points}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+                {lastCoord && (
+                  <>
+                    {reading.state === 'live' && (
+                      <circle
+                        cx={lastCoord.cx}
+                        cy={lastCoord.cy}
+                        r="5.5"
+                        fill="currentColor"
+                        fillOpacity="0.24"
+                      />
+                    )}
+                    <circle cx={lastCoord.cx} cy={lastCoord.cy} r="2.8" fill="currentColor" />
+                  </>
+                )}
+              </svg>
+            </div>
+            <div className="col-start-2 flex justify-between text-[11px] text-[var(--tm-text-muted)] tabular-nums">
               <span>−5 分钟</span>
               <span>现在</span>
             </div>
-          </>
+          </div>
         ) : (
           <div
             data-realtime-chart="true"

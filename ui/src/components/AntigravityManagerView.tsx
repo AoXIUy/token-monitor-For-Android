@@ -36,6 +36,7 @@ import { copyTextToClipboard, formatShortTime } from '../utils/formatters';
 import {
   EmptyState,
   InlineAlert,
+  ProgressMeter,
   SearchField,
   SegmentedControl,
 } from './ui/Primitives';
@@ -67,10 +68,10 @@ function quotaPercentTextClass(pct: number): string {
   return 'text-[var(--tm-success-text)]';
 }
 
-function quotaBarFillClass(pct: number): string {
-  if (pct <= 15) return 'bg-[var(--tm-danger)]';
-  if (pct <= 50) return 'bg-[var(--tm-warning)]';
-  return 'bg-[var(--tm-success)]';
+function quotaMeterTone(pct: number): 'danger' | 'amber' | 'emerald' {
+  if (pct <= 15) return 'danger';
+  if (pct <= 50) return 'amber';
+  return 'emerald';
 }
 
 function quotaResetToneClass(tone: AgManagerQuotaCell['resetTone']): string {
@@ -159,6 +160,7 @@ function AgDevicePickerDialog({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [search, setSearch] = useState('');
@@ -166,16 +168,24 @@ function AgDevicePickerDialog({
   useEffect(() => {
     const el = dialogRef.current;
     if (!el) return;
-    if (open && !el.open && el.isConnected) el.showModal();
+    if (open && !el.open && el.isConnected) {
+      el.showModal();
+      sheetRef.current?.focus({ preventScroll: true });
+    }
     if (!open && el.open) el.close();
     if (!open) setSearch('');
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleBack = () => onCloseRef.current();
     window.addEventListener('tm-close-ag-device-picker', handleBack);
-    return () => window.removeEventListener('tm-close-ag-device-picker', handleBack);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('tm-close-ag-device-picker', handleBack);
+    };
   }, [open]);
 
   const filteredDevices = useMemo(() => {
@@ -211,34 +221,35 @@ function AgDevicePickerDialog({
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%_-_2rem)] sm:max-w-[420px] max-h-[82dvh] rounded-t-[18px] sm:rounded-[16px] p-0 overflow-hidden"
+      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%-2rem)] sm:max-w-[440px] max-h-[84dvh] rounded-t-[18px] sm:rounded-[16px] p-0 overflow-hidden overscroll-contain"
     >
-      <div className="flex flex-col max-h-[82dvh]">
-        <div
-          aria-hidden="true"
-          className="w-9 h-1 rounded-full bg-[var(--tm-border-strong)] mx-auto mt-2.5 sm:hidden shrink-0"
-        />
-
-        <div className="px-5 pt-3.5 pb-3 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)] flex items-start justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <Laptop className="w-4 h-4 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
-              <h2 id="ag-device-picker-title" className="text-base font-bold text-[var(--tm-text-primary)]">
-                选择 AG 同步主机
-              </h2>
+      <div ref={sheetRef} tabIndex={-1} className="flex flex-col max-h-[84dvh] focus:outline-none">
+        <div className="shrink-0 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)]">
+          <div
+            aria-hidden="true"
+            className="w-9 h-1 rounded-full bg-[var(--tm-border-strong)] mx-auto mt-2.5 sm:hidden"
+          />
+          <div className="px-5 pt-3 pb-3 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <Laptop className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
+                <h2 id="ag-device-picker-title" className="text-base font-bold text-[var(--tm-text-primary)]">
+                  选择 AG 同步主机
+                </h2>
+              </div>
+              <p className="text-xs text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
+                共 {devices.length} 台主机上报账号池快照
+              </p>
             </div>
-            <p className="text-xs text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
-              共 {devices.length} 台主机上报账号池快照
-            </p>
+            <button
+              type="button"
+              aria-label="关闭主机选择"
+              onClick={onClose}
+              className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="关闭主机选择"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         {(devices.length > 4 || search !== '') && (
@@ -483,9 +494,7 @@ function AccountCard({
     <article
       data-agm-account={account.id}
       data-agm-active={isActive ? 'true' : undefined}
-      className={`relative rounded-[14px] border p-3.5 flex flex-col gap-2.5 transition-colors ${cardSurfaceClass} ${
-        account.disabled ? 'opacity-85' : ''
-      }`}
+      className={`relative rounded-[14px] border p-3.5 flex flex-col gap-2.5 transition-colors ${cardSurfaceClass}`}
     >
       {/* Header: truncated email + touch-friendly copy button */}
       <div className="flex items-center justify-between gap-2 min-w-0">
@@ -596,106 +605,99 @@ function AccountCard({
 
       {/* Grouped quota pools or compact models-only fallback grid */}
       {quotaGroups.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          {quotaGroups.map((group) => (
-            <section
-              key={group.id}
-              data-agm-quota-group={group.id}
-              className="rounded-[9px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-2 flex flex-col gap-1.5 min-w-0"
-            >
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="inline-flex items-center gap-1.5 min-w-0 shrink-0">
-                  <QuotaFamilyIcon family={group.family} />
-                  <span className="text-[11.5px] font-semibold text-[var(--tm-text-primary)] whitespace-nowrap">
-                    {group.title}
-                  </span>
-                </div>
-                {group.modelsHint && (
-                  <span
-                    title={group.modelsHint}
-                    className="text-[10px] text-[var(--tm-text-muted)] truncate min-w-0 text-right"
-                  >
-                    {group.modelsHint}
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {group.cells.map((cell) => {
-                  const pct = Math.max(0, Math.min(100, Math.round(cell.pct)));
-                  const label = cell.periodLabel || quotaCellLabel(cell);
-                  const isDisabled = cell.disabled === true;
-                  const isSuperseded = cell.supersededBy5h === true;
-                  const resetMuted = isDisabled || pct >= 100 || cell.resetText === '—';
-                  const resetClass = resetMuted
-                    ? 'text-[var(--tm-text-muted)] opacity-70'
-                    : cell.resetText === '已就绪'
-                      ? 'text-[var(--tm-success-text)]'
-                      : pct <= 15
-                        ? 'text-[var(--tm-danger-text)]'
-                        : quotaResetToneClass(cell.resetTone);
-                  return (
-                    <div
-                      key={cell.id}
-                      aria-label={cell.ariaLabel}
-                      data-agm-disabled={isDisabled ? 'true' : undefined}
-                      data-agm-superseded={isSuperseded ? 'true' : undefined}
-                      className={`rounded-lg border px-2.5 py-2 flex flex-col gap-1.5 min-w-0 ${
-                        isDisabled
-                          ? 'border-dashed border-[var(--tm-border-subtle)] bg-[var(--tm-bg-control)] opacity-75'
-                          : isSuperseded
-                            ? 'border-[var(--tm-border-subtle)] bg-[var(--tm-bg-control)] opacity-80'
-                            : 'border-[var(--tm-border-subtle)] bg-[var(--tm-bg-control)]'
-                      } ${cell.isFull ? 'col-span-2' : ''}`}
+        <div className="flex flex-col gap-2.5 pt-1 border-t border-[var(--tm-border-subtle)]">
+          {quotaGroups.map((group, gIdx) => (
+            <React.Fragment key={group.id}>
+              {gIdx > 0 && <div className="tm-feathered-divider" aria-hidden="true" />}
+              <section
+                data-agm-quota-group={group.id}
+                className="flex flex-col gap-1.5 min-w-0"
+              >
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <div className="inline-flex items-center gap-1.5 min-w-0 shrink-0">
+                    <QuotaFamilyIcon family={group.family} />
+                    <span className="text-[11.5px] font-semibold text-[var(--tm-text-primary)] whitespace-nowrap">
+                      {group.title}
+                    </span>
+                  </div>
+                  {group.modelsHint && (
+                    <span
+                      title={group.modelsHint}
+                      className="text-[10px] text-[var(--tm-text-muted)] truncate min-w-0 text-right"
                     >
-                      <div className="flex items-center justify-between gap-1.5 min-w-0">
-                        <span className="text-[11px] font-medium text-[var(--tm-text-secondary)] truncate min-w-0">
-                          {label}
-                        </span>
-                        {isDisabled ? (
-                          <span className="text-[11px] font-medium text-[var(--tm-text-muted)] whitespace-nowrap shrink-0">
-                            已停用
+                      {group.modelsHint}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {group.cells.map((cell) => {
+                    const pct = Math.max(0, Math.min(100, Math.round(cell.pct)));
+                    const label = cell.periodLabel || quotaCellLabel(cell);
+                    const isDisabled = cell.disabled === true;
+                    const isSuperseded = cell.supersededBy5h === true;
+                    const resetMuted = isDisabled || pct >= 100 || cell.resetText === '—';
+                    const resetClass = resetMuted
+                      ? 'text-[var(--tm-text-subtle)]'
+                      : cell.resetText === '已就绪'
+                        ? 'text-[var(--tm-success-text)]'
+                        : pct <= 15
+                          ? 'text-[var(--tm-danger-text)]'
+                          : quotaResetToneClass(cell.resetTone);
+                    return (
+                      <div
+                        key={cell.id}
+                        aria-label={cell.ariaLabel}
+                        data-agm-disabled={isDisabled ? 'true' : undefined}
+                        data-agm-superseded={isSuperseded ? 'true' : undefined}
+                        className={`rounded-[9px] border px-2.5 py-2 flex flex-col gap-1.5 min-w-0 ${
+                          isDisabled
+                            ? 'border-dashed border-[var(--tm-border-default)] bg-[var(--tm-bg-row)]'
+                            : 'border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)]'
+                        } ${cell.isFull ? 'col-span-2' : ''}`}
+                      >
+                        <div className="flex items-center justify-between gap-1.5 min-w-0">
+                          <span className="text-[11px] font-medium text-[var(--tm-text-secondary)] truncate min-w-0">
+                            {label}
                           </span>
-                        ) : (
-                          <span
-                            className={`text-xs font-bold font-mono-tabular whitespace-nowrap shrink-0 ${quotaPercentTextClass(pct)}`}
-                          >
-                            {pct}%
-                          </span>
-                        )}
-                      </div>
-                      {!isDisabled && (
-                        <div
-                          role="progressbar"
-                          aria-label={cell.ariaLabel}
-                          aria-valuenow={pct}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          className="h-1.5 w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden"
-                        >
-                          <div
-                            style={{ width: `${pct}%` }}
-                            className={`h-full rounded-full transition-[width] duration-300 ${quotaBarFillClass(pct)}`}
-                          />
+                          {isDisabled ? (
+                            <span className="text-[11px] font-medium text-[var(--tm-text-subtle)] whitespace-nowrap shrink-0">
+                              已停用
+                            </span>
+                          ) : (
+                            <span
+                              className={`text-xs font-bold font-mono-tabular whitespace-nowrap shrink-0 ${quotaPercentTextClass(pct)}`}
+                            >
+                              {pct}%
+                            </span>
+                          )}
                         </div>
-                      )}
-                      <div className="flex items-center justify-between gap-1.5 min-w-0">
-                        <span
-                          className={`inline-flex items-center gap-1 text-[11px] font-medium tabular-nums whitespace-nowrap shrink-0 ${resetClass}`}
-                        >
-                          <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          <span>{cell.resetText}</span>
-                        </span>
-                        {isSuperseded && (
-                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border border-[var(--tm-warning-soft-border)] truncate min-w-0">
-                            受5h限制
-                          </span>
+                        {!isDisabled && (
+                          <ProgressMeter
+                            percent={pct}
+                            tone={quotaMeterTone(pct)}
+                            heightClass="h-1.5"
+                            ariaLabel={cell.ariaLabel || label}
+                          />
                         )}
+                        <div className="flex items-center justify-between gap-1.5 min-w-0">
+                          <span
+                            className={`inline-flex items-center gap-1 text-[11px] font-medium tabular-nums whitespace-nowrap shrink-0 ${resetClass}`}
+                          >
+                            <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>{cell.resetText}</span>
+                          </span>
+                          {isSuperseded && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border border-[var(--tm-warning-soft-border)] truncate min-w-0">
+                              受5h限制
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+                    );
+                  })}
+                </div>
+              </section>
+            </React.Fragment>
           ))}
         </div>
       ) : quotaCells.length > 0 ? (
@@ -725,24 +727,17 @@ function AccountCard({
                     {pct}%
                   </span>
                 </div>
-                <div
-                  role="progressbar"
-                  aria-label={cell.ariaLabel}
-                  aria-valuenow={pct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  className="h-1.5 w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden"
-                >
-                  <div
-                    style={{ width: `${pct}%` }}
-                    className={`h-full rounded-full transition-[width] duration-300 ${quotaBarFillClass(pct)}`}
-                  />
-                </div>
+                <ProgressMeter
+                  percent={pct}
+                  tone={quotaMeterTone(pct)}
+                  heightClass="h-1.5"
+                  ariaLabel={cell.ariaLabel || label}
+                />
                 <div className="flex items-center justify-between gap-1 min-w-0">
                   <span
                     className={`inline-flex items-center gap-1 text-[11px] font-medium tabular-nums whitespace-nowrap ${
                       resetMuted
-                        ? 'text-[var(--tm-text-muted)] opacity-70'
+                        ? 'text-[var(--tm-text-subtle)]'
                         : cell.resetText === '已就绪'
                           ? 'text-[var(--tm-success-text)]'
                           : pct <= 15
@@ -781,12 +776,7 @@ function AccountCard({
                     </span>
                   </span>
                 </div>
-                <div className="h-1 w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden">
-                  <div
-                    style={{ width: `${pct}%` }}
-                    className={`h-full rounded-full ${quotaBarFillClass(pct)}`}
-                  />
-                </div>
+                <ProgressMeter percent={pct} tone={quotaMeterTone(pct)} heightClass="h-1" />
               </div>
             );
           })}
@@ -1011,7 +1001,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   aria-haspopup="dialog"
                   aria-expanded={devicePickerOpen}
                   onClick={() => setDevicePickerOpen(true)}
-                  className="min-h-[36px] px-3 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[11px] font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 active:scale-95 transition-all shrink-0"
+                  className="min-h-[40px] px-3 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[11px] font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 active:scale-95 transition-all shrink-0"
                 >
                   <span>切换主机</span>
                   <ChevronDown className="w-3 h-3" aria-hidden="true" />
@@ -1019,71 +1009,61 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               )}
             </div>
 
-            <div className="relative w-full min-w-0 overflow-hidden">
-              {canScrollLeft && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 w-6 z-10 bg-gradient-to-r from-[var(--tm-bg-hero)] to-transparent"
-                />
-              )}
-              {canScrollRight && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-0 w-6 z-10 bg-gradient-to-l from-[var(--tm-bg-hero)] to-transparent"
-                />
-              )}
-              <div
-                id="ag-manager-devices"
-                ref={railRef}
-                role="group"
-                aria-label="选择主机"
-                onScroll={updateRailScrollState}
-                className="relative flex w-full min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
-              >
-                {state.devices.map((dev) => {
-                  const isSelected = dev.deviceId === activeDevice?.deviceId;
-                  const summary = deviceSummaries[dev.deviceId];
-                  const label = deviceLabels[dev.deviceId] || dev.hostname || dev.deviceId;
-                  const dotClass = isSelected
-                    ? 'bg-[var(--tm-accent)]'
-                    : summary && summary.abnormal > 0 && summary.available === 0
+            <div
+              id="ag-manager-devices"
+              ref={railRef}
+              role="group"
+              aria-label="选择主机"
+              onScroll={updateRailScrollState}
+              className={`relative flex w-full min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 ${
+                canScrollLeft && canScrollRight
+                  ? '[mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]'
+                  : canScrollLeft
+                    ? '[mask-image:linear-gradient(to_right,transparent,black_24px)]'
+                    : canScrollRight
+                      ? '[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]'
+                      : ''
+              }`}
+            >
+              {state.devices.map((dev) => {
+                const isSelected = dev.deviceId === activeDevice?.deviceId;
+                const summary = deviceSummaries[dev.deviceId];
+                const label = deviceLabels[dev.deviceId] || dev.hostname || dev.deviceId;
+                const dotClass = isSelected
+                  ? 'bg-[var(--tm-accent)]'
+                  : summary && summary.abnormal > 0 && summary.available === 0
+                    ? 'bg-[var(--tm-danger)]'
+                    : summary && summary.abnormal > 0
                       ? 'bg-[var(--tm-warning)]'
                       : 'bg-[var(--tm-success)]';
 
-                  return (
-                    <button
-                      key={dev.deviceId}
-                      type="button"
-                      data-agm-device={dev.deviceId}
-                      aria-pressed={isSelected}
-                      onClick={() => onFilterChange({ deviceId: dev.deviceId })}
-                      className={`shrink-0 min-h-[40px] max-w-[220px] px-3 rounded-[9px] border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all active:scale-[0.98] ${
+                return (
+                  <button
+                    key={dev.deviceId}
+                    type="button"
+                    data-agm-device={dev.deviceId}
+                    aria-pressed={isSelected}
+                    onClick={() => onFilterChange({ deviceId: dev.deviceId })}
+                    className={`shrink-0 min-h-[40px] max-w-[220px] px-3 rounded-[9px] border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all active:scale-[0.98] ${
+                      isSelected
+                        ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] text-[var(--tm-text-primary)]'
+                        : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
+                    }`}
+                  >
+                    <i aria-hidden="true" className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
+                    <span className="truncate">{label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[11px] font-mono-tabular shrink-0 ${
                         isSelected
-                          ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] text-[var(--tm-text-primary)]'
-                          : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
+                          ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)]'
+                          : 'bg-[var(--tm-bg-row)] text-[var(--tm-text-muted)]'
                       }`}
                     >
-                      <i aria-hidden="true" className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
-                      <span className="truncate">{label}</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-md text-[11px] font-mono-tabular shrink-0 ${
-                          isSelected
-                            ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)]'
-                            : 'bg-[var(--tm-bg-row)] text-[var(--tm-text-muted)]'
-                        }`}
-                      >
-                        {summary?.total ?? dev.accounts.length}
-                      </span>
-                      {summary && summary.abnormal > 0 && (
-                        <i
-                          aria-hidden="true"
-                          className="w-1.5 h-1.5 rounded-full bg-[var(--tm-warning)] shrink-0"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                      {summary?.total ?? dev.accounts.length}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -1098,11 +1078,17 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
                 hasActiveFilter
                   ? 'hover:bg-[var(--tm-bg-row-hover)] text-[var(--tm-text-secondary)]'
-                  : 'text-[var(--tm-text-primary)]'
+                  : 'bg-[var(--tm-selection-bg)] ring-1 ring-[var(--tm-selection-border)] text-[var(--tm-selection-text)]'
               }`}
             >
               <div className="text-sm font-bold font-mono-tabular leading-tight">{counts.total}</div>
-              <div className="text-[11px] text-[var(--tm-text-muted)] font-medium mt-0.5">总计</div>
+              <div
+                className={`text-[11px] font-medium mt-0.5 ${
+                  hasActiveFilter ? 'text-[var(--tm-text-muted)]' : 'text-[var(--tm-text-secondary)]'
+                }`}
+              >
+                总计
+              </div>
             </button>
             <button
               type="button"
@@ -1240,7 +1226,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onFilterChange({ statusFilter: statusKey })}
-                  className={`min-h-[38px] px-3 rounded-[8px] border text-xs font-semibold tabular-nums transition-all active:scale-95 ${
+                  className={`min-h-[40px] px-3 rounded-[9px] border text-xs font-semibold tabular-nums transition-all active:scale-95 ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                       : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
@@ -1273,7 +1259,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onFilterChange({ tierFilter: tierKey })}
-                  className={`min-h-[38px] px-3 rounded-[8px] border text-xs font-semibold transition-all active:scale-95 ${
+                  className={`min-h-[40px] px-3 rounded-[9px] border text-xs font-semibold transition-all active:scale-95 ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                       : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
@@ -1299,7 +1285,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-[8px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-accent-text)] active:scale-95 transition-all"
+                className="inline-flex items-center gap-1 min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-accent-text)] active:scale-95 transition-all"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>重置筛选</span>

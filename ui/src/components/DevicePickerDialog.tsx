@@ -127,36 +127,37 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%_-_2rem)] sm:max-w-[420px] max-h-[82dvh] rounded-t-[18px] sm:rounded-[16px] p-0 overflow-hidden overscroll-contain"
+      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%-2rem)] sm:max-w-[440px] max-h-[84dvh] rounded-t-[18px] sm:rounded-[16px] p-0 overflow-hidden overscroll-contain"
     >
-      <div ref={sheetRef} tabIndex={-1} className="flex flex-col max-h-[82dvh] focus:outline-none">
-        {/* Mobile bottom-sheet grabber */}
-        <div
-          aria-hidden="true"
-          className="w-9 h-1 rounded-full bg-[var(--tm-border-strong)] mx-auto mt-2.5 sm:hidden shrink-0"
-        />
-
-        {/* Header */}
-        <div className="px-5 pt-3.5 pb-3 border-b border-[var(--tm-border-default)] flex items-start justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <Laptop className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
-              <h2 id="device-picker-title" className="text-base font-bold text-[var(--tm-text-primary)]">
-                选择统计设备
-              </h2>
+      <div ref={sheetRef} tabIndex={-1} className="flex flex-col max-h-[84dvh] focus:outline-none">
+        {/* Unified Sticky Header */}
+        <div className="shrink-0 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)]">
+          {/* Mobile bottom-sheet grabber */}
+          <div
+            aria-hidden="true"
+            className="w-9 h-1 rounded-full bg-[var(--tm-border-strong)] mx-auto mt-2.5 sm:hidden"
+          />
+          <div className="px-5 pt-3 pb-3 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <Laptop className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
+                <h2 id="device-picker-title" className="text-base font-bold text-[var(--tm-text-primary)]">
+                  选择统计设备
+                </h2>
+              </div>
+              <p className="text-xs text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
+                共 {devices.length} 台设备 · {activeCount} 台近期上报
+              </p>
             </div>
-            <p className="text-xs text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
-              共 {devices.length} 台设备 · {activeCount} 台近期上报
-            </p>
+            <button
+              type="button"
+              aria-label="关闭设备选择"
+              onClick={onClose}
+              className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="关闭设备选择"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         {/* Search when many devices */}

@@ -79,7 +79,7 @@ export function UpdateDownloadPanel({
           id={`${idPrefix}install-app-update`}
           disabled={!window.HubNative?.installUpdate || download.phase === 'installing'}
           onClick={() => window.HubNative?.installUpdate?.()}
-          className="w-full min-h-[44px] px-4 py-2.5 rounded-[10px] bg-[var(--tm-success)] hover:brightness-105 active:scale-[0.98] text-[var(--tm-text-inverse)] text-xs font-bold disabled:opacity-45 flex items-center justify-center gap-2 transition-all"
+          className="w-full min-h-[44px] px-4 py-2.5 rounded-[10px] [background-image:var(--tm-accent-gradient)] hover:brightness-105 active:scale-[0.98] text-[var(--tm-text-inverse)] text-xs font-bold disabled:opacity-45 flex items-center justify-center gap-2 transition-all"
         >
           <ShieldCheck className="w-4 h-4 shrink-0" />
           <span>
