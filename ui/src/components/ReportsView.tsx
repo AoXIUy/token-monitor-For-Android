@@ -214,6 +214,28 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     return choices;
   }, [matchingArchiveItems]);
 
+  const periodStripRef = useRef<HTMLDivElement>(null);
+  const [periodFadeRight, setPeriodFadeRight] = useState(false);
+
+  const updatePeriodStripFade = useCallback(() => {
+    const el = periodStripRef.current;
+    if (!el) {
+      setPeriodFadeRight(false);
+      return;
+    }
+    const overflow = el.scrollWidth > el.clientWidth + 2;
+    setPeriodFadeRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  useEffect(() => {
+    updatePeriodStripFade();
+    const el = periodStripRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => updatePeriodStripFade());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [periodChoices.length, updatePeriodStripFade]);
+
   const report = reports.report;
   const isLoading = reports.detailLoading || reports.listLoading;
   const activeError =
@@ -342,8 +364,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       {/* 独立全宽可滚动期次选择条 + 归档/视图模式行 */}
       <div className="space-y-2">
         <div
+          ref={periodStripRef}
+          onScroll={updatePeriodStripFade}
           id="reports-period-chips"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 pr-6 [mask-image:linear-gradient(to_right,black_88%,transparent)]"
+          className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 ${
+            periodFadeRight
+              ? 'pr-6 [mask-image:linear-gradient(to_right,black_88%,transparent)]'
+              : ''
+          }`}
         >
           {periodChoices.map((choice) => {
             const active = (reports.periodKey || 'current') === choice.key;

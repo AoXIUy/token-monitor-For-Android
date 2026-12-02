@@ -1080,7 +1080,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() => setStatusFilter((prev) => (prev === 'warn' ? 'all' : 'warn'))}
             className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
               statusFilter === 'warn'
-                ? 'bg-[var(--tm-danger-soft-bg)] ring-1 ring-[var(--tm-danger-soft-border)]'
+                ? 'bg-[var(--tm-warning-soft-bg)] ring-1 ring-[var(--tm-warning-soft-border)]'
                 : summary.warnCount > 0
                   ? 'hover:bg-[var(--tm-bg-row-hover)]'
                   : ''
@@ -1089,7 +1089,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             <div
               className={`text-sm font-bold font-mono-tabular leading-tight ${
                 summary.warnCount > 0
-                  ? 'text-[var(--tm-danger-text)]'
+                  ? 'text-[var(--tm-warning-text)]'
                   : 'text-[var(--tm-text-subtle)]'
               }`}
             >
@@ -1098,7 +1098,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             <div
               className={`text-[11px] font-medium mt-0.5 ${
                 summary.warnCount > 0
-                  ? 'text-[var(--tm-danger-text)]'
+                  ? 'text-[var(--tm-warning-text)]'
                   : 'text-[var(--tm-text-subtle)]'
               }`}
             >
@@ -1115,7 +1115,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             }
             className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
               statusFilter === 'abnormal'
-                ? 'bg-[var(--tm-warning-soft-bg)] ring-1 ring-[var(--tm-warning-soft-border)]'
+                ? 'bg-[var(--tm-danger-soft-bg)] ring-1 ring-[var(--tm-danger-soft-border)]'
                 : summary.abnormalCount > 0
                   ? 'hover:bg-[var(--tm-bg-row-hover)]'
                   : ''
@@ -1124,7 +1124,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             <div
               className={`text-sm font-bold font-mono-tabular leading-tight ${
                 summary.abnormalCount > 0
-                  ? 'text-[var(--tm-warning-text)]'
+                  ? 'text-[var(--tm-danger-text)]'
                   : 'text-[var(--tm-text-subtle)]'
               }`}
             >
@@ -1133,7 +1133,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             <div
               className={`text-[11px] font-medium mt-0.5 ${
                 summary.abnormalCount > 0
-                  ? 'text-[var(--tm-warning-text)]'
+                  ? 'text-[var(--tm-danger-text)]'
                   : 'text-[var(--tm-text-subtle)]'
               }`}
             >
@@ -1216,9 +1216,9 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               const active = statusFilter === fId;
               const activeTone =
                 fId === 'warn'
-                  ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
+                  ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
                   : fId === 'abnormal'
-                    ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
+                    ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
                     : fId === 'healthy'
                       ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
                       : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]';
