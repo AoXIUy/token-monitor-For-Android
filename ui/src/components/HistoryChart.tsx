@@ -215,7 +215,7 @@ export function HistoryChart({
         >
           <defs>
             <linearGradient id={`history-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
               <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
             </linearGradient>
           </defs>
@@ -319,7 +319,7 @@ export function HistoryChart({
                   d={line}
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.2"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
@@ -435,7 +435,7 @@ export function HistoryChart({
                         ? 'linear-gradient(to top, var(--tm-chart-bar-active-start), var(--tm-chart-bar-active-end))'
                         : 'linear-gradient(to top, var(--tm-chart-bar-idle-start), var(--tm-chart-bar-idle-end))',
                     }}
-                    className={`trend-bar w-full max-w-[22px] rounded-t-md transition-all duration-150 ${
+                    className={`trend-bar w-full max-w-[22px] rounded-t-[3px] transition-all duration-150 ${
                       isSelected ? 'ring-1 ring-[var(--tm-border-accent)]' : 'group-hover:opacity-90'
                     }`}
                   />

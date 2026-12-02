@@ -499,7 +499,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
           />
         ) : (
           <>
-            <section className="glass-hero rounded-3xl p-4 sm:p-5 space-y-3">
+            <section className="glass-hero rounded-[14px] p-4 sm:p-5 space-y-3">
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-[var(--tm-accent-text)]">
@@ -530,7 +530,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   {subscriptionSummary.monthlyCurrencies.map((entry) => (
                     <div
                       key={`monthly-${entry.currency}`}
-                      className="glass-inset rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2"
+                      className="glass-inset rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <div className="text-[11px] font-medium text-[var(--tm-text-secondary)]">
@@ -548,7 +548,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   {subscriptionSummary.topupCurrencies.map((entry) => (
                     <div
                       key={`topup-${entry.currency}`}
-                      className="glass-inset rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2"
+                      className="glass-inset rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <div className="text-[11px] font-medium text-[var(--tm-text-secondary)]">
@@ -651,7 +651,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       setSubKindFilter('all');
                       setSubSearch('');
                     }}
-                    className="min-h-[44px] px-4 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all"
+                    className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>重置筛选</span>
@@ -687,7 +687,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 const pTone = clientTone(row.provider);
 
                 return (
-                  <section key={key} className="glass-panel rounded-3xl p-4 sm:p-5">
+                  <section key={key} className="glass-panel rounded-[14px] p-4 sm:p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5 min-w-0 flex-1">
                         <span
@@ -732,7 +732,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       )}
                     </div>
 
-                    <dl className="grid grid-cols-2 gap-2.5 p-3 rounded-2xl glass-inset text-xs">
+                    <dl className="grid grid-cols-2 gap-2.5 p-3 rounded-[10px] glass-inset text-xs">
                       <div className="min-w-0">
                         <dt className="text-[11px] text-[var(--tm-text-muted)]">开始日期</dt>
                         <dd className="font-mono-tabular text-[var(--tm-text-primary)] mt-0.5">
@@ -785,7 +785,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                             {row.topUps.map((topup, tIdx) => (
                               <div
                                 key={`${topup.date}-${tIdx}`}
-                                className="flex items-center justify-between text-xs py-2.5 px-3 rounded-xl glass-inset font-mono-tabular"
+                                className="flex items-center justify-between text-xs py-2.5 px-3 rounded-[9px] glass-inset font-mono-tabular"
                               >
                                 <span className="text-[var(--tm-text-secondary)]">{topup.date}</span>
                                 <span className="text-[var(--tm-success-text)] font-semibold">
@@ -884,7 +884,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             <button
               type="button"
               onClick={() => toggleManualHide(lastHidden.hash)}
-              className="min-h-[40px] px-3 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 transition-all"
+              className="min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 transition-all"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>撤销</span>
@@ -896,7 +896,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
       )}
 
       {/* 1. 额度遥测摘要头 */}
-      <section data-limits-summary="true" className="glass-hero rounded-3xl p-4 sm:p-5 space-y-3">
+      <section data-limits-summary="true" className="glass-hero rounded-[14px] p-4 sm:p-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--tm-accent-text)]">
@@ -959,7 +959,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         )}
 
         {/* Equalized 4-column interactive KPI telemetry strip */}
-        <div className="grid grid-cols-4 gap-1 p-1.5 rounded-2xl glass-inset tabular-nums">
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-[12px] glass-inset tabular-nums">
           <button
             type="button"
             disabled={summary.collectedCount === 0}
@@ -967,7 +967,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() =>
               setStatusFilter((prev) => (prev === 'collected' ? 'all' : 'collected'))
             }
-            className={`min-h-[44px] rounded-xl py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
+            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
               statusFilter === 'collected'
                 ? 'bg-[var(--tm-accent-soft-bg)] ring-1 ring-[var(--tm-accent-soft-border)]'
                 : 'hover:bg-[var(--tm-bg-row-hover)]'
@@ -988,7 +988,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() =>
               setStatusFilter((prev) => (prev === 'healthy' ? 'all' : 'healthy'))
             }
-            className={`min-h-[44px] rounded-xl py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
+            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
               statusFilter === 'healthy'
                 ? 'bg-[var(--tm-success-soft-bg)] ring-1 ring-[var(--tm-success-soft-border)]'
                 : 'hover:bg-[var(--tm-bg-row-hover)]'
@@ -1019,7 +1019,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             disabled={summary.warnCount === 0}
             aria-pressed={statusFilter === 'warn'}
             onClick={() => setStatusFilter((prev) => (prev === 'warn' ? 'all' : 'warn'))}
-            className={`min-h-[44px] rounded-xl py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
+            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
               statusFilter === 'warn'
                 ? 'bg-[var(--tm-danger-soft-bg)] ring-1 ring-[var(--tm-danger-soft-border)]'
                 : 'hover:bg-[var(--tm-bg-row-hover)]'
@@ -1052,7 +1052,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() =>
               setStatusFilter((prev) => (prev === 'abnormal' ? 'all' : 'abnormal'))
             }
-            className={`min-h-[44px] rounded-xl py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
+            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 disabled:opacity-50 flex flex-col items-center justify-center ${
               statusFilter === 'abnormal'
                 ? 'bg-[var(--tm-warning-soft-bg)] ring-1 ring-[var(--tm-warning-soft-border)]'
                 : 'hover:bg-[var(--tm-bg-row-hover)]'
@@ -1103,7 +1103,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               data-limits-hide-uncollected="true"
               aria-pressed={hideUncollected}
               onClick={() => setHideUncollected((prev) => !prev)}
-              className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-all active:scale-[0.98] tabular-nums ${
+              className={`min-h-[44px] px-3.5 rounded-[9px] border text-xs font-medium inline-flex items-center gap-1.5 transition-all active:scale-[0.98] tabular-nums ${
                 hideUncollected
                   ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                   : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
@@ -1126,7 +1126,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
       {/* 2. 搜索、状态筛选与排序栏 */}
       {showControlsBar && (
-        <div className="glass-panel rounded-2xl p-3 space-y-2.5">
+        <div className="glass-panel rounded-[14px] p-3 space-y-2.5">
           {(allItems.length > 4 || search !== '') && (
             <SearchField
               value={search}
@@ -1241,7 +1241,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     setSearch('');
                     setStatusFilter('all');
                   }}
-                  className="min-h-[44px] px-4 rounded-xl glass-inset text-xs font-semibold text-[var(--tm-accent-text)] hover:border-[var(--tm-accent-soft-border)] active:scale-[0.98] transition-all"
+                  className="min-h-[44px] px-4 rounded-[9px] glass-inset text-xs font-semibold text-[var(--tm-accent-text)] hover:border-[var(--tm-accent-soft-border)] active:scale-[0.98] transition-all"
                 >
                   清除筛选
                 </button>
@@ -1251,7 +1251,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   type="button"
                   data-limits-show-hidden="true"
                   onClick={() => setHideUncollected(false)}
-                  className="min-h-[44px] px-4 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.98] transition-all tabular-nums"
+                  className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.98] transition-all tabular-nums"
                 >
                   显示无采集历史 ({autoHiddenItems.length})
                 </button>
@@ -1263,7 +1263,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     onChangePrefs({ ...prefs, hiddenAccountHashes: [] });
                     setLastHidden(null);
                   }}
-                  className="min-h-[44px] px-4 rounded-xl bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] active:scale-[0.98] transition-all tabular-nums"
+                  className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] active:scale-[0.98] transition-all tabular-nums"
                 >
                   恢复手动隐藏 ({manualHiddenItems.length})
                 </button>
@@ -1284,7 +1284,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             {group.linked && (
               <div
                 data-limit-linked-group={group.key}
-                className="px-3 py-2 rounded-2xl bg-[var(--tm-bg-surface)] border border-[var(--tm-accent-soft-border)] text-xs text-[var(--tm-text-secondary)] flex items-center justify-between gap-2 flex-wrap"
+                className="px-3 py-2 rounded-[10px] bg-[var(--tm-bg-surface)] border border-[var(--tm-accent-soft-border)] text-xs text-[var(--tm-text-secondary)] flex items-center justify-between gap-2 flex-wrap"
               >
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--tm-accent-text)]">
                   <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1345,7 +1345,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   <section
                     key={itemKey}
                     data-limit-account={account.key}
-                    className={`glass-panel rounded-3xl p-4 sm:p-5 transition-colors ${
+                    className={`glass-panel rounded-[14px] p-4 sm:p-5 transition-colors ${
                       accountWarning === 'exhausted'
                         ? 'border-[var(--tm-danger-soft-border)]'
                         : accountWarning === 'low'
@@ -1360,7 +1360,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <span
                             aria-hidden="true"
-                            className="w-7 h-7 rounded-xl bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] flex items-center justify-center shrink-0"
+                            className="w-7 h-7 rounded-[8px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] flex items-center justify-center shrink-0"
                           >
                             <span className={`w-2.5 h-2.5 rounded-full ${tone.dot}`} />
                           </span>
@@ -1462,7 +1462,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                             return (
                               <div
                                 key={`${win.kind || 'win'}-${wIdx}`}
-                                className="rounded-2xl glass-inset p-3.5 space-y-1.5"
+                                className="rounded-[10px] glass-inset p-3.5 space-y-1.5"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-xs font-medium text-[var(--tm-text-secondary)] min-w-0 break-words">
@@ -1531,7 +1531,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                             <div
                               key={`${win.kind || 'win'}-${wIdx}`}
                               data-limit-warning={winWarning || undefined}
-                              className={`rounded-2xl border p-3.5 space-y-2 ${
+                              className={`rounded-[10px] border p-3.5 space-y-2 ${
                                 winExhausted
                                   ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)]'
                                   : winLow
@@ -1559,7 +1559,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                               <ProgressMeter
                                 percent={q.percent}
                                 tone={winExhausted ? 'danger' : winLow ? 'amber' : 'sky'}
-                                heightClass="h-2"
+                                heightClass="h-[5px]"
                               />
 
                               {q.detail && (
@@ -1613,7 +1613,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         summaryClassName="text-[var(--tm-accent-text)]"
                         bodyClassName="mt-1"
                       >
-                        <dl className="space-y-2 text-xs p-3 rounded-2xl glass-inset">
+                        <dl className="space-y-2 text-xs p-3 rounded-[10px] glass-inset">
                           {balanceDetails.map((row) => (
                             <div key={row.key} className="flex justify-between gap-2">
                               <dt className="text-[var(--tm-text-muted)]">{row.label}</dt>
@@ -1634,7 +1634,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         <p className="text-xs font-semibold text-[var(--tm-text-primary)] mb-2">
                           API 现金消费
                         </p>
-                        <dl className="grid grid-cols-2 gap-2.5 p-3 rounded-2xl glass-inset text-xs">
+                        <dl className="grid grid-cols-2 gap-2.5 p-3 rounded-[10px] glass-inset text-xs">
                           {spend.map((row) => (
                             <div key={row.key} className="min-w-0">
                               <dt className="text-[var(--tm-text-muted)] text-[11px]">
@@ -1677,7 +1677,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           onClick={() => toggleManualHide(accountHash, displayTitle)}
                           aria-label={`隐藏 ${displayTitle}`}
                           title="隐藏此工具"
-                          className="min-w-[44px] min-h-[44px] rounded-xl glass-inset hover:border-[var(--tm-border-strong)] active:scale-[0.97] flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] transition-all"
+                          className="min-w-[44px] min-h-[44px] rounded-[9px] glass-inset hover:border-[var(--tm-border-strong)] active:scale-[0.97] flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] transition-all"
                         >
                           <EyeOff className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -1687,7 +1687,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           data-quota-history-toggle={account.key}
                           aria-expanded={isHistoryOpen}
                           onClick={() => setOpenHistory(isHistoryOpen ? '' : itemKey)}
-                          className={`min-h-[44px] px-3 rounded-xl border flex items-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+                          className={`min-h-[44px] px-3 rounded-[9px] border flex items-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
                             isHistoryOpen
                               ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                               : 'glass-inset hover:border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
@@ -1726,7 +1726,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
       {(autoHiddenItems.length > 0 || manualHiddenItems.length > 0) && (
         <section
           data-limits-hidden-banner="true"
-          className="glass-panel rounded-3xl p-4 space-y-3"
+          className="glass-panel rounded-[14px] p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2 text-xs text-[var(--tm-text-secondary)] min-w-0 tabular-nums">
@@ -1744,7 +1744,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   type="button"
                   data-limits-show-hidden="true"
                   onClick={() => setHideUncollected(false)}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] transition-all"
+                  className="min-h-[44px] px-3.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] transition-all"
                 >
                   显示无历史
                 </button>
@@ -1755,7 +1755,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   data-limits-manage-hidden="true"
                   onClick={() => setShowHiddenDrawer((prev) => !prev)}
                   aria-expanded={showHiddenDrawer}
-                  className="min-h-[44px] px-3.5 rounded-xl glass-inset text-xs font-medium text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)] active:scale-[0.98] transition-all"
+                  className="min-h-[44px] px-3.5 rounded-[9px] glass-inset text-xs font-medium text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)] active:scale-[0.98] transition-all"
                 >
                   {showHiddenDrawer ? '收起管理' : '管理隐藏'}
                 </button>
@@ -1768,7 +1768,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               {manualHiddenItems.map((item) => (
                 <div
                   key={item.itemKey}
-                  className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl glass-inset text-xs"
+                  className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-[10px] glass-inset text-xs"
                 >
                   <div className="min-w-0 flex-1">
                     <span className="font-medium text-[var(--tm-text-primary)] truncate block">
@@ -1790,7 +1790,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => toggleManualHide(item.accountHash)}
-                    className="min-h-[44px] px-3.5 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.98] transition-all shrink-0"
+                    className="min-h-[44px] px-3.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.98] transition-all shrink-0"
                   >
                     恢复
                   </button>
@@ -1803,7 +1803,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   setShowHiddenDrawer(false);
                   setLastHidden(null);
                 }}
-                className="w-full min-h-[44px] rounded-2xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] transition-all"
+                className="w-full min-h-[44px] rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] transition-all"
               >
                 全部恢复显示
               </button>

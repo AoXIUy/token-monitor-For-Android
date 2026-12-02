@@ -211,7 +211,7 @@ function AgDevicePickerDialog({
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%_-_2rem)] sm:max-w-[420px] max-h-[82dvh] rounded-t-3xl sm:rounded-3xl p-0 overflow-hidden"
+      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%_-_2rem)] sm:max-w-[420px] max-h-[82dvh] rounded-t-[18px] sm:rounded-[16px] p-0 overflow-hidden"
     >
       <div className="flex flex-col max-h-[82dvh]">
         <div
@@ -265,7 +265,7 @@ function AgDevicePickerDialog({
                   data-agm-picker-device={dev.deviceId}
                   aria-pressed={isSelected}
                   onClick={() => choose(dev.deviceId)}
-                  className={`w-full text-left rounded-2xl p-3.5 border transition-all active:scale-[0.99] ${
+                  className={`w-full text-left rounded-[11px] p-3.5 border transition-all active:scale-[0.99] ${
                     isSelected
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] shadow-sm'
                       : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-default)]'
@@ -273,7 +273,7 @@ function AgDevicePickerDialog({
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="w-9 h-9 rounded-xl bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0 mt-0.5">
+                      <div className="w-9 h-9 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0 mt-0.5">
                         <Server className="w-4 h-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -483,7 +483,7 @@ function AccountCard({
     <article
       data-agm-account={account.id}
       data-agm-active={isActive ? 'true' : undefined}
-      className={`relative rounded-2xl border p-3.5 flex flex-col gap-2.5 transition-colors ${cardSurfaceClass} ${
+      className={`relative rounded-[14px] border p-3.5 flex flex-col gap-2.5 transition-colors ${cardSurfaceClass} ${
         account.disabled ? 'opacity-85' : ''
       }`}
     >
@@ -497,9 +497,8 @@ function AccountCard({
                 ? `${account.name} (${account.email})`
                 : account.email
             }
-            style={isActive ? { color: 'var(--tm-accent-text)' } : undefined}
             className={`block text-[13.5px] font-semibold leading-tight truncate ${
-              isActive ? 'text-sky-300' : 'text-[var(--tm-text-primary)]'
+              isActive ? 'text-[var(--tm-accent-text)]' : 'text-[var(--tm-text-primary)]'
             }`}
           >
             {account.email}
@@ -514,7 +513,7 @@ function AccountCard({
           type="button"
           onClick={handleCopyEmail}
           aria-label={copyState === 'copied' ? `已复制 ${account.email}` : `复制邮箱 ${account.email}`}
-          className={`shrink-0 inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 rounded-xl border text-[11px] font-medium transition-all active:scale-95 ${
+          className={`shrink-0 inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 rounded-[9px] border text-[11px] font-medium transition-all active:scale-95 ${
             copyState === 'copied'
               ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
               : copyState === 'failed'
@@ -589,7 +588,7 @@ function AccountCard({
       {errorNote && (
         <div
           role="status"
-          className="text-[11px] leading-snug text-[var(--tm-danger-text)] bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-danger-soft-border)] rounded-xl px-2.5 py-1.5 break-words"
+          className="text-[11px] leading-snug text-[var(--tm-danger-text)] bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-danger-soft-border)] rounded-[9px] px-2.5 py-1.5 break-words"
         >
           {errorNote}
         </div>
@@ -602,7 +601,7 @@ function AccountCard({
             <section
               key={group.id}
               data-agm-quota-group={group.id}
-              className="rounded-xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-2 flex flex-col gap-1.5 min-w-0"
+              className="rounded-[9px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-2 flex flex-col gap-1.5 min-w-0"
             >
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="inline-flex items-center gap-1.5 min-w-0 shrink-0">
@@ -709,7 +708,7 @@ function AccountCard({
               <div
                 key={cell.id}
                 aria-label={cell.ariaLabel}
-                className={`rounded-xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-2 flex flex-col gap-1.5 min-w-0 ${
+                className={`rounded-[9px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-2 flex flex-col gap-1.5 min-w-0 ${
                   cell.isFull ? 'col-span-2' : ''
                 }`}
               >
@@ -765,7 +764,7 @@ function AccountCard({
 
       {/* Expanded full per-model quota list */}
       {expanded && models.length > 0 && (
-        <div className="rounded-xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-2 space-y-2 max-h-52 overflow-y-auto">
+        <div className="rounded-[9px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-2 space-y-2 max-h-52 overflow-y-auto">
           {models.map((model) => {
             const pct = Math.max(0, Math.min(100, Math.round(model.percentage)));
             const reset = formatCompactModelCountdown(model.resetTime, nowMs);
@@ -801,7 +800,7 @@ function AccountCard({
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded((prev) => !prev)}
-            className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--tm-border-default)] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 transition-all"
+            className="w-full min-h-[44px] px-3 rounded-[9px] border border-[var(--tm-border-default)] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 transition-all"
           >
             <span>{expanded ? `收起模型 (${models.length})` : `展开模型 (${models.length})`}</span>
             <ChevronDown
@@ -953,7 +952,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
   return (
     <div id="ag-manager-view" className="space-y-3">
       {/* Hero Summary & Bounded Multi-Host Switcher */}
-      <section className="glass-hero rounded-3xl p-4 space-y-3">
+      <section className="glass-hero rounded-[14px] p-4 space-y-3">
         <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -987,7 +986,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
             onClick={onRefreshSnapshot}
             disabled={state.loading}
             aria-label={state.loading ? '正在刷新账号池快照' : '刷新账号池快照'}
-            className="min-h-[44px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-accent)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-95 transition-all inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+            className="min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-accent)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-95 transition-all inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${state.loading ? 'animate-spin' : ''}`}
@@ -1058,9 +1057,9 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                       data-agm-device={dev.deviceId}
                       aria-pressed={isSelected}
                       onClick={() => onFilterChange({ deviceId: dev.deviceId })}
-                      className={`shrink-0 min-h-[40px] max-w-[220px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all active:scale-[0.98] ${
+                      className={`shrink-0 min-h-[40px] max-w-[220px] px-3 rounded-[9px] border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all active:scale-[0.98] ${
                         isSelected
-                          ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] text-[var(--tm-text-primary)] shadow-sm'
+                          ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] text-[var(--tm-text-primary)]'
                           : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
                       }`}
                     >
@@ -1091,12 +1090,12 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
 
         {/* Equalized 5-Tile KPI Telemetry Strip */}
         {activeDevice && activeDeviceSummary && (
-          <div className="grid grid-cols-5 gap-1 p-1.5 rounded-2xl glass-inset tabular-nums">
+          <div className="grid grid-cols-5 gap-1 p-1 rounded-[12px] glass-inset tabular-nums">
             <button
               type="button"
               aria-pressed={!hasActiveFilter}
               onClick={resetFilters}
-              className={`min-h-[44px] rounded-xl py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
                 hasActiveFilter
                   ? 'hover:bg-[var(--tm-bg-row-hover)] text-[var(--tm-text-secondary)]'
                   : 'text-[var(--tm-text-primary)]'
@@ -1111,7 +1110,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               onClick={() =>
                 onFilterChange({ tierFilter: state.tierFilter === 'ULTRA' ? 'all' : 'ULTRA' })
               }
-              className={`min-h-[44px] rounded-xl py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
                 state.tierFilter === 'ULTRA'
                   ? 'bg-[var(--tm-violet-soft-bg)] ring-1 ring-[var(--tm-violet-soft-border)]'
                   : 'hover:bg-[var(--tm-bg-row-hover)]'
@@ -1128,7 +1127,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               onClick={() =>
                 onFilterChange({ tierFilter: state.tierFilter === 'PRO' ? 'all' : 'PRO' })
               }
-              className={`min-h-[44px] rounded-xl py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
                 state.tierFilter === 'PRO'
                   ? 'bg-[var(--tm-info-soft-bg)] ring-1 ring-[var(--tm-info-soft-border)]'
                   : 'hover:bg-[var(--tm-bg-row-hover)]'
@@ -1145,7 +1144,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               onClick={() =>
                 onFilterChange({ tierFilter: state.tierFilter === 'FREE' ? 'all' : 'FREE' })
               }
-              className={`min-h-[44px] rounded-xl py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
                 state.tierFilter === 'FREE'
                   ? 'bg-[var(--tm-selection-bg)] ring-1 ring-[var(--tm-selection-border)]'
                   : 'hover:bg-[var(--tm-bg-row-hover)]'
@@ -1164,7 +1163,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   statusFilter: state.statusFilter === 'abnormal' ? 'all' : 'abnormal',
                 })
               }
-              className={`min-h-[44px] rounded-xl py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
                 state.statusFilter === 'abnormal'
                   ? 'bg-[var(--tm-warning-soft-bg)] ring-1 ring-[var(--tm-warning-soft-border)]'
                   : 'hover:bg-[var(--tm-bg-row-hover)]'
@@ -1194,14 +1193,14 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
 
         {/* Active client slots spotlight */}
         {activeDeviceSummary && activeDeviceSummary.activeSlots.length > 0 && (
-          <div className="rounded-2xl glass-inset px-3 py-2 flex items-center gap-1.5 flex-wrap">
+          <div className="rounded-[10px] glass-inset px-3 py-2 flex items-center gap-1.5 flex-wrap">
             <span className="text-[11px] font-medium text-[var(--tm-text-muted)] shrink-0 mr-0.5">
               当前槽位
             </span>
             {activeDeviceSummary.activeSlots.map((slot) => (
               <span
                 key={slot.slot}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[11px] max-w-full"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[11px] max-w-full"
               >
                 <span className="font-semibold text-[var(--tm-accent-text)] shrink-0">
                   {slot.label}
@@ -1216,7 +1215,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
       </section>
 
       {/* Search, Filter & Sort Toolbar */}
-      <div className="glass-panel rounded-2xl p-3 space-y-2.5">
+      <div className="glass-panel rounded-[14px] p-3 space-y-2.5">
         <SearchField
           id="ag-manager-search"
           ariaLabel="搜索 Antigravity 账号"
@@ -1241,7 +1240,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onFilterChange({ statusFilter: statusKey })}
-                  className={`min-h-[40px] px-3 rounded-full border text-xs font-semibold tabular-nums transition-all active:scale-95 ${
+                  className={`min-h-[38px] px-3 rounded-[8px] border text-xs font-semibold tabular-nums transition-all active:scale-95 ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                       : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
@@ -1274,7 +1273,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onFilterChange({ tierFilter: tierKey })}
-                  className={`min-h-[40px] px-3 rounded-full border text-xs font-semibold transition-all active:scale-95 ${
+                  className={`min-h-[38px] px-3 rounded-[8px] border text-xs font-semibold transition-all active:scale-95 ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                       : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
@@ -1300,7 +1299,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-accent-text)] active:scale-95 transition-all"
+                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-[8px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-accent-text)] active:scale-95 transition-all"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>重置筛选</span>
@@ -1358,7 +1357,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="min-h-[44px] px-4 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all"
+                className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>重置筛选</span>

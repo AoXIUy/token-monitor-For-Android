@@ -97,11 +97,11 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
         return (
           <section
             key={device.deviceId}
-            className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3"
+            className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
           >
             <div className="flex items-start justify-between gap-2.5">
               <div className="flex items-start gap-3 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-2xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0">
+                <div className="w-10 h-10 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0">
                   <DeviceIcon kind={device.deviceKind} className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -147,7 +147,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
               </p>
             )}
 
-            <div className="glass-inset rounded-2xl p-3.5 space-y-2.5">
+            <div className="glass-inset rounded-[11px] p-3.5 space-y-2.5">
               <div className="grid grid-cols-2 gap-3">
                 <div className="min-w-0">
                   <div className="text-lg font-bold text-[var(--tm-text-primary)] font-mono-tabular truncate">
@@ -229,7 +229,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
               type="button"
               onClick={() => onSelectDevice(device.deviceId)}
               data-device={device.deviceId}
-              className="w-full min-h-[44px] px-3.5 rounded-2xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] flex items-center justify-between text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.985] transition-all"
+              className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] flex items-center justify-between text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.985] transition-all"
             >
               <span>查看此设备用量明细</span>
               <ArrowRight className="w-4 h-4 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />

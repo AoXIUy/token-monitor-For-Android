@@ -119,17 +119,17 @@ export function QuotaHistoryPreview({
       </div>
 
       {!key && (
-        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-xl p-3">
+        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[10px] p-3">
           历史从安卓客户端成功读取额度后开始记录。
         </p>
       )}
       {key && !data && canLoadNative && (
-        <p role="status" className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-xl p-3">
+        <p role="status" className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[10px] p-3">
           正在读取额度历史…
         </p>
       )}
       {key && !data && !canLoadNative && (
-        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-xl p-3">
+        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[10px] p-3">
           当前预览模式暂无此账户的本机历史记录；在 Android 客户端运行后会自动记录。
         </p>
       )}
@@ -139,7 +139,7 @@ export function QuotaHistoryPreview({
         </InlineAlert>
       )}
       {data && !entry && (
-        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-xl p-3">
+        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[10px] p-3">
           暂无可观测的额度窗口；失败或过期读数不会新增记录。
         </p>
       )}
@@ -163,9 +163,9 @@ export function QuotaHistoryPreview({
                     setDay('');
                     setActivePointKey('');
                   }}
-                  className={`shrink-0 min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
+                  className={`shrink-0 min-h-[40px] px-3 rounded-[9px] text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
                     active
-                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] shadow-sm'
+                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                       : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
                   }`}
                 >
@@ -175,7 +175,7 @@ export function QuotaHistoryPreview({
             })}
           </div>
 
-          <div className="glass-inset rounded-2xl p-3.5 space-y-2.5">
+          <div className="glass-inset rounded-[11px] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-[var(--tm-text-primary)] font-medium">
                 {percent ? '剩余额度趋势' : entry.balance ? '余额趋势' : '累计消费趋势'}
@@ -186,7 +186,7 @@ export function QuotaHistoryPreview({
             </div>
 
             {activePoint && (
-              <div className="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] font-mono-tabular">
+              <div className="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] font-mono-tabular">
                 <span className="text-[var(--tm-text-secondary)]">
                   {formatShortTime(activePoint.point.at)}
                 </span>
@@ -343,7 +343,7 @@ export function QuotaHistoryPreview({
             </div>
           </div>
 
-          <div className="glass-inset rounded-2xl p-3.5 space-y-2.5">
+          <div className="glass-inset rounded-[11px] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-[var(--tm-text-primary)] font-medium">近 14 天观测净变化</span>
               <span className="text-[11px] text-[var(--tm-text-muted)]">左右滑动 · 轻触日期</span>

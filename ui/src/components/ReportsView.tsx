@@ -192,7 +192,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           id="reports-back"
           type="button"
           onClick={onBack}
-          className="min-h-[44px] px-3.5 py-2 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] transition-all whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-3.5 py-2 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] transition-all whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5 text-[var(--tm-accent-text)]" aria-hidden="true" />
           <span>返回总览</span>
@@ -216,7 +216,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             disabled={isLoading || !connected}
             onClick={() => onRefresh(reports.granularity, reports.periodKey || 'current')}
             aria-label="刷新分析报告"
-            className="min-h-[44px] px-3.5 py-2 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] disabled:opacity-45 transition-all whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-3.5 py-2 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] disabled:opacity-45 transition-all whitespace-nowrap shrink-0"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[var(--tm-accent)]' : ''}`}
@@ -232,7 +232,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         id="reports-granularity-tabs"
         role="tablist"
         aria-label="报告周期类型"
-        className="glass-inset p-1 rounded-2xl flex gap-1"
+        className="tm-seg-track p-[3px] rounded-[11px] flex gap-0.5"
       >
         {GRANULARITY_TABS.map((tab) => {
           const active = reports.granularity === tab.id;
@@ -244,9 +244,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               data-report-granularity={tab.id}
               aria-selected={active}
               onClick={() => onSelectGranularity(tab.id)}
-              className={`flex-1 min-h-[44px] rounded-xl text-xs font-semibold transition-all duration-150 whitespace-nowrap active:scale-[0.98] ${
+              className={`flex-1 min-h-[40px] rounded-[8px] text-xs font-semibold transition-all duration-150 whitespace-nowrap active:scale-[0.98] ${
                 active
-                  ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] shadow-sm border border-[var(--tm-selection-border)]'
+                  ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border border-[var(--tm-selection-border)]'
                   : 'border border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
               }`}
             >
@@ -299,7 +299,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         {/* 归档覆盖率摘要与图表/排版切换 */}
         <div
           id="reports-archive-summary"
-          className="rounded-2xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-default)] px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+          className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-default)] px-3 py-2 flex flex-wrap items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap text-[11px] text-[var(--tm-text-secondary)] tabular-nums">
             <span className="inline-flex items-center gap-1.5 min-w-0">
@@ -416,7 +416,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 加载骨架 */}
       {!report && isLoading && (
-        <div className="glass-panel rounded-3xl p-8 text-center space-y-2.5">
+        <div className="glass-panel rounded-[14px] p-8 text-center space-y-2.5">
           <RefreshCw className="w-6 h-6 text-[var(--tm-accent)] animate-spin mx-auto" />
           <p className="text-xs text-[var(--tm-text-secondary)]">正在向主 Hub 读取标准分析报告…</p>
         </div>
@@ -433,7 +433,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             <button
               type="button"
               onClick={() => onRefresh(reports.granularity, reports.periodKey || 'current')}
-              className="min-h-[44px] px-4 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all"
+              className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>重新读取</span>
@@ -444,7 +444,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 排版报告 / Markdown 模式 */}
       {report && viewMode === 'markdown' && (
-        <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
+        <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
           <SectionHeader
             headingLevel="h2"
             icon={<FileText className="w-4 h-4" />}
@@ -455,7 +455,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 id="reports-open-doc-window"
                 type="button"
                 onClick={() => onOpenWindow('rendered')}
-                className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] shrink-0 inline-flex items-center gap-1.5 transition-all"
+                className="min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] shrink-0 inline-flex items-center gap-1.5 transition-all"
               >
                 <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>精读</span>
@@ -464,7 +464,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           />
 
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="inline-flex rounded-xl glass-inset p-0.5 gap-0.5">
+            <div className="inline-flex rounded-[9px] glass-inset p-0.5 gap-0.5">
               <button
                 id="reports-markdown-rendered-toggle"
                 type="button"
@@ -506,7 +506,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
 
           {markdownSubMode === 'rendered' ? (
-            <div id="reports-markdown-rendered" className="glass-inset rounded-2xl p-3.5 sm:p-4">
+            <div id="reports-markdown-rendered" className="glass-inset rounded-[11px] p-3.5 sm:p-4">
               <MarkdownRenderer
                 markdown={reports.markdown}
                 variant="reader"
@@ -519,7 +519,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           ) : (
             <pre
               id="reports-markdown-pre"
-              className="glass-inset rounded-2xl p-3.5 text-[11.5px] leading-relaxed font-mono-tabular text-[var(--tm-text-primary)] overflow-x-auto whitespace-pre-wrap break-words max-h-[65vh] select-text"
+              className="glass-inset rounded-[11px] p-3.5 text-[11.5px] leading-relaxed font-mono-tabular text-[var(--tm-text-primary)] overflow-x-auto whitespace-pre-wrap break-words max-h-[65vh] select-text"
             >
               {reports.markdown || '当前响应未包含 Markdown 文本。'}
             </pre>
@@ -533,7 +533,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           {/* 1. 核心总览 */}
           <section
             id="reports-summary-card"
-            className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5"
+            className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -560,7 +560,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="glass-inset rounded-2xl p-3 space-y-1 min-w-0">
+              <div className="glass-inset rounded-[10px] p-3 space-y-1 min-w-0">
                 <p className="text-[11px] text-[var(--tm-text-muted)]">总 Token 消耗</p>
                 <p className="text-lg font-bold font-mono-tabular text-[var(--tm-text-primary)] truncate">
                   {MonitorModel.compact(report.summary.totalTokens)}
@@ -570,7 +570,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 </p>
               </div>
 
-              <div className="glass-inset rounded-2xl p-3 space-y-1 min-w-0">
+              <div className="glass-inset rounded-[10px] p-3 space-y-1 min-w-0">
                 <p className="text-[11px] text-[var(--tm-text-muted)]">已知费用</p>
                 <p className="text-lg font-bold font-mono-tabular text-[var(--tm-success-text)] truncate">
                   {MonitorModel.money(report.summary.knownCostUsd)}
@@ -586,7 +586,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             {report.summary.comparison && (() => {
               const tokenDelta = report.summary.comparison.tokenDelta || 0;
               return (
-                <div className="rounded-2xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
+                <div className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
                   <span className="text-[var(--tm-text-muted)] min-w-0 break-words">
                     较上期（{report.summary.comparison.previousPeriodKey}）
                   </span>
@@ -616,7 +616,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             })()}
 
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-2xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] py-2.5 px-2 min-w-0">
+              <div className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] py-2.5 px-2 min-w-0">
                 <p className="text-[11px] text-[var(--tm-text-muted)] truncate">缓存命中率</p>
                 <p className="text-xs font-bold font-mono-tabular text-[var(--tm-accent-text)] mt-0.5 truncate">
                   {report.summary.cacheHitRatePct !== null
@@ -624,7 +624,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     : '—'}
                 </p>
               </div>
-              <div className="rounded-2xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] py-2.5 px-2 min-w-0">
+              <div className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] py-2.5 px-2 min-w-0">
                 <p className="text-[11px] text-[var(--tm-text-muted)] truncate">平均速率</p>
                 <p className="text-xs font-bold tabular-nums text-[var(--tm-text-primary)] mt-0.5 truncate">
                   {report.summary.throughput.avgOutputTokensPerSec !== null
@@ -632,7 +632,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     : '—'}
                 </p>
               </div>
-              <div className="rounded-2xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] py-2.5 px-2 min-w-0">
+              <div className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] py-2.5 px-2 min-w-0">
                 <p className="text-[11px] text-[var(--tm-text-muted)] truncate">活跃 / 项目</p>
                 <p className="text-xs font-bold tabular-nums text-[var(--tm-text-primary)] mt-0.5 truncate">
                   {report.summary.activeDays} 天 · {report.summary.projectCount} 项
@@ -665,7 +665,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           {(reports.aiAnalysis || reports.integrations?.ai?.enabled) && (
             <section
               id="reports-ai-analysis"
-              className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3 border-[var(--tm-violet-soft-border)]"
+              className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3 border-[var(--tm-violet-soft-border)]"
             >
               <SectionHeader
                 icon={<Bot className="w-4 h-4 text-[var(--tm-violet-text)]" />}
@@ -699,7 +699,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   id="reports-open-ai-window"
                   type="button"
                   onClick={() => onOpenWindow('ai')}
-                  className="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[var(--tm-violet-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-violet-soft-border)] text-xs font-semibold text-[var(--tm-violet-text)] inline-flex items-center gap-1.5 transition-all"
+                  className="min-h-[44px] px-3.5 py-1.5 rounded-[9px] bg-[var(--tm-violet-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-violet-soft-border)] text-xs font-semibold text-[var(--tm-violet-text)] inline-flex items-center gap-1.5 transition-all"
                 >
                   <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>精读</span>
@@ -717,14 +717,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               </div>
 
               {reports.aiAnalysis?.question && (
-                <div className="rounded-2xl bg-[var(--tm-violet-soft-bg)] border border-[var(--tm-violet-soft-border)] px-3 py-2 text-xs text-[var(--tm-text-primary)] leading-relaxed">
+                <div className="rounded-[10px] bg-[var(--tm-violet-soft-bg)] border border-[var(--tm-violet-soft-border)] px-3 py-2 text-xs text-[var(--tm-text-primary)] leading-relaxed">
                   <span className="font-semibold text-[var(--tm-violet-text)]">分析提问：</span>
                   <span>{reports.aiAnalysis.question}</span>
                 </div>
               )}
 
               {reports.aiAnalysis?.summaryMarkdown ? (
-                <div className="glass-inset rounded-2xl p-3.5">
+                <div className="glass-inset rounded-[10px] p-3.5">
                   <MarkdownRenderer
                     markdown={reports.aiAnalysis.summaryMarkdown}
                     variant="compact"
@@ -783,7 +783,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   return (
                     <div
                       key={`${prov.provider}-${prov.accountKey || title}-${idx}`}
-                      className="glass-inset rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5 text-xs"
+                      className="glass-inset rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2.5 text-xs"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-[var(--tm-text-primary)] truncate">
@@ -829,7 +829,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
           {/* 2. 自动化信号 */}
           {report.signals.length > 0 && (
-            <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3">
+            <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3">
               <SectionHeader
                 icon={<Sparkles className="w-4 h-4 text-[var(--tm-warning)]" />}
                 title="关键特征信号"
@@ -844,7 +844,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   return (
                     <div
                       key={`${signal.code}-${idx}`}
-                      className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border flex items-start gap-2.5 ${
+                      className={`rounded-[10px] px-3.5 py-2.5 text-xs leading-relaxed border flex items-start gap-2.5 ${
                         isWarn
                           ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-text-primary)]'
                           : 'bg-[var(--tm-info-soft-bg)] border-[var(--tm-info-soft-border)] text-[var(--tm-text-primary)]'
@@ -921,7 +921,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   <div
                     key={proj.key || proj.label}
                     data-report-project={proj.key || proj.label}
-                    className="rounded-2xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-3 space-y-2"
+                    className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-3 space-y-2"
                   >
                     <div className="flex items-baseline justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -982,7 +982,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </section>
 
           {/* 4. 工具与模型效率 */}
-          <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
+          <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
             <SectionHeader icon={<Layers className="w-4 h-4" />} title="工具与模型效率" />
 
             {report.clients.length > 0 && (
@@ -993,7 +993,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   return (
                     <div
                       key={item.client}
-                      className="rounded-2xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-3 py-2.5 space-y-1.5"
+                      className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-3 py-2.5 space-y-1.5"
                     >
                       <div className="flex items-baseline justify-between gap-2 text-xs">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -1046,7 +1046,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   {report.models.slice(0, 8).map((item) => (
                     <div
                       key={item.model}
-                      className="flex items-center justify-between gap-2.5 text-xs rounded-xl bg-[var(--tm-bg-row)] px-3 py-2 border border-[var(--tm-border-subtle)]"
+                      className="flex items-center justify-between gap-2.5 text-xs rounded-[9px] bg-[var(--tm-bg-row)] px-3 py-2 border border-[var(--tm-border-subtle)]"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-[var(--tm-text-primary)] truncate font-mono-tabular">
@@ -1079,7 +1079,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
           {/* 5. 时间趋势与设备贡献 */}
           {(report.timeline.length > 1 || report.devices.length > 0) && (
-            <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
+            <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
               {report.timeline.length > 1 && (
                 <div className="space-y-2.5">
                   <SectionHeader
@@ -1127,7 +1127,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                       type="button"
                       aria-expanded={showAllTimeline}
                       onClick={() => setShowAllTimeline((prev) => !prev)}
-                      className="w-full min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 transition-all"
+                      className="w-full min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 transition-all"
                     >
                       <span>
                         {showAllTimeline
@@ -1159,7 +1159,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     {report.devices.map((dev) => (
                       <div
                         key={dev.deviceId}
-                        className="flex items-center justify-between gap-2.5 text-xs rounded-xl bg-[var(--tm-bg-row)] px-3 py-2 border border-[var(--tm-border-subtle)]"
+                        className="flex items-center justify-between gap-2.5 text-xs rounded-[9px] bg-[var(--tm-bg-row)] px-3 py-2 border border-[var(--tm-border-subtle)]"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="font-medium text-[var(--tm-text-primary)] truncate">

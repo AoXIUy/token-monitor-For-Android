@@ -1660,7 +1660,7 @@ public final class StartupTest {
                         + " const groups = card.querySelectorAll('[data-agm-quota-group]');"
                         + " const bars = card.querySelectorAll('[role=\"progressbar\"]');"
                         + " const fifthWrap = bars[4] ? bars[4].parentElement : null;"
-                        + " return Boolean(email) && email.className.includes('text-sky-300')"
+                        + " return Boolean(email) && email.className.includes('text-[var(--tm-accent-text)]')"
                         + " && text.includes('经典款') && text.includes('IDE') && text.includes('◆ ULTRA') && text.includes('独立指纹')"
                         + " && text.includes('Hydrogen') && text.includes('Claude 4.6') && text.includes('GPT-120B')"
                         + " && /\\d{4}\\/\\d{2}\\/\\d{2} \\d{2}:\\d{2}/.test(text)"

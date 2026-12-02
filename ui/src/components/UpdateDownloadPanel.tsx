@@ -69,7 +69,7 @@ export function UpdateDownloadPanel({
           type="button"
           id={`${idPrefix}cancel-app-update`}
           onClick={() => window.HubNative?.cancelUpdateDownload?.()}
-          className="w-full min-h-[44px] rounded-2xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] transition-all"
+          className="w-full min-h-[44px] rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] transition-all"
         >
           取消下载
         </button>
@@ -79,7 +79,7 @@ export function UpdateDownloadPanel({
           id={`${idPrefix}install-app-update`}
           disabled={!window.HubNative?.installUpdate || download.phase === 'installing'}
           onClick={() => window.HubNative?.installUpdate?.()}
-          className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-[var(--tm-success)] hover:brightness-105 active:scale-[0.98] text-[var(--tm-text-inverse)] text-xs font-bold disabled:opacity-45 flex items-center justify-center gap-2 transition-all"
+          className="w-full min-h-[44px] px-4 py-2.5 rounded-[10px] bg-[var(--tm-success)] hover:brightness-105 active:scale-[0.98] text-[var(--tm-text-inverse)] text-xs font-bold disabled:opacity-45 flex items-center justify-center gap-2 transition-all"
         >
           <ShieldCheck className="w-4 h-4 shrink-0" />
           <span>
@@ -96,7 +96,7 @@ export function UpdateDownloadPanel({
           id={`${idPrefix}download-app-update`}
           disabled={!state.available || !window.HubNative?.downloadUpdate}
           onClick={() => window.HubNative?.downloadUpdate?.()}
-          className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl [background-image:var(--tm-accent-gradient)] hover:brightness-105 active:scale-[0.98] text-[var(--tm-text-inverse)] text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-45 transition-all"
+          className="w-full min-h-[44px] px-4 py-2.5 rounded-[10px] [background-image:var(--tm-accent-gradient)] hover:brightness-105 active:scale-[0.98] text-[var(--tm-text-inverse)] text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-45 transition-all"
         >
           {download.phase === 'error' ? (
             <RefreshCw className="w-4 h-4 shrink-0" />

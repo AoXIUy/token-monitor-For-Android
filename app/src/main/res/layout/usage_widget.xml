@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/widget_brand"
-            android:textColor="#BAE6FD"
+            android:textColor="#B7EAD4"
             android:textSize="11sp"
             android:textStyle="bold"
             android:letterSpacing="0.12"
@@ -46,7 +46,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="5dp"
                 android:text="@string/widget_refresh"
-                android:textColor="#7DD3FC"
+                android:textColor="#73BDF5"
                 android:textSize="11sp"
                 android:importantForAccessibility="no" />
         </LinearLayout>
@@ -59,7 +59,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="@string/widget_today"
-        android:textColor="#94A3B8"
+        android:textColor="#A3ADBB"
         android:textSize="11sp"
         android:maxLines="1"
         android:ellipsize="end" />
@@ -77,7 +77,7 @@
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:text="@string/widget_placeholder"
-            android:textColor="#F8FAFC"
+            android:textColor="#EEF5FB"
             android:textSize="32sp"
             android:textStyle="bold"
             android:fontFamily="sans-serif-medium"
@@ -95,7 +95,7 @@
             android:layout_alignBaseline="@id/widget_tokens"
             android:layout_marginStart="7dp"
             android:text="@string/widget_tokens_unit"
-            android:textColor="#94A3B8"
+            android:textColor="#A3ADBB"
             android:textSize="11sp"
             android:maxLines="1" />
     </RelativeLayout>
@@ -120,7 +120,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_cost"
-                android:textColor="#94A3B8"
+                android:textColor="#A3ADBB"
                 android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end" />
@@ -131,7 +131,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
                 android:text="@string/widget_placeholder"
-                android:textColor="#F1F5F9"
+                android:textColor="#EEF5FB"
                 android:textSize="14sp"
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
@@ -153,7 +153,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_cache"
-                android:textColor="#94A3B8"
+                android:textColor="#A3ADBB"
                 android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end" />
@@ -164,7 +164,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
                 android:text="@string/widget_placeholder"
-                android:textColor="#6EE7B7"
+                android:textColor="#B7EAD4"
                 android:textSize="14sp"
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
@@ -186,7 +186,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_devices"
-                android:textColor="#94A3B8"
+                android:textColor="#A3ADBB"
                 android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end" />
@@ -197,7 +197,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
                 android:text="@string/widget_placeholder"
-                android:textColor="#7DD3FC"
+                android:textColor="#73BDF5"
                 android:textSize="14sp"
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
@@ -216,7 +216,7 @@
         android:layout_height="wrap_content"
         android:paddingTop="5dp"
         android:text="@string/widget_connect"
-        android:textColor="#94A3B8"
+        android:textColor="#A3ADBB"
         android:textSize="11sp"
         android:maxLines="1"
         android:ellipsize="end" />

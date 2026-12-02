@@ -46,13 +46,13 @@ export function AppUpdateDialog({
       onClick={(event) => {
         if (event.target === dialog.current) onDismiss();
       }}
-      className="tm-dialog m-auto w-[calc(100vw-1.5rem)] max-w-[420px] max-h-[88dvh] overflow-y-auto overscroll-contain rounded-3xl border-[var(--tm-border-accent)] p-0"
+      className="tm-dialog m-auto w-[calc(100vw-1.5rem)] max-w-[420px] max-h-[88dvh] overflow-y-auto overscroll-contain rounded-[16px] border-[var(--tm-border-accent)] p-0"
     >
       <div ref={contentRef} tabIndex={-1} className="p-5 focus:outline-none">
         <div className="flex items-start justify-between gap-3 mb-3.5">
           <div className="min-w-0 flex-1">
             <div
-              className="w-10 h-10 rounded-2xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] mb-3"
+              className="w-10 h-10 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] mb-3"
               aria-hidden="true"
             >
               <Download className="w-5 h-5" />
@@ -74,7 +74,7 @@ export function AppUpdateDialog({
           </button>
         </div>
 
-        <div className="glass-inset rounded-2xl p-3.5 mb-4">
+        <div className="glass-inset rounded-[10px] p-3.5 mb-4">
           <p className="whitespace-pre-wrap break-words max-h-48 overflow-y-auto text-xs leading-relaxed text-[var(--tm-text-secondary)] select-text">
             {state.notes || '此版本包含功能改进和问题修复。'}
           </p>
@@ -85,7 +85,7 @@ export function AppUpdateDialog({
         <button
           type="button"
           onClick={onDismiss}
-          className="w-full min-h-[44px] mt-2.5 rounded-2xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-all"
+          className="w-full min-h-[44px] mt-2.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-all"
         >
           稍后再说
         </button>

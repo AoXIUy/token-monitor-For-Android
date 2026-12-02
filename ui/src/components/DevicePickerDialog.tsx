@@ -127,7 +127,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%_-_2rem)] sm:max-w-[420px] max-h-[82dvh] rounded-t-3xl sm:rounded-3xl p-0 overflow-hidden overscroll-contain"
+      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%_-_2rem)] sm:max-w-[420px] max-h-[82dvh] rounded-t-[18px] sm:rounded-[16px] p-0 overflow-hidden overscroll-contain"
     >
       <div ref={sheetRef} tabIndex={-1} className="flex flex-col max-h-[82dvh] focus:outline-none">
         {/* Mobile bottom-sheet grabber */}
@@ -182,7 +182,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                 <button
                   type="button"
                   onClick={() => choose('')}
-                  className="min-h-[40px] px-3 rounded-xl bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] active:scale-[0.97] transition-all shrink-0 whitespace-nowrap"
+                  className="min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] active:scale-[0.97] transition-all shrink-0 whitespace-nowrap"
                 >
                   切回全部
                 </button>
@@ -201,7 +201,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
               data-device-option=""
               aria-pressed={selectedDeviceId === ''}
               onClick={() => choose('')}
-              className={`w-full text-left rounded-2xl p-3.5 border transition-all active:scale-[0.99] ${
+              className={`w-full text-left rounded-[11px] p-3.5 border transition-all active:scale-[0.99] ${
                 selectedDeviceId === ''
                   ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)]'
                   : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-subtle)]'
@@ -209,7 +209,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
             >
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0">
+                  <div className="w-9 h-9 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0">
                     <Server className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -266,7 +266,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                       data-device-option={dev.deviceId}
                       aria-pressed={isSelected}
                       onClick={() => choose(dev.deviceId)}
-                      className={`w-full text-left rounded-2xl p-3.5 border transition-all active:scale-[0.99] ${
+                      className={`w-full text-left rounded-[11px] p-3.5 border transition-all active:scale-[0.99] ${
                         isSelected
                           ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)]'
                           : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-subtle)]'
@@ -274,7 +274,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <div className="w-9 h-9 rounded-xl bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0 mt-0.5">
+                          <div className="w-9 h-9 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0 mt-0.5">
                             <DeviceIcon kind={dev.deviceKind} className="w-4 h-4" />
                           </div>
                           <div className="min-w-0 flex-1">
@@ -367,7 +367,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
               onClose();
               onOpenDevicesPage();
             }}
-            className="w-full min-h-[44px] rounded-2xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center justify-center gap-1.5 active:scale-[0.985] transition-all"
+            className="w-full min-h-[44px] rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center justify-center gap-1.5 active:scale-[0.985] transition-all"
           >
             <span>查看全部设备详细状态</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

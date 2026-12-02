@@ -310,7 +310,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const renderDisconnectControl = () =>
     connectionUrl ? (
       confirmDisconnect ? (
-        <div className="rounded-2xl bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-danger-soft-border)] p-3.5 space-y-2.5">
+        <div className="rounded-[11px] bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-danger-soft-border)] p-3.5 space-y-2.5">
           <p className="text-xs text-[var(--tm-danger-text)] leading-relaxed">
             {hubProfiles.length > 0
               ? '确认断开当前 Hub 连接？已保存的 Hub 列表仍会保留，可随时重新切换连接。'
@@ -320,7 +320,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={() => setConfirmDisconnect(false)}
-              className="min-h-[44px] px-3 py-2 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] transition-all"
+              className="min-h-[44px] px-3 py-2 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] transition-all"
             >
               取消
             </button>
@@ -331,7 +331,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 setConfirmDisconnect(false);
                 onDisconnect();
               }}
-              className="min-h-[44px] px-3 py-2 rounded-xl bg-[var(--tm-danger)] hover:brightness-105 active:scale-[0.98] text-xs font-semibold text-[var(--tm-text-inverse)] transition-all"
+              className="min-h-[44px] px-3 py-2 rounded-[9px] bg-[var(--tm-danger)] hover:brightness-105 active:scale-[0.98] text-xs font-semibold text-[var(--tm-text-inverse)] transition-all"
             >
               {hubProfiles.length > 0 ? '确认断开' : '确认清除并断开'}
             </button>
@@ -342,7 +342,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           id="disconnect"
           type="button"
           onClick={() => setConfirmDisconnect(true)}
-          className="w-full min-h-[44px] rounded-2xl border border-[var(--tm-danger-soft-border)] bg-[var(--tm-danger-soft-bg)] hover:brightness-105 active:scale-[0.98] text-xs font-medium text-[var(--tm-danger-text)] transition-all text-center px-3"
+          className="w-full min-h-[44px] rounded-[10px] border border-[var(--tm-danger-soft-border)] bg-[var(--tm-danger-soft-bg)] hover:brightness-105 active:scale-[0.98] text-xs font-medium text-[var(--tm-danger-text)] transition-all text-center px-3"
         >
           {hubProfiles.length > 0 ? '断开当前连接（保留已保存列表）' : '断开连接并清除凭据'}
         </button>
@@ -352,10 +352,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <div id="settings" className="space-y-4">
       {connectionUrl ? (
-        <section className="glass-hero rounded-3xl px-4 py-3.5 space-y-3">
+        <section className="glass-hero rounded-[14px] px-4 py-3.5 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-10 h-10 rounded-2xl bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] flex items-center justify-center text-[var(--tm-success)] shrink-0">
+              <div className="w-10 h-10 rounded-[10px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] flex items-center justify-center text-[var(--tm-success)] shrink-0">
                 <Activity className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
@@ -402,7 +402,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={connectPending}
                     onClick={() => startEditProfile(activeProfile)}
-                    className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all disabled:opacity-50"
+                    className="flex-1 min-h-[42px] px-3 py-2 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all disabled:opacity-50"
                   >
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>编辑当前连接</span>
@@ -413,7 +413,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={connectPending}
                     onClick={startAddProfile}
-                    className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+                    className="flex-1 min-h-[42px] px-3 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>新增 Hub</span>
@@ -426,7 +426,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </section>
       ) : (
         <div className="text-center py-4 px-2">
-          <div className="w-14 h-14 rounded-2xl mx-auto mb-3.5 glass-hero flex items-center justify-center text-[var(--tm-accent-text)]">
+          <div className="w-12 h-12 rounded-[12px] mx-auto mb-3 glass-hero flex items-center justify-center text-[var(--tm-accent-text)]">
             <Activity className="w-7 h-7" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-[var(--tm-text-primary)] tracking-tight">
@@ -441,7 +441,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {isBrowserPreview && onLoadDemo && (
-        <section className="glass-panel rounded-3xl p-4 border-[var(--tm-border-accent)] flex flex-wrap items-center justify-between gap-3">
+        <section className="glass-panel rounded-[14px] p-4 border-[var(--tm-border-accent)] flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-[var(--tm-accent-text)]">Web 交互预览模式</p>
             <p className="text-[11.5px] text-[var(--tm-text-muted)] mt-0.5 leading-snug">
@@ -451,7 +451,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="button"
             onClick={onLoadDemo}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center gap-1.5 shrink-0 transition-all"
+            className="min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center gap-1.5 shrink-0 transition-all"
           >
             <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             <span>加载演示数据</span>
@@ -469,7 +469,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {hubProfiles.length > 0 && (
-        <section id="saved-hubs" className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
+        <section id="saved-hubs" className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
           <SectionHeader
             headingLevel="h2"
             icon={<Server className="w-4 h-4" />}
@@ -486,7 +486,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   onClick={startAddProfile}
                   disabled={connectPending}
-                  className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+                  className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>新增 Hub</span>
@@ -505,7 +505,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <li
                   key={profile.id}
                   data-hub-profile-id={profile.id}
-                  className={`rounded-2xl p-3.5 border transition-colors ${
+                  className={`rounded-[11px] p-3.5 border transition-colors ${
                     isEditing
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)]'
                       : isActive
@@ -555,7 +555,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           setConfirmDeleteId('');
                           onSelectHubProfile(profile.id);
                         }}
-                        className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+                        className="min-h-[40px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
                       >
                         切换连接
                       </button>
@@ -565,7 +565,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         type="button"
                         disabled={connectPending}
                         onClick={() => startEditProfile(profile)}
-                        className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-primary)] text-xs font-medium hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] transition-all disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-primary)] text-xs font-medium hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] transition-all disabled:opacity-50"
                       >
                         <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>编辑</span>
@@ -578,7 +578,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             type="button"
                             disabled={connectPending}
                             onClick={() => setConfirmDeleteId('')}
-                            className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] text-xs font-medium active:scale-[0.98] transition-all disabled:opacity-50"
+                            className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] text-xs font-medium active:scale-[0.98] transition-all disabled:opacity-50"
                           >
                             取消
                           </button>
@@ -595,7 +595,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             if (editingProfileId === profile.id) cancelFormMode();
                             onDeleteHubProfile(profile.id);
                           }}
-                          className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl text-xs border transition-all active:scale-[0.98] disabled:opacity-50 ${
+                          className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-[9px] text-xs border transition-all active:scale-[0.98] disabled:opacity-50 ${
                             isConfirmDelete
                               ? 'bg-[var(--tm-danger)] border-transparent text-[var(--tm-text-inverse)] font-semibold'
                               : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-danger-text)] hover:bg-[var(--tm-danger-soft-bg)]'
@@ -619,7 +619,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           ref={formRef}
           id="connection-form"
           onSubmit={handleSubmit}
-          className={`glass-panel rounded-3xl p-4 sm:p-5 space-y-4 transition-colors ${
+          className={`glass-panel rounded-[14px] p-4 sm:p-5 space-y-4 transition-colors ${
             formMode === 'edit'
               ? 'border-[var(--tm-border-accent)]'
               : formMode === 'add'
@@ -642,7 +642,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={cancelFormMode}
-                  className="inline-flex items-center gap-1 min-h-[40px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] shrink-0 active:scale-[0.98] transition-all"
+                  className="inline-flex items-center gap-1 min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] shrink-0 active:scale-[0.98] transition-all"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>取消</span>
@@ -665,7 +665,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 placeholder="例如：公司台式机 / 家里 Mac"
                 maxLength={64}
                 autoComplete="off"
-                className="w-full min-h-[46px] px-3.5 py-2.5 rounded-2xl glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-[10px] glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors"
               />
             </label>
           )}
@@ -683,7 +683,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="w-full min-h-[46px] px-3.5 py-2.5 rounded-2xl glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] font-mono-tabular transition-colors"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-[10px] glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] font-mono-tabular transition-colors"
             />
           </label>
 
@@ -707,14 +707,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 required={secretRequired}
                 autoComplete="new-password"
                 spellCheck={false}
-                className="w-full min-h-[46px] pl-3.5 pr-12 py-2.5 rounded-2xl glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors"
+                className="w-full min-h-[44px] pl-3.5 pr-12 py-2 rounded-[10px] glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowSecret((prev) => !prev)}
                 aria-label={showSecret ? '隐藏共享密钥' : '显示共享密钥'}
                 aria-pressed={showSecret}
-                className="w-11 h-11 flex items-center justify-center absolute right-0.5 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] active:scale-95 rounded-xl transition-all"
+                className="w-11 h-11 flex items-center justify-center absolute right-0.5 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] active:scale-95 rounded-[9px] transition-all"
               >
                 {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -733,7 +733,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {showCaSection && (
-            <div id="ca-cert-section" className="rounded-2xl border border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] overflow-hidden">
+            <div id="ca-cert-section" className="rounded-[11px] border border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] overflow-hidden">
               <button
                 id="ca-cert-toggle"
                 type="button"
@@ -774,14 +774,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </p>
 
                   {caDraft?.cert ? (
-                    <div className="rounded-xl bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] p-3 space-y-1.5 text-[11.5px]">
+                    <div className="rounded-[9px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] p-3 space-y-1.5 text-[11.5px]">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-[var(--tm-success-text)]">新证书已校验（待保存）</span>
                         <button
                           id="clear-ca-draft"
                           type="button"
                           onClick={() => onClearCaDraft?.()}
-                          className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-border-default)] text-xs text-[var(--tm-danger-text)] font-medium transition-colors"
+                          className="min-h-[40px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-border-default)] text-xs text-[var(--tm-danger-text)] font-medium transition-colors"
                         >
                           取消
                         </button>
@@ -801,14 +801,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </p>
                     </div>
                   ) : editingProfile?.hasCustomCa && !caClearRequested ? (
-                    <div className="rounded-xl glass-inset border border-[var(--tm-info-soft-border)] p-3 space-y-1.5 text-[11.5px]">
+                    <div className="rounded-[9px] glass-inset border border-[var(--tm-info-soft-border)] p-3 space-y-1.5 text-[11.5px]">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-[var(--tm-info-text)]">当前已绑定自定义 CA</span>
                         <button
                           id="clear-ca-cert"
                           type="button"
                           onClick={() => setCaClearRequested(true)}
-                          className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-border-default)] text-xs text-[var(--tm-danger-text)] font-medium transition-colors"
+                          className="min-h-[40px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-border-default)] text-xs text-[var(--tm-danger-text)] font-medium transition-colors"
                         >
                           移除证书
                         </button>
@@ -827,12 +827,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </p>
                     </div>
                   ) : caClearRequested && editingProfile?.hasCustomCa ? (
-                    <div className="rounded-xl bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] p-3 flex items-center justify-between gap-2 text-[11.5px] text-[var(--tm-warning-text)]">
+                    <div className="rounded-[9px] bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] p-3 flex items-center justify-between gap-2 text-[11.5px] text-[var(--tm-warning-text)]">
                       <span>保存后将移除自定义 CA 并恢复系统默认根证书校验。</span>
                       <button
                         type="button"
                         onClick={() => setCaClearRequested(false)}
-                        className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] shrink-0"
+                        className="min-h-[40px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] shrink-0"
                       >
                         撤销
                       </button>
@@ -845,7 +845,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       type="button"
                       disabled={connectPending || Boolean(caDraft?.loading)}
                       onClick={() => onPickCaCertificate?.()}
-                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
                     >
                       <FileUp className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{caDraft?.loading ? '正在校验…' : '选择证书文件'}</span>
@@ -855,7 +855,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       type="button"
                       disabled={connectPending || Boolean(caDraft?.loading)}
                       onClick={() => setPasteMode((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-primary)] text-xs font-medium hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] transition-all disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-primary)] text-xs font-medium hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] transition-all disabled:opacity-50"
                     >
                       <span>{pasteMode ? '收起粘贴框' : '粘贴 PEM 证书'}</span>
                     </button>
@@ -875,14 +875,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"
                         spellCheck={false}
                         autoComplete="off"
-                        className="w-full px-3 py-2 rounded-xl glass-inset text-xs font-mono-tabular text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)]"
+                        className="w-full px-3 py-2 rounded-[9px] glass-inset text-xs font-mono-tabular text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)]"
                       />
                       <button
                         id="validate-ca-pem"
                         type="button"
                         disabled={!pemInput.trim() || Boolean(caDraft?.loading)}
                         onClick={() => onValidateCaPem?.(pemInput)}
-                        className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)] text-xs font-semibold disabled:opacity-50"
+                        className="min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)] text-xs font-semibold disabled:opacity-50"
                       >
                         校验并载入证书
                       </button>
@@ -900,7 +900,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           )}
 
           <label
-            className={`flex items-start gap-3 cursor-pointer rounded-2xl border px-3.5 py-2.5 min-h-[44px] transition-colors ${
+            className={`flex items-start gap-3 cursor-pointer rounded-[11px] border px-3.5 py-2.5 min-h-[44px] transition-colors ${
               allowHttp
                 ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)]'
                 : 'bg-[var(--tm-bg-row)] border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)]'
@@ -962,7 +962,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             id="connect"
             type="submit"
             disabled={connectPending}
-            className="w-full min-h-[48px] px-5 py-3 rounded-2xl [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-sm flex items-center justify-between shadow-md hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+            className="w-full min-h-[48px] px-5 py-3 rounded-[10px] [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-sm flex items-center justify-between hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
           >
             <span>
               {connectPending
@@ -981,7 +981,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {onChangeDisplayPrefs && (
-        <section id="settings-display" className="glass-panel rounded-3xl p-4 sm:p-5 space-y-4">
+        <section id="settings-display" className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-4">
           <SectionHeader
             headingLevel="h2"
             icon={<SlidersHorizontal className="w-4 h-4" />}
@@ -1102,7 +1102,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         onClick={() =>
                           onChangeDisplayPrefs({ ...displayPrefs, periodTabOrder: [] })
                         }
-                        className="min-h-[40px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-accent-text)] shrink-0 active:scale-[0.98] transition-all"
+                        className="min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-accent-text)] shrink-0 active:scale-[0.98] transition-all"
                       >
                         恢复默认
                       </button>
@@ -1127,7 +1127,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           aria-pressed={selected}
                           disabled={disabled}
                           onClick={() => toggleTab(pId)}
-                          className={`min-h-[40px] px-3 rounded-xl text-xs font-semibold border transition-all active:scale-[0.98] disabled:opacity-45 ${
+                          className={`min-h-[40px] px-3 rounded-[9px] text-xs font-semibold border transition-all active:scale-[0.98] disabled:opacity-45 ${
                             selected
                               ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                               : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
@@ -1144,7 +1144,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       <div
                         key={pId}
                         data-period-pref-item={pId}
-                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] text-xs"
+                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] text-xs"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="font-mono-tabular text-[11px] text-[var(--tm-text-muted)] w-4">
@@ -1213,7 +1213,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         onSimulateAutoToggle={onSimulateAutoUpdateToggle}
       />
 
-      <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-2.5">
+      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-2.5">
         <SectionHeader headingLevel="h2" icon={<HelpCircle className="w-4 h-4" />} title="如何找到 Hub？" />
         <p className="text-xs text-[var(--tm-text-secondary)] leading-relaxed">
           电脑端打开「设置 → 多设备同步 → 在这台设备托管 Hub」，复制显示的地址和共享密钥。也支持已部署的 Node Hub 和 Cloudflare Worker。

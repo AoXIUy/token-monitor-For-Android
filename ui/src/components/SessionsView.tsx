@@ -286,7 +286,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
   return (
     <div className="space-y-3">
       {/* Compact unified search + status + tool filter toolbar */}
-      <div id="session-search" className="glass-panel rounded-2xl p-3 space-y-2">
+      <div id="session-search" className="glass-panel rounded-[14px] p-3 space-y-2">
         <SearchField
           id="search"
           value={search}
@@ -298,7 +298,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
 
         {periodRows.length > 0 && (
           <div
-            className="glass-inset p-1 rounded-2xl flex gap-1 overflow-x-auto no-scrollbar"
+            className="tm-seg-track p-[3px] rounded-[11px] flex gap-0.5 overflow-x-auto no-scrollbar"
             role="group"
             aria-label="按会话状态筛选"
           >
@@ -321,9 +321,9 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                     setStatusFilter(fId);
                     onResetLimit?.();
                   }}
-                  className={`flex-1 min-w-fit min-h-[44px] px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-all duration-150 whitespace-nowrap active:scale-[0.98] ${
+                  className={`flex-1 min-w-fit min-h-[38px] px-2.5 rounded-[8px] text-xs font-semibold flex items-center justify-center gap-1 transition-all duration-150 whitespace-nowrap active:scale-[0.98] ${
                     active
-                      ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] shadow-sm border border-[var(--tm-selection-border)]'
+                      ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border border-[var(--tm-selection-border)]'
                       : 'border border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
                   }`}
                 >
@@ -367,7 +367,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
       {toolSubtotal && (
         <div
           data-session-tool-subtotal={activeTool}
-          className="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+          className="glass-panel rounded-[12px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
         >
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-semibold text-[var(--tm-text-primary)] truncate">
@@ -437,7 +437,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                       setStatusFilter('all');
                       onResetLimit?.();
                     }}
-                    className="min-h-[44px] px-4 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] transition-all"
+                    className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] transition-all"
                   >
                     显示全部状态 ({allRows.length})
                   </button>
@@ -451,7 +451,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                       setStatusFilter('all');
                       onResetLimit?.();
                     }}
-                    className="min-h-[44px] px-4 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] inline-flex items-center gap-1.5 transition-all"
+                    className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] inline-flex items-center gap-1.5 transition-all"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>重置全部筛选</span>
@@ -539,7 +539,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                 <section
                   key={row.key}
                   data-session={encodedKey}
-                  className="session glass-panel rounded-3xl overflow-hidden transition-colors duration-150"
+                  className="session glass-panel rounded-[14px] overflow-hidden transition-colors duration-150"
                 >
                   <button
                     type="button"
@@ -878,7 +878,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                                     type="button"
                                     data-session-member={encodeURIComponent(member.key)}
                                     onClick={() => onOpenSessionDetail(member.key)}
-                                    className="w-full min-h-[44px] glass-inset hover:border-[var(--tm-border-strong)] active:scale-[0.99] rounded-2xl p-3 text-left space-y-1.5 transition-all"
+                                    className="w-full min-h-[44px] glass-inset hover:border-[var(--tm-border-strong)] active:scale-[0.99] rounded-[10px] p-3 text-left space-y-1.5 transition-all"
                                   >
                                     <div className="flex items-center justify-between gap-2 flex-wrap">
                                       <span className="text-[11px] font-semibold text-[var(--tm-accent-text)]">
@@ -925,7 +925,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                         type="button"
                         onClick={() => onOpenSessionDetail(row.detailKey || row.key)}
                         data-session-detail={encodeURIComponent(row.detailKey || row.key)}
-                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-accent-soft-border)] flex items-center justify-between text-xs font-semibold text-[var(--tm-accent-text)] transition-all"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-accent-soft-border)] flex items-center justify-between text-xs font-semibold text-[var(--tm-accent-text)] transition-all"
                       >
                         <span>{row.groupRows ? '查看主会话详情' : '查看完整详情'}</span>
                         <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -941,7 +941,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
             <button
               type="button"
               onClick={onLoadMore}
-              className="w-full min-h-[46px] rounded-2xl glass-panel-interactive text-xs font-semibold text-[var(--tm-accent-text)] transition-all"
+              className="w-full min-h-[44px] rounded-[11px] glass-panel-interactive text-xs font-semibold text-[var(--tm-accent-text)] transition-all"
             >
               再显示 {nextPageBatch} 条（剩余 {remainingCount}）
             </button>

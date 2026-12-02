@@ -179,7 +179,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="report-window-dialog tm-dialog m-auto w-[calc(100%-0.5rem)] max-w-[540px] h-[94dvh] max-h-[94dvh] rounded-3xl p-0 overflow-hidden"
+      className="report-window-dialog tm-dialog m-auto w-[calc(100%-0.5rem)] max-w-[540px] h-[94dvh] max-h-[94dvh] rounded-[16px] p-0 overflow-hidden"
     >
       <div className="flex flex-col h-full min-h-0 overflow-hidden">
         {/* Compact 2-Row Sticky Window Header */}
@@ -188,7 +188,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <span
-                className={`w-7 h-7 rounded-xl border flex items-center justify-center shrink-0 ${
+                className={`w-7 h-7 rounded-[8px] border flex items-center justify-center shrink-0 ${
                   activeTab === 'ai'
                     ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]'
                     : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
@@ -217,7 +217,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                 aria-pressed={fontScale === 'lg'}
                 aria-label={fontScale === 'lg' ? '切换为标准字号' : '切换为大字号'}
                 onClick={() => setFontScale((prev) => (prev === 'lg' ? 'md' : 'lg'))}
-                className={`min-h-[44px] min-w-[44px] px-2 rounded-xl border text-xs font-bold font-mono-tabular transition-all active:scale-95 inline-flex items-center justify-center ${
+                className={`min-h-[44px] min-w-[44px] px-2 rounded-[9px] border text-xs font-bold font-mono-tabular transition-all active:scale-95 inline-flex items-center justify-center ${
                   fontScale === 'lg'
                     ? activeTab === 'ai'
                       ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]'
@@ -253,7 +253,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
           <div
             role="tablist"
             aria-label="报告窗口阅读模式"
-            className="glass-inset p-1 rounded-2xl flex gap-1"
+            className="tm-seg-track p-[3px] rounded-[11px] flex gap-0.5"
           >
             {TAB_ITEMS.map(({ id, label }) => {
               const selected = activeTab === id;
@@ -265,11 +265,11 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                   data-report-window-tab={id}
                   aria-selected={selected}
                   onClick={() => onChangeTab(id)}
-                  className={`flex-1 min-h-[44px] px-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap inline-flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                  className={`flex-1 min-h-[40px] px-2 rounded-[8px] text-xs font-semibold transition-all whitespace-nowrap inline-flex items-center justify-center gap-1.5 active:scale-[0.98] ${
                     selected
                       ? id === 'ai'
-                        ? 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border border-[var(--tm-violet-soft-border)] shadow-sm'
-                        : 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border border-[var(--tm-accent-soft-border)] shadow-sm'
+                        ? 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border border-[var(--tm-violet-soft-border)]'
+                        : 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border border-[var(--tm-accent-soft-border)]'
                       : 'border border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-secondary)]'
                   }`}
                 >
@@ -331,7 +331,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
           {!showLoadingSkeleton && !showErrorState && tocHeadings.length > 0 && (
             <details
               ref={tocDetailsRef}
-              className="group glass-inset rounded-2xl px-3.5"
+              className="group glass-inset rounded-[10px] px-3.5"
             >
               <summary className="list-none [&::-webkit-details-marker]:hidden min-h-[44px] py-2 flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-text-primary)] select-none">
                 <span className="inline-flex items-center gap-2 min-w-0">
@@ -363,7 +363,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                       type="button"
                       data-report-toc-target={heading.id}
                       onClick={() => handleJumpHeading(heading.id)}
-                      className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors text-left max-w-full truncate active:scale-[0.98] ${
+                      className={`min-h-[40px] px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors text-left max-w-full truncate active:scale-[0.98] ${
                         isCurrent
                           ? activeTab === 'ai'
                             ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]'
@@ -389,7 +389,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                 <div className="h-5 w-2/3 rounded-xl bg-[var(--tm-bg-control-hover)]" />
                 <div className="h-3.5 w-full rounded-lg bg-[var(--tm-bg-control)]" />
                 <div className="h-3.5 w-5/6 rounded-lg bg-[var(--tm-bg-control)]" />
-                <div className="h-24 w-full rounded-2xl bg-[var(--tm-bg-control)] mt-3" />
+                <div className="h-24 w-full rounded-[10px] bg-[var(--tm-bg-control)] mt-3" />
                 <div className="h-3.5 w-4/5 rounded-lg bg-[var(--tm-bg-control)]" />
                 <div className="h-3.5 w-3/4 rounded-lg bg-[var(--tm-bg-control)]" />
               </div>
@@ -409,7 +409,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                 aiMarkdown ? (
                   <div className="space-y-3">
                     {reports.aiAnalysis?.question && (
-                      <div className="rounded-2xl bg-[var(--tm-violet-soft-bg)] border border-[var(--tm-violet-soft-border)] px-3.5 py-2.5 text-xs text-[var(--tm-text-primary)] leading-relaxed">
+                      <div className="rounded-[10px] bg-[var(--tm-violet-soft-bg)] border border-[var(--tm-violet-soft-border)] px-3.5 py-2.5 text-xs text-[var(--tm-text-primary)] leading-relaxed">
                         <span className="font-semibold text-[var(--tm-violet-text)]">分析提问：</span>
                         <span>{reports.aiAnalysis.question}</span>
                       </div>
@@ -434,7 +434,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                         <button
                           type="button"
                           onClick={() => onChangeTab('rendered')}
-                          className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 transition-all"
+                          className="min-h-[44px] px-4 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 transition-all"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>切换阅读完整排版报告</span>
@@ -456,7 +456,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
               ) : (
                 <pre
                   id="report-window-source-pre"
-                  className={`glass-inset rounded-2xl p-3.5 leading-relaxed font-mono-tabular text-[var(--tm-text-primary)] whitespace-pre-wrap break-words select-text ${
+                  className={`glass-inset rounded-[10px] p-3.5 leading-relaxed font-mono-tabular text-[var(--tm-text-primary)] whitespace-pre-wrap break-words select-text ${
                     fontScale === 'lg' ? 'text-[12.5px]' : 'text-[11.5px]'
                   }`}
                 >

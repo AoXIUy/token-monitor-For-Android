@@ -147,7 +147,7 @@ const DeviceBreakdownRowCard: React.FC<DeviceBreakdownRowCardProps> = ({
   return (
     <div
       data-breakdown-device={row.deviceId}
-      className="rounded-2xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-3.5 space-y-2.5"
+      className="rounded-[11px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-3.5 space-y-2.5"
     >
       <div className="flex items-start justify-between gap-2">
         <button
@@ -195,7 +195,7 @@ const DeviceBreakdownRowCard: React.FC<DeviceBreakdownRowCardProps> = ({
             data-breakdown-device-filter={row.deviceId}
             onClick={() => onSelectDevice(row.deviceId)}
             aria-label={`筛选设备 ${row.label}`}
-            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-1 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all shrink-0"
+            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-1 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all shrink-0"
           >
             <span>筛选</span>
             <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -835,7 +835,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   return (
     <div className="space-y-3.5">
       {/* 1. Hero 核心遥测看板 */}
-      <section className="glass-hero rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+      <section className="glass-hero rounded-[14px] p-4 sm:p-5 relative overflow-hidden">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="inline-flex items-center gap-2 flex-wrap min-w-0">
             <span className="text-xs font-semibold text-[var(--tm-accent-text)] tracking-wide">
@@ -898,7 +898,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
 
         <div className="my-3.5 flex items-baseline gap-2 flex-wrap">
-          <div className="token-total text-[42px] sm:text-[48px] font-extrabold tracking-[-0.03em] text-[var(--tm-text-primary)] font-mono-tabular leading-none break-all">
+          <div className="token-total text-[38px] sm:text-[44px] font-medium tracking-[-0.03em] text-[var(--tm-number)] font-display-tabular leading-none break-all">
             {MonitorModel.compact(p.totalTokens)}
           </div>
           <span className="text-xs font-medium text-[var(--tm-text-secondary)] font-mono-tabular">
@@ -909,7 +909,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         {components && heroPartsSum > 0 && (
           <div className="mb-3.5 space-y-2.5">
             <div
-              className="h-2 w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden flex gap-[1px] p-[1px]"
+              className="h-[5px] w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden flex gap-[2px]"
               aria-hidden="true"
             >
               {heroSegments.map((seg) => (
@@ -929,11 +929,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 return (
                   <div
                     key={seg.key}
-                    className="px-3 py-2 rounded-xl glass-inset space-y-0.5 min-w-0"
+                    className="px-3 py-2 rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] space-y-0.5 min-w-0"
                   >
                     <div className="flex items-center gap-1.5 text-[11px] text-[var(--tm-text-secondary)]">
                       <i
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                        className="w-2 h-2 rounded-[2px] shrink-0"
                         style={{ backgroundColor: seg.colorVar }}
                         aria-hidden="true"
                       />
@@ -974,14 +974,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
       </section>
 
-      {/* 2. 双列核心效率卡（费用 & 输入缓存命中率） */}
-      <div className="grid grid-cols-2 gap-3">
-        <section className="glass-panel rounded-2xl p-4 flex flex-col justify-between min-w-0">
+      {/* 2. 统一核心效率胶囊（费用 & 输入缓存命中率） */}
+      <div className="tm-kpi-capsule grid grid-cols-2">
+        <section className="tm-kpi-cell p-4 flex flex-col justify-between min-w-0">
           <div className="min-w-0">
             <p className="text-xs font-medium text-[var(--tm-text-muted)]">
               {PERIOD_LABELS[period]}费用 · USD
             </p>
-            <div className="text-xl sm:text-2xl font-bold text-[var(--tm-text-primary)] font-mono-tabular mt-2 mb-1 tracking-tight truncate">
+            <div className="text-xl sm:text-2xl font-semibold text-[var(--tm-text-primary)] font-mono-tabular mt-2 mb-1 tracking-tight truncate">
               {MonitorModel.money(p.costUsd)}
             </div>
             {avgCostPerMillion !== null && (
@@ -999,11 +999,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
         <section
           data-cache-hit
-          className="glass-panel rounded-2xl p-4 flex flex-col justify-between min-w-0"
+          className="tm-kpi-cell p-4 flex flex-col justify-between min-w-0"
         >
           <div className="min-w-0">
             <p className="text-xs font-medium text-[var(--tm-text-muted)]">输入缓存命中率</p>
-            <div className="text-xl sm:text-2xl font-bold text-[var(--tm-success-text)] font-mono-tabular mt-2 mb-1.5 tracking-tight">
+            <div className="text-xl sm:text-2xl font-semibold text-[var(--tm-success-text)] font-mono-tabular mt-2 mb-1.5 tracking-tight">
               {cache ? (
                 <>
                   {cache.percent.toFixed(1)}
@@ -1026,7 +1026,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {cache && cacheRows.length > 0 && (
         <DetailsDisclosure
           data-cache-sessions=""
-          className="glass-panel rounded-2xl px-4"
+          className="glass-panel rounded-[14px] px-4"
           summary={
             <span className="text-[var(--tm-accent-text)] font-semibold tabular-nums">
               会话缓存明细 · {cacheRows.length}
@@ -1053,7 +1053,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         type="button"
                         onClick={() => onOpenSessionDetail(row.key)}
                         aria-label={`查看会话 ${row.title} 详情`}
-                        className="min-h-[44px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all"
+                        className="min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all"
                       >
                         详情
                       </button>
@@ -1078,7 +1078,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           {sessionPulse && (
             <section
               data-overview-sessions="true"
-              className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3"
+              className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
             >
               <SectionHeader
                 icon={<MessageSquare className="w-4 h-4" />}
@@ -1106,7 +1106,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     <div
                       role="group"
                       aria-label="会话速览展示密度"
-                      className="inline-flex items-center rounded-xl bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] p-0.5 text-[11px]"
+                      className="inline-flex items-center rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] p-0.5 text-[11px]"
                     >
                       {(['detailed', 'compact'] as const).map((mId) => {
                         const active = overviewSessionsMode === mId;
@@ -1132,7 +1132,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onNavigate('sessions')}
-                        className="inline-flex items-center gap-0.5 min-h-[44px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all tabular-nums whitespace-nowrap"
+                        className="inline-flex items-center gap-0.5 min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all tabular-nums whitespace-nowrap"
                       >
                         <span>全部 ({sessionPulse.totalCount})</span>
                         <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1142,7 +1142,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 }
               />
 
-              <div className="space-y-2">
+              <div className="tm-feathered-list -mx-1">
                 {sessionPulse.topItems.map(({ row, status }) => {
                   const tone = clientTone(row.client);
                   const targetKey = row.detailKey || row.key;
@@ -1188,7 +1188,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                             ? onOpenSessionDetail(targetKey)
                             : onNavigate?.('sessions')
                         }
-                        className="w-full min-h-[44px] text-left px-3 py-2 rounded-2xl bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border border-[var(--tm-border-subtle)] active:scale-[0.99] transition-all flex items-center justify-between gap-2"
+                        className="w-full min-h-[44px] text-left px-2 py-2.5 rounded-[8px] hover:bg-[var(--tm-bg-row-hover)] active:scale-[0.99] transition-all flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-1.5 min-w-0 flex-1">
                           <i className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}`} aria-hidden="true" />
@@ -1230,7 +1230,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           ? onOpenSessionDetail(targetKey)
                           : onNavigate?.('sessions')
                       }
-                      className="w-full min-h-[52px] text-left px-3 py-2.5 rounded-2xl bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border border-[var(--tm-border-subtle)] active:scale-[0.99] transition-all flex items-center justify-between gap-2.5"
+                      className="w-full min-h-[52px] text-left px-2 py-2.5 rounded-[8px] hover:bg-[var(--tm-bg-row-hover)] active:scale-[0.99] transition-all flex items-center justify-between gap-2.5"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
@@ -1293,7 +1293,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           {limitsPulse && (
             <section
               data-overview-limits="true"
-              className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3"
+              className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
             >
               <SectionHeader
                 icon={<Gauge className="w-4 h-4" />}
@@ -1320,7 +1320,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigate('limits')}
-                      className="inline-flex items-center gap-0.5 min-h-[44px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all whitespace-nowrap"
+                      className="inline-flex items-center gap-0.5 min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all whitespace-nowrap"
                     >
                       <span>全部额度</span>
                       <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1333,7 +1333,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate?.('limits')}
-                  className="w-full min-h-[48px] text-left px-3.5 py-3 rounded-2xl bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border border-[var(--tm-border-subtle)] text-xs text-[var(--tm-text-secondary)] flex items-center justify-between gap-2 active:scale-[0.99] transition-all"
+                  className="w-full min-h-[48px] text-left px-3.5 py-3 rounded-[10px] bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border border-[var(--tm-border-subtle)] text-xs text-[var(--tm-text-secondary)] flex items-center justify-between gap-2 active:scale-[0.99] transition-all"
                 >
                   <span className="leading-relaxed">
                     当前尚无已采集到有效读数的额度账户，点击查看账户配置状态
@@ -1342,7 +1342,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 </button>
               ) : (
                 <>
-                  <div className="space-y-2">
+                  <div className="tm-feathered-list -mx-1">
                     {(showAllLimits
                       ? limitsPulse.collectedItems
                       : limitsPulse.collectedItems.slice(0, 4)
@@ -1379,7 +1379,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                             type="button"
                             data-overview-limit={account.key}
                             onClick={() => onNavigate?.('limits')}
-                            className="w-full text-left px-3.5 py-3 rounded-2xl bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border border-[var(--tm-border-subtle)] active:scale-[0.99] transition-all space-y-2.5"
+                            className="w-full text-left px-2 py-3 rounded-[8px] hover:bg-[var(--tm-bg-row-hover)] active:scale-[0.99] transition-all space-y-2.5"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -1496,7 +1496,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       type="button"
                       data-overview-limits-expand="true"
                       onClick={() => setShowAllLimits((prev) => !prev)}
-                      className="w-full min-h-[44px] py-2 rounded-2xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.985] transition-all"
+                      className="w-full min-h-[44px] py-2 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.985] transition-all"
                     >
                       {showAllLimits
                         ? '收起至前 4 项已采集账户'
@@ -1512,7 +1512,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           {devicesPulse && (
             <section
               data-overview-devices="true"
-              className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3"
+              className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
             >
               <SectionHeader
                 icon={<Server className="w-4 h-4" />}
@@ -1530,7 +1530,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           block: 'start',
                         });
                       }}
-                      className="inline-flex items-center gap-0.5 min-h-[44px] px-2.5 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all whitespace-nowrap"
+                      className="inline-flex items-center gap-0.5 min-h-[44px] px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all whitespace-nowrap"
                     >
                       <span>完整分布</span>
                       <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1539,7 +1539,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onNavigate('devices')}
-                        className="inline-flex items-center gap-0.5 min-h-[44px] px-2.5 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] active:scale-[0.97] transition-all whitespace-nowrap"
+                        className="inline-flex items-center gap-0.5 min-h-[44px] px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] active:scale-[0.97] transition-all whitespace-nowrap"
                       >
                         <span>设备页</span>
                         <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1561,7 +1561,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       type="button"
                       data-overview-device={dev.deviceId}
                       onClick={() => onSelectDevice?.(dev.deviceId)}
-                      className="text-left p-3 rounded-2xl bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border border-[var(--tm-border-subtle)] active:scale-[0.985] transition-all space-y-2 min-w-0"
+                      className="text-left p-3 rounded-[11px] bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border border-[var(--tm-border-subtle)] active:scale-[0.985] transition-all space-y-2 min-w-0"
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <div className="flex items-center gap-1.5 min-w-0">
@@ -1612,7 +1612,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
       {/* 4. 统一「历史与每日趋势」面板（去重合并折线 / 柱状，节省约 140px 纵向高度） */}
       {!deviceId && (
-        <section className="trend-card glass-panel rounded-3xl p-4 sm:p-5 space-y-3">
+        <section className="trend-card glass-panel rounded-[14px] p-4 sm:p-5 space-y-3">
           <SectionHeader
             icon={<TrendingUp className="w-4 h-4" />}
             title="每日趋势"
@@ -1632,7 +1632,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           {uniqueTrend.length > 0 ? (
             <div className="space-y-3">
               {/* Crisp 2-row selected-day telemetry strip + range total */}
-              <div className="glass-inset rounded-2xl px-3.5 py-2.5 space-y-1">
+              <div className="glass-inset rounded-[11px] px-3.5 py-2.5 space-y-1">
                 <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
                   <div className="trend-selection min-w-0 flex-1" aria-live="polite">
                     {activeTrendDay ? (
@@ -1719,7 +1719,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                             key={row.date}
                             type="button"
                             onClick={() => setSelectedDate(row.date)}
-                            className={`w-full min-h-[44px] flex items-center justify-between gap-2 text-xs py-2 px-3 rounded-xl border font-mono-tabular active:scale-[0.99] transition-all ${
+                            className={`w-full min-h-[44px] flex items-center justify-between gap-2 text-xs py-2 px-3 rounded-[9px] border font-mono-tabular active:scale-[0.99] transition-all ${
                               isSelected
                                 ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-text-primary)]'
                                 : 'bg-[var(--tm-bg-row)] border-[var(--tm-border-subtle)] text-[var(--tm-text-secondary)] hover:bg-[var(--tm-bg-row-hover)]'
@@ -1756,7 +1756,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       <section
         id="overview-breakdown"
         ref={breakdownSectionRef}
-        className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5"
+        className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5"
       >
         <SectionHeader
           icon={<Layers className="w-4 h-4" />}
@@ -1852,7 +1852,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </p>
           )
         ) : visibleRows.length > 0 ? (
-          <div className="space-y-2.5">
+          <div className="tm-feathered-list">
             {visibleRows.map((row, idx) => {
               const tokenPct =
                 totalTokensCount > 0 ? Math.min(100, (row.tokens / totalTokensCount) * 100) : 0;
@@ -1879,7 +1879,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               return (
                 <div
                   key={row.id}
-                  className="rounded-2xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-3 py-2.5 space-y-2"
+                  className="py-2.5 first:pt-0.5 last:pb-0.5 space-y-2"
                 >
                   <div className="flex items-baseline justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -1888,7 +1888,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       </span>
                       {effectiveBreakdownKind === 'clients' && (
                         <i
-                          className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}`}
+                          className={`w-2 h-2 rounded-[2px] shrink-0 ${tone.dot}`}
                           aria-hidden="true"
                         />
                       )}
@@ -1953,7 +1953,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           )
                         }
                         aria-label={`查看 ${displayLabel} 的会话`}
-                        className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all shrink-0"
+                        className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all shrink-0"
                       >
                         <span>会话</span>
                         <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -1982,7 +1982,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 setBreakdownSearch('');
                 setShowAllBreakdown(false);
               }}
-              className="min-h-[44px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-accent-text)] active:scale-[0.97] transition-all"
+              className="min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-accent-text)] active:scale-[0.97] transition-all"
             >
               清除筛选
             </button>
@@ -2005,7 +2005,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 type="button"
                 data-breakdown-expand="true"
                 onClick={() => setShowAllBreakdown((prev) => !prev)}
-                className="min-h-[44px] px-3 rounded-xl bg-[var(--tm-warning-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] whitespace-nowrap active:scale-[0.97] transition-all"
+                className="min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-warning-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] whitespace-nowrap active:scale-[0.97] transition-all"
               >
                 {showAllBreakdown ? '收起至前 30 项' : `展开全部 (${sortedBreakdownCount} 项)`}
               </button>
@@ -2036,7 +2036,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {onOpenReports && (
         <section
           id="overview-reports-card"
-          className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3 border-[var(--tm-border-accent)]"
+          className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3 border-[var(--tm-border-accent)]"
         >
           <div className="flex items-start justify-between gap-2.5">
             <div className="min-w-0 space-y-1.5">
@@ -2055,7 +2055,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               type="button"
               id="open-reports-button"
               onClick={() => onOpenReports('daily')}
-              className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 shrink-0 active:scale-[0.97] transition-all"
+              className="min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 shrink-0 active:scale-[0.97] transition-all"
             >
               <span>进入专区</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2075,7 +2075,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 type="button"
                 data-open-report={granularity}
                 onClick={() => onOpenReports(granularity)}
-                className="min-h-[54px] px-3 py-2 rounded-2xl bg-[var(--tm-bg-row)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-left flex flex-col justify-between active:scale-[0.97] transition-all"
+                className="min-h-[52px] px-3 py-2 rounded-[10px] bg-[var(--tm-bg-row)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-left flex flex-col justify-between active:scale-[0.97] transition-all"
               >
                 <span className="text-xs font-bold text-[var(--tm-text-primary)]">{label}</span>
                 <span className="text-[11px] text-[var(--tm-text-muted)]">{periodHint}</span>
@@ -2088,7 +2088,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               type="button"
               id="overview-open-report-window"
               onClick={() => onOpenReportWindow('daily')}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-[var(--tm-violet-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-violet-soft-border)] text-xs font-semibold text-[var(--tm-violet-text)] flex items-center justify-between gap-2 active:scale-[0.985] transition-all"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[var(--tm-violet-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-violet-soft-border)] text-xs font-semibold text-[var(--tm-violet-text)] flex items-center justify-between gap-2 active:scale-[0.985] transition-all"
             >
               <span className="inline-flex items-center gap-2 min-w-0">
                 <BookOpen className="w-4 h-4 text-[var(--tm-violet)] shrink-0" aria-hidden="true" />

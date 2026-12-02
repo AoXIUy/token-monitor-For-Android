@@ -80,7 +80,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
       type="button"
       onClick={onBack}
       data-back-sessions="true"
-      className="min-h-[44px] px-3.5 py-2 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] transition-all"
+      className="min-h-[44px] px-3.5 py-2 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] transition-all"
     >
       <ArrowLeft className="w-4 h-4 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
       <span>返回会话列表</span>
@@ -209,7 +209,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
     <div className="space-y-3.5">
       {backButton}
 
-      <section className="glass-hero rounded-3xl p-4 sm:p-5">
+      <section className="glass-hero rounded-[14px] p-4 sm:p-5">
         <div className="flex items-center gap-2 flex-wrap">
           <span className={`text-xs font-semibold ${tone.text}`}>
             {clientName(row.client)}
@@ -228,7 +228,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           项目：{row.projectLabel || '未提供项目'}
         </p>
 
-        <div className="glass-inset rounded-2xl p-3.5 mt-4 grid grid-cols-2 gap-3">
+        <div className="glass-inset rounded-[10px] p-3.5 mt-4 grid grid-cols-2 gap-3">
           <div className="min-w-0">
             <div className="text-xl sm:text-2xl font-bold text-[var(--tm-text-primary)] font-mono-tabular break-words">
               {usageDisplay.tokensText}
@@ -279,7 +279,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
         />
       )}
 
-      <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
+      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
         <SectionHeader icon={<Clock className="w-4 h-4" />} title="活动与身份" />
         <dl className="grid grid-cols-2 gap-3.5 pt-3 border-t border-[var(--tm-border-subtle)]">
           {renderField('当前状态', status.label)}
@@ -326,7 +326,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
         </dl>
       </section>
 
-      <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
+      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
         <SectionHeader icon={<Layers className="w-4 h-4" />} title="Token 组成" />
 
         {tokenPartsSum > 0 && (
@@ -421,7 +421,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
         </p>
       </section>
 
-      <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
+      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
         <SectionHeader icon={<Zap className="w-4 h-4" />} title="上下文与性能" />
 
         <div className="pt-3 border-t border-[var(--tm-border-subtle)] space-y-3.5">
@@ -437,7 +437,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="glass-inset rounded-2xl p-3.5 min-w-0">
+            <div className="glass-inset rounded-[10px] p-3.5 min-w-0">
               <span className="text-[11px] text-[var(--tm-text-muted)] block">历史匹配均速</span>
               <div className="text-lg font-bold text-[var(--tm-accent-text)] font-mono-tabular mt-1 break-words">
                 {MonitorModel.numeric(data.tokensPerSecond) !== null ? (
@@ -450,7 +450,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                 )}
               </div>
             </div>
-            <div className="glass-inset rounded-2xl p-3.5 min-w-0">
+            <div className="glass-inset rounded-[10px] p-3.5 min-w-0">
               <span className="text-[11px] text-[var(--tm-text-muted)] block">提示缓存租约</span>
               <div className="text-lg font-bold text-[var(--tm-success-text)] font-mono-tabular mt-1 break-words">
                 {data.promptCache ? (
@@ -510,7 +510,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
         </div>
       </section>
 
-      <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3">
+      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3">
         <SectionHeader icon={<Cpu className="w-4 h-4" />} title="模型与提供方" />
         <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] space-y-2.5">
           {data.models.length > 0 ? (
@@ -532,7 +532,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                 {model.components && (
                   <div
                     data-model-components={model.id}
-                    className="glass-inset rounded-2xl p-3 text-[11px] text-[var(--tm-text-secondary)] space-y-2"
+                    className="glass-inset rounded-[10px] p-3 text-[11px] text-[var(--tm-text-secondary)] space-y-2"
                   >
                     <p className="text-[var(--tm-text-muted)] tabular-nums">
                       已观测组成：
@@ -588,7 +588,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
         </div>
       </section>
 
-      <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3">
+      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3">
         <SectionHeader icon={<Laptop className="w-4 h-4" />} title="来源设备" />
         <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] divide-y divide-[var(--tm-border-subtle)]">
           {data.owners.length > 0 ? (
@@ -621,7 +621,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                   </span>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-2 p-3 rounded-2xl glass-inset text-[11px]">
+                <dl className="grid grid-cols-2 gap-2 p-3 rounded-[10px] glass-inset text-[11px]">
                   <div className="col-span-2 min-w-0">
                     <dt className="text-[var(--tm-text-muted)]">设备 ID</dt>
                     <dd className="font-mono-tabular text-[var(--tm-text-secondary)] mt-0.5 break-all">
@@ -662,7 +662,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
         </div>
       </section>
 
-      <section className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3">
+      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3">
         <SectionHeader icon={<GitBranch className="w-4 h-4" />} title="父子会话关系" />
         <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] space-y-2">
           {data.parentKey ? (
@@ -670,13 +670,13 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectSession(data.parentKey)}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-accent-soft-border)] flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-accent-text)] transition-all text-left"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-accent-soft-border)] flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-accent-text)] transition-all text-left"
               >
                 <span className="min-w-0 flex-1 truncate">父会话 {row.parentSessionId}</span>
                 <ArrowRight className="w-4 h-4 shrink-0 text-[var(--tm-accent)]" aria-hidden="true" />
               </button>
             ) : (
-              <div className="w-full px-3.5 py-2.5 rounded-2xl glass-inset text-xs text-[var(--tm-text-muted)] flex items-center justify-between gap-2">
+              <div className="w-full px-3.5 py-2.5 rounded-[10px] glass-inset text-xs text-[var(--tm-text-muted)] flex items-center justify-between gap-2">
                 <span className="min-w-0 flex-1 truncate font-mono-tabular">
                   父会话 {row.parentSessionId}
                 </span>
@@ -693,7 +693,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                 key={child.key}
                 type="button"
                 onClick={() => onSelectSession(child.key)}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl glass-inset hover:border-[var(--tm-border-strong)] active:scale-[0.99] flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-accent-text)] transition-all text-left"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[10px] glass-inset hover:border-[var(--tm-border-strong)] active:scale-[0.99] flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-accent-text)] transition-all text-left"
               >
                 <span className="min-w-0 flex-1 truncate">子会话：{child.label}</span>
                 <ArrowRight className="w-4 h-4 shrink-0 text-[var(--tm-accent)]" aria-hidden="true" />

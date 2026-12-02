@@ -446,7 +446,7 @@ function renderBlocks(
         return (
           <blockquote
             key={key}
-            className={`rounded-2xl border-l-2 px-3.5 py-2.5 text-[var(--tm-text-secondary)] space-y-2 ${theme.blockquote}`}
+            className={`rounded-[10px] border-l-2 px-3.5 py-2.5 text-[var(--tm-text-secondary)] space-y-2 ${theme.blockquote}`}
           >
             {renderBlocks(block.blocks, theme, scale, idPrefix, key, listDepth)}
           </blockquote>
@@ -456,7 +456,7 @@ function renderBlocks(
         return (
           <div
             key={key}
-            className="rounded-2xl glass-inset overflow-hidden border border-[var(--tm-border-default)]"
+            className="rounded-[10px] glass-inset overflow-hidden border border-[var(--tm-border-default)]"
           >
             <div className="px-3 py-1 border-b border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-wider text-[var(--tm-text-muted)] min-w-0 truncate">
@@ -598,7 +598,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     >
       {hasFrontmatter && (
         <DetailsDisclosure
-          className="glass-inset rounded-2xl px-3.5"
+          className="glass-inset rounded-[10px] px-3.5"
           summary={<span className="text-xs font-medium text-[var(--tm-text-secondary)]">文档元数据</span>}
           summaryMeta={
             <span className="text-[11px] tabular-nums text-[var(--tm-text-muted)]">
@@ -611,7 +611,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             {doc.frontmatter.map((entry, idx) => (
               <div
                 key={`${entry.key}-${idx}`}
-                className="rounded-xl bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-1.5 min-w-0"
+                className="rounded-[8px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-1.5 min-w-0"
               >
                 <dt className="text-[11px] text-[var(--tm-text-muted)] truncate">{entry.key}</dt>
                 <dd className="text-[11px] font-mono-tabular text-[var(--tm-text-primary)] mt-0.5 break-all">

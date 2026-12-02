@@ -120,7 +120,7 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
                 : failed ? context.getString(hasData ? R.string.widget_offline_snapshot : R.string.widget_offline)
                 : hasData ? context.getString(R.string.widget_snapshot) : context.getString(R.string.widget_waiting);
         String updatedText = hasData ? status + " · " + timestamp : status;
-        int updatedColor = failed ? Color.rgb(251, 191, 36) : Color.rgb(148, 163, 184);
+        int updatedColor = failed ? Color.rgb(241, 217, 115) : Color.rgb(163, 173, 187);
 
         RemoteViews views;
         if (kind == WidgetLayoutPolicy.Kind.COMPACT && size == WidgetLayoutPolicy.Size.COMPACT_BAR) {
@@ -134,9 +134,9 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
                     : hasData ? snapshot.optString("cost", "—")
                     : context.getString(R.string.widget_waiting);
             views.setTextViewText(R.id.widget_cost, barSub);
-            int barSubColor = failed ? Color.rgb(251, 191, 36)
-                    : (!connected || !hasData || "—".equals(barSub)) ? Color.rgb(148, 163, 184)
-                    : Color.rgb(110, 231, 183);
+            int barSubColor = failed ? Color.rgb(241, 217, 115)
+                    : (!connected || !hasData || "—".equals(barSub)) ? Color.rgb(163, 173, 187)
+                    : Color.rgb(183, 234, 212);
             views.setTextColor(R.id.widget_cost, barSubColor);
             bindIntents(context, views, connected);
             return views;
@@ -248,7 +248,7 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
                     : healthyAccounts + " 账户正常";
             views.setTextViewText(R.id.widget_quota_headline, headline);
             views.setTextColor(R.id.widget_quota_headline,
-                    hasData && alertAccounts > 0 ? Color.rgb(251, 191, 36) : Color.rgb(248, 250, 252));
+                    hasData && alertAccounts > 0 ? Color.rgb(241, 217, 115) : Color.rgb(238, 245, 251));
             bindQuotaRow(views, quotas, 0, R.id.widget_quota_row_1, R.id.widget_quota_1_label,
                     R.id.widget_quota_1_value, R.id.widget_quota_1_bar, R.id.widget_quota_1_bar_warn, hasData);
             views.setTextViewText(R.id.widget_updated, updatedText);
@@ -262,7 +262,7 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
                 : "正常 " + healthyAccounts + "/" + totalAccounts + (alertAccounts > 0 ? " · 关注 " + alertAccounts : "");
         views.setTextViewText(R.id.widget_quota_headline, headline);
         views.setTextColor(R.id.widget_quota_headline,
-                alertAccounts > 0 ? Color.rgb(251, 191, 36) : Color.rgb(110, 231, 183));
+                alertAccounts > 0 ? Color.rgb(241, 217, 115) : Color.rgb(183, 234, 212));
 
         boolean showEmpty = !hasData || count == 0;
         views.setViewVisibility(R.id.widget_quota_empty, showEmpty ? View.VISIBLE : View.GONE);
@@ -296,7 +296,7 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
         int pct = Math.max(0, Math.min(100, item.optInt("percent", 0)));
         boolean warn = item.optBoolean("warn", false);
         views.setTextViewText(valueId, item.optString("value", pct + "%") + " 已用");
-        views.setTextColor(valueId, warn ? Color.rgb(251, 191, 36) : Color.rgb(125, 211, 252));
+        views.setTextColor(valueId, warn ? Color.rgb(241, 217, 115) : Color.rgb(115, 189, 245));
         views.setViewVisibility(barOkId, warn ? View.GONE : View.VISIBLE);
         views.setViewVisibility(barWarnId, warn ? View.VISIBLE : View.GONE);
         views.setProgressBar(warn ? barWarnId : barOkId, 100, pct, false);

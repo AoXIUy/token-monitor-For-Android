@@ -195,14 +195,14 @@ export function SessionRealtime({
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="glass-inset rounded-2xl p-3.5 min-w-0">
+        <div className="glass-inset rounded-[10px] p-3.5 min-w-0">
           <span className="text-[11px] text-[var(--tm-text-muted)] block">实时输出</span>
           <div className="text-lg font-bold text-[var(--tm-accent-text)] font-mono-tabular mt-1 break-words">
             <span data-rate-output="second">{format(reading.tokensPerSecond)}</span>{' '}
             <span className="text-xs text-[var(--tm-text-muted)] font-normal">tok/s</span>
           </div>
         </div>
-        <div className="glass-inset rounded-2xl p-3.5 min-w-0">
+        <div className="glass-inset rounded-[10px] p-3.5 min-w-0">
           <span className="text-[11px] text-[var(--tm-text-muted)] block">同一采样间隔折算</span>
           <div className="text-lg font-bold text-[var(--tm-success-text)] font-mono-tabular mt-1 break-words">
             <span data-rate-output="minute">{format(reading.tokensPerMinute)}</span>{' '}
@@ -211,7 +211,7 @@ export function SessionRealtime({
         </div>
       </div>
 
-      <div className="glass-inset rounded-2xl p-3.5 space-y-2">
+      <div className="glass-inset rounded-[11px] p-3.5 space-y-2">
         <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--tm-text-secondary)] flex-wrap">
           <span>最近五分钟 · 输出 tok/s</span>
           {hasChartData && (
@@ -305,7 +305,7 @@ export function SessionRealtime({
             data-realtime-chart="true"
             role="img"
             aria-label="最近五分钟实时输出速率趋势"
-            className="rounded-xl border border-dashed border-[var(--tm-border-default)] bg-[var(--tm-bg-row)] px-3 py-4 text-center"
+            className="rounded-[10px] border border-dashed border-[var(--tm-border-default)] bg-[var(--tm-bg-row)] px-3 py-4 text-center"
           >
             <p className="text-xs text-[var(--tm-text-muted)]">获得两个有效读数后开始绘制趋势。</p>
           </div>

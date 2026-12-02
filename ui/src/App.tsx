@@ -855,16 +855,16 @@ function Dashboard({
       />
 
       <header className="sticky top-0 z-30 w-full tm-chrome-bar border-b border-[var(--tm-border-subtle)]">
-        <div className={`${containerWidth} mx-auto h-14 px-3.5 sm:px-4 flex items-center justify-between gap-2`}>
+        <div className={`${containerWidth} mx-auto h-12 px-3.5 sm:px-4 flex items-center justify-between gap-2`}>
           <button
             type="button"
             onClick={() => setPage('overview')}
-            className="min-w-0 flex items-center gap-2 text-left rounded-xl px-1 -ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] min-h-[44px] active:scale-[0.98] transition-transform group"
+            className="min-w-0 flex items-center gap-2 text-left rounded-[10px] px-1 -ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] min-h-[44px] active:scale-[0.98] transition-transform group"
           >
-            <div className="w-7 h-7 rounded-lg bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] group-hover:border-[var(--tm-border-accent)] transition-colors shrink-0">
-              <Activity className="w-3.5 h-3.5" aria-hidden="true" />
-            </div>
-            <span className="text-sm font-bold tracking-tight text-[var(--tm-text-primary)] truncate">
+            <span aria-hidden="true" className="tm-brand-sigma group-hover:border-[var(--tm-border-strong)] transition-colors">
+              Σ
+            </span>
+            <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-[var(--tm-text-primary)] truncate">
               Token Monitor
             </span>
           </button>
@@ -878,7 +878,7 @@ function Dashboard({
                 onClick={() => openReportsZone('daily', false)}
                 className="min-h-[44px] py-1 inline-flex items-center shrink-0 active:scale-[0.97] transition-transform"
               >
-                <span className="h-9 px-2.5 rounded-full glass-pill-bar hover:border-[var(--tm-border-accent)] inline-flex items-center gap-1 text-xs font-semibold text-[var(--tm-accent-text)] transition-colors whitespace-nowrap">
+              <span className="h-8 px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-accent)] inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--tm-accent-text)] transition-colors whitespace-nowrap">
                   <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>报告</span>
                 </span>
@@ -892,7 +892,7 @@ function Dashboard({
               aria-label="连接设置"
               className="min-h-[44px] py-1 inline-flex items-center shrink-0 active:scale-[0.97] transition-transform"
             >
-              <span className="h-9 px-2.5 sm:px-3 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--tm-text-secondary)] transition-colors whitespace-nowrap">
+              <span className="h-8 px-2.5 sm:px-3 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--tm-text-secondary)] transition-colors whitespace-nowrap">
                 <i id="status-dot" className={`w-2 h-2 rounded-full shrink-0 ${statusDotColor}`} />
                 <span id="status-label">{statusLabel}</span>
               </span>
@@ -902,18 +902,18 @@ function Dashboard({
       </header>
 
       <div className={`w-full mx-auto flex-1 flex flex-col relative z-10 ${containerWidth}`}>
-        <main className="flex-1 px-4 pt-2.5 pb-24">
-          <div className="flex items-center justify-between gap-3 mb-2.5">
+        <main className="flex-1 px-4 pt-3 pb-24">
+          <div className="flex items-center justify-between gap-3 mb-3">
             <div className="min-w-0">
               <p
                 id="eyebrow"
-                className="text-[11.5px] font-medium tracking-wide text-[var(--tm-accent-text)] mb-0.5 truncate tabular-nums"
+                className="tm-section-eyebrow mb-0.5 truncate tabular-nums"
               >
                 {eyebrowText}
               </p>
               <h1
                 id="page-title"
-                className="text-[21px] sm:text-[23px] leading-tight font-bold tracking-tight text-[var(--tm-text-primary)]"
+                className="text-[20px] sm:text-[22px] leading-tight font-semibold tracking-[-0.02em] text-[var(--tm-text-primary)]"
               >
                 {PAGE_LABELS[page]}
               </h1>
@@ -926,7 +926,7 @@ function Dashboard({
                 disabled={isRefreshing}
                 onClick={handleRefresh}
                 aria-label="刷新数据"
-                className="w-11 h-11 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-95 flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-all disabled:opacity-45 shrink-0"
+                className="w-11 h-11 rounded-[10px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-95 flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-all disabled:opacity-45 shrink-0"
               >
                 <RefreshCw
                   className={`w-4 h-4 ${
@@ -948,7 +948,7 @@ function Dashboard({
                   <button
                     type="button"
                     onClick={handleRefresh}
-                    className="min-h-[40px] px-3 rounded-xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] active:scale-[0.97] transition-all whitespace-nowrap"
+                    className="min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] active:scale-[0.97] transition-all whitespace-nowrap"
                   >
                     重试
                   </button>
@@ -1113,7 +1113,7 @@ function Dashboard({
                     aria-haspopup="dialog"
                     aria-expanded={devicePickerOpen}
                     onClick={() => setDevicePickerOpen(true)}
-                    className={`min-h-[44px] px-3 py-1.5 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-2 text-xs font-medium max-w-full min-w-0 transition-all ${
+                    className={`min-h-[44px] px-3 py-1.5 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-2 text-xs font-medium max-w-full min-w-0 transition-all ${
                       isSelectedDeviceRemoved
                         ? 'border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
                         : 'text-[var(--tm-text-primary)]'
@@ -1162,7 +1162,7 @@ function Dashboard({
                       aria-expanded={rangeMenuOpen || isDerivedPeriodId(period)}
                       aria-label="切换昨日、本周、近7天或近30天统计范围"
                       onClick={() => setRangeMenuOpen((prev) => !prev)}
-                      className={`min-h-[44px] px-2.5 py-1.5 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1 text-xs font-medium shrink-0 transition-all ${
+                      className={`min-h-[44px] px-2.5 py-1.5 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1 text-xs font-medium shrink-0 transition-all ${
                         isDerivedPeriodId(period) || rangeMenuOpen
                           ? 'border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                           : 'text-[var(--tm-text-secondary)]'
@@ -1323,7 +1323,7 @@ function Dashboard({
                       <button
                         type="button"
                         onClick={() => setPage('settings')}
-                        className="w-full min-h-[44px] rounded-2xl [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-xs active:scale-[0.985] transition-transform"
+                        className="w-full min-h-[44px] rounded-[10px] [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-xs active:scale-[0.985] transition-transform"
                       >
                         前往配置 Hub 连接
                       </button>
@@ -1331,7 +1331,7 @@ function Dashboard({
                         <button
                           type="button"
                           onClick={() => loadBrowserDemo()}
-                          className="w-full min-h-[44px] rounded-2xl glass-inset hover:border-[var(--tm-border-accent)] text-[var(--tm-accent-text)] font-semibold text-xs active:scale-[0.985] transition-all"
+                          className="w-full min-h-[44px] rounded-[10px] glass-inset hover:border-[var(--tm-border-accent)] text-[var(--tm-accent-text)] font-semibold text-xs active:scale-[0.985] transition-all"
                         >
                           加载演示数据 (Web 预览)
                         </button>
@@ -1542,14 +1542,14 @@ function Dashboard({
                 aria-current={isActive ? 'page' : undefined}
                 tabIndex={hideBottomNav ? -1 : undefined}
                 onClick={() => setPage(tabId)}
-                className="group min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-0.5 transition-transform duration-150 active:scale-[0.96]"
+                className="group min-h-[52px] rounded-[10px] flex flex-col items-center justify-center gap-0.5 transition-transform duration-150 active:scale-[0.96]"
               >
                 <span
                   aria-hidden="true"
-                  className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors duration-150 ${
+                  className={`w-12 h-7 rounded-[8px] border flex items-center justify-center transition-colors duration-150 ${
                     isActive
-                      ? 'bg-[var(--tm-nav-active-bg)] text-[var(--tm-nav-active-text)]'
-                      : 'text-[var(--tm-text-muted)] group-hover:text-[var(--tm-text-primary)]'
+                      ? 'bg-[var(--tm-nav-active-bg)] border-[var(--tm-selection-border)] text-[var(--tm-nav-active-text)]'
+                      : 'border-transparent text-[var(--tm-text-muted)] group-hover:text-[var(--tm-text-primary)]'
                   }`}
                 >
                   <Icon className="w-[19px] h-[19px]" />

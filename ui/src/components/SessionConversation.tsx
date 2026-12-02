@@ -174,7 +174,7 @@ export function SessionConversation({
   return (
     <section
       id="session-conversation"
-      className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5 scroll-mt-16"
+      className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5 scroll-mt-16"
       data-session-conversation="true"
       aria-busy={current?.loading || false}
     >
@@ -188,7 +188,7 @@ export function SessionConversation({
             data-read-conversation="true"
             disabled={!canRead || current?.loading}
             onClick={() => handleReadConversation()}
-            className="min-h-[44px] px-3.5 rounded-xl bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold disabled:opacity-40 flex items-center gap-1.5 shrink-0 transition-all whitespace-nowrap"
+            className="min-h-[44px] px-3.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold disabled:opacity-40 flex items-center gap-1.5 shrink-0 transition-all whitespace-nowrap"
           >
             {current?.loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : null}
             <span>{current?.loading ? '读取中…' : current ? '刷新对话' : '查看对话'}</span>
@@ -242,7 +242,7 @@ export function SessionConversation({
         <div className="space-y-2.5 pt-3 border-t border-[var(--tm-border-subtle)]">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2 text-[11px] tabular-nums text-[var(--tm-text-secondary)] flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl glass-inset">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] glass-inset">
                 <MessageSquare className="w-3.5 h-3.5 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
                 <span>
                   对话{' '}
@@ -253,7 +253,7 @@ export function SessionConversation({
                   </strong>
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl glass-inset text-[var(--tm-text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] glass-inset text-[var(--tm-text-secondary)]">
                 <Layers className="w-3.5 h-3.5 text-[var(--tm-warning)] shrink-0" aria-hidden="true" />
                 <span>
                   事件{' '}
@@ -272,7 +272,7 @@ export function SessionConversation({
                 data-toggle-conversation-events="true"
                 aria-pressed={showAllEvents}
                 onClick={handleToggleAllEvents}
-                className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition-all active:scale-[0.98] ${
+                className={`min-h-[42px] px-3 rounded-[9px] text-xs font-semibold border inline-flex items-center gap-1.5 transition-all active:scale-[0.98] ${
                   showAllEvents
                     ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                     : 'glass-inset hover:border-[var(--tm-border-strong)] text-[var(--tm-text-secondary)]'
@@ -335,7 +335,7 @@ export function SessionConversation({
               <article
                 key={item.id}
                 data-message-role={item.role}
-                className={`rounded-2xl p-3.5 border [content-visibility:auto] [contain-intrinsic-size:auto_120px] ${
+                className={`rounded-[11px] p-3.5 border [content-visibility:auto] [contain-intrinsic-size:auto_120px] ${
                   isUser
                     ? 'ml-3 border-[var(--tm-accent-soft-border)] border-l-2 border-l-[var(--tm-accent)] bg-[var(--tm-accent-soft-bg)]'
                     : 'border-[var(--tm-border-default)] border-l-2 border-l-[var(--tm-success)] bg-[var(--tm-bg-row)]'
@@ -389,7 +389,7 @@ export function SessionConversation({
             <div
               key={block.id}
               data-event-group={block.id}
-              className="rounded-2xl border border-[var(--tm-border-default)] bg-[var(--tm-bg-row)] overflow-hidden"
+              className="rounded-[11px] border border-[var(--tm-border-default)] bg-[var(--tm-bg-row)] overflow-hidden"
             >
               <button
                 type="button"
@@ -433,7 +433,7 @@ export function SessionConversation({
                       key={item.id}
                       data-message-role={item.role}
                       data-event-kind={item.kind}
-                      className="group rounded-xl glass-inset p-3 [content-visibility:auto] [contain-intrinsic-size:auto_64px]"
+                      className="group rounded-[9px] glass-inset p-3 [content-visibility:auto] [contain-intrinsic-size:auto_64px]"
                     >
                       <summary className="list-none [&::-webkit-details-marker]:hidden min-h-[44px] cursor-pointer flex flex-col justify-center gap-1 text-xs text-[var(--tm-text-primary)]">
                         <div className="flex items-center justify-between gap-2">
@@ -507,7 +507,7 @@ export function SessionConversation({
           data-more-conversation="true"
           disabled={!canRead || current.loading || terminalError}
           onClick={() => handleReadConversation(current.nextCursor)}
-          className="min-h-[44px] w-full rounded-2xl bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] disabled:opacity-40 transition-all"
+          className="min-h-[44px] w-full rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] disabled:opacity-40 transition-all"
         >
           {current.loading
             ? '正在读取…'

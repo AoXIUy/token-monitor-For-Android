@@ -59,15 +59,17 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
     />
     <span
       aria-hidden="true"
-      className={`w-11 h-6 rounded-full transition-colors duration-200 relative inline-block shrink-0 border peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--tm-focus-ring)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--tm-bg-surface)] ${
+      className={`w-10 h-[22px] rounded-full transition-colors duration-200 relative inline-block shrink-0 border peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--tm-focus-ring)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--tm-bg-surface)] ${
         checked
           ? '[background-image:var(--tm-accent-gradient)] border-transparent'
           : 'bg-[var(--tm-track-bg)] border-[var(--tm-border-default)]'
       } ${disabled ? 'opacity-45' : ''}`}
     >
       <span
-        className={`w-[18px] h-[18px] rounded-full bg-white border border-black/10 shadow-sm absolute top-[2px] left-[2px] transition-transform duration-200 ${
-          checked ? 'translate-x-5' : 'translate-x-0'
+        className={`w-4 h-4 rounded-full border shadow-xs absolute top-[2px] left-[2px] transition-transform duration-200 ${
+          checked
+            ? 'translate-x-[18px] bg-[var(--tm-text-inverse)] border-black/15'
+            : 'translate-x-0 bg-[var(--tm-text-secondary)] border-black/10'
         }`}
       />
     </span>
@@ -113,7 +115,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
   <div className={`relative flex items-center ${className}`}>
     <Search
       aria-hidden="true"
-      className="w-4 h-4 text-[var(--tm-text-muted)] absolute left-3.5 pointer-events-none"
+      className="w-3.5 h-3.5 text-[var(--tm-text-muted)] absolute left-3 pointer-events-none"
     />
     <input
       {...inputProps}
@@ -124,16 +126,16 @@ export const SearchField: React.FC<SearchFieldProps> = ({
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
       autoComplete="off"
-      className={`w-full min-h-[44px] pl-10 pr-11 py-2 rounded-2xl glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors ${inputClassName}`}
+      className={`w-full min-h-[42px] pl-9 pr-10 py-1.5 rounded-[10px] glass-inset text-[13px] text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors ${inputClassName}`}
     />
     {value && (
       <button
         type="button"
         onClick={() => onChange('')}
         aria-label={clearAriaLabel}
-        className="w-11 h-11 flex items-center justify-center absolute right-0 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] active:scale-95 rounded-xl transition-all"
+        className="w-10 h-10 flex items-center justify-center absolute right-0 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] active:scale-95 rounded-[8px] transition-all"
       >
-        <X className="w-4 h-4" />
+        <X className="w-3.5 h-3.5" />
       </button>
     )}
   </div>
@@ -177,41 +179,105 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   const isFullWidth = fullWidth ?? size === 'md';
   const isSm = size === 'sm';
+  const trackRef = React.useRef<HTMLDivElement | null>(null);
+  const buttonRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
+  const [indicator, setIndicator] = React.useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+  }>({ left: 0, width: 0, ready: false });
+
+  const syncIndicator = React.useCallback(() => {
+    const activeEl = buttonRefs.current[value];
+    if (!activeEl) {
+      setIndicator((prev) => (prev.ready ? { left: 0, width: 0, ready: false } : prev));
+      return;
+    }
+    const left = activeEl.offsetLeft;
+    const width = activeEl.offsetWidth;
+    if (width <= 0) {
+      setIndicator((prev) => (prev.ready ? { left: 0, width: 0, ready: false } : prev));
+      return;
+    }
+    setIndicator((prev) =>
+      prev.ready && prev.left === left && prev.width === width
+        ? prev
+        : { left, width, ready: true },
+    );
+  }, [value]);
+
+  React.useLayoutEffect(() => {
+    syncIndicator();
+    const track = trackRef.current;
+    if (!track || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      syncIndicator();
+    });
+    observer.observe(track);
+    for (const option of options) {
+      const btn = buttonRefs.current[option.value];
+      if (btn) observer.observe(btn);
+    }
+    return () => observer.disconnect();
+  }, [options, syncIndicator]);
 
   return (
     <div
+      ref={trackRef}
       id={id}
       role="group"
       aria-label={ariaLabel}
       className={`${
         isFullWidth ? 'flex w-full' : 'inline-flex max-w-full overflow-x-auto no-scrollbar'
-      } glass-inset ${
-        isSm ? 'p-0.5 rounded-xl gap-0.5' : 'p-1 rounded-2xl gap-1'
+      } tm-seg-track ${
+        isSm ? 'p-[3px] rounded-[10px] gap-0.5' : 'p-[3px] rounded-[11px] gap-0.5'
       } ${className}`}
     >
+      {indicator.ready && (
+        <span
+          aria-hidden="true"
+          style={{
+            width: `${indicator.width}px`,
+            transform: `translateX(${indicator.left}px)`,
+          }}
+          className={`tm-seg-indicator top-[3px] bottom-[3px] left-0 motion-reduce:transition-none ${
+            isSm ? 'rounded-[7px]' : 'rounded-[8px]'
+          } ${
+            tone === 'accent'
+              ? '!bg-[var(--tm-accent-soft-bg)] !border-[var(--tm-accent-soft-border)]'
+              : ''
+          }`}
+        />
+      )}
       {options.map((option) => {
         const active = option.value === value;
-        const activeClasses =
-          tone === 'accent'
-            ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border border-[var(--tm-accent-soft-border)] shadow-xs'
-            : 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border border-[var(--tm-selection-border)] shadow-xs';
+        const fallbackActiveClasses = !indicator.ready
+          ? tone === 'accent'
+            ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border-[var(--tm-accent-soft-border)]'
+            : 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border-[var(--tm-selection-border)]'
+          : tone === 'accent'
+            ? 'text-[var(--tm-accent-text)] border-transparent'
+            : 'text-[var(--tm-selection-text)] border-transparent';
         return (
           <button
             key={option.value}
+            ref={(el) => {
+              buttonRefs.current[option.value] = el;
+            }}
             type="button"
             disabled={option.disabled}
             aria-label={option.ariaLabel}
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             {...option.dataAttrs}
-            className={`${isFullWidth ? 'flex-1 min-w-0' : 'shrink-0'} ${
+            className={`relative z-[1] ${isFullWidth ? 'flex-1 min-w-0' : 'shrink-0'} ${
               isSm
-                ? 'min-h-[40px] px-2.5 rounded-lg text-[11.5px]'
-                : 'min-h-[42px] px-2.5 rounded-xl text-xs'
-            } font-semibold transition-all duration-150 whitespace-nowrap inline-flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-45 ${
+                ? 'min-h-[36px] px-2.5 rounded-[7px] text-[11.5px]'
+                : 'min-h-[40px] px-2.5 rounded-[8px] text-xs'
+            } font-semibold border transition-colors duration-150 whitespace-nowrap inline-flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-45 ${
               active
-                ? activeClasses
-                : 'border border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
+                ? fallbackActiveClasses
+                : 'border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
             }`}
           >
             <span className="truncate">{option.label}</span>
@@ -295,7 +361,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
         const ok = await copy(text, 'btn');
         if (ok) onCopied?.();
       }}
-      className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all active:scale-[0.97] disabled:opacity-40 shrink-0 whitespace-nowrap ${
+      className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-[8px] border text-[11.5px] font-semibold transition-all active:scale-[0.97] disabled:opacity-40 shrink-0 whitespace-nowrap ${
         copied
           ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
           : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-accent-text)]'
@@ -381,7 +447,7 @@ export const InlineAlert: React.FC<InlineAlertProps> = ({
       id={id}
       role={role}
       aria-live={ariaLive}
-      className={`rounded-2xl border px-3.5 py-3 text-xs leading-relaxed flex items-center justify-between gap-2.5 flex-wrap ${palette.container} ${className}`}
+      className={`rounded-[10px] border px-3.5 py-2.5 text-xs leading-relaxed flex items-center justify-between gap-2.5 flex-wrap ${palette.container} ${className}`}
     >
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
         <span className={`shrink-0 mt-0.5 ${palette.icon}`} aria-hidden="true">
@@ -429,8 +495,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => (
   <div
     id={id}
-    className={`glass-panel rounded-3xl text-center space-y-3 ${
-      compact ? 'p-5' : 'p-7 my-3'
+    className={`glass-panel rounded-[14px] text-center space-y-2.5 ${
+      compact ? 'p-4' : 'p-6 my-2.5'
     } ${className}`}
   >
     {icon && (
@@ -509,10 +575,10 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 export type MeterTone = 'sky' | 'emerald' | 'amber' | 'danger' | 'custom';
 
 const METER_TONES: Record<Exclude<MeterTone, 'custom'>, string> = {
-  sky: 'bg-gradient-to-r from-sky-500 to-cyan-400',
-  emerald: 'bg-gradient-to-r from-emerald-500 to-teal-400',
-  amber: 'bg-gradient-to-r from-amber-500 to-amber-400',
-  danger: 'bg-gradient-to-r from-amber-500 to-rose-500',
+  sky: 'tm-meter-fill--sky',
+  emerald: 'tm-meter-fill--emerald',
+  amber: 'tm-meter-fill--amber',
+  danger: 'tm-meter-fill--danger',
 };
 
 export interface ProgressMeterProps {
@@ -533,7 +599,7 @@ export const ProgressMeter: React.FC<ProgressMeterProps> = ({
   percent,
   tone = 'sky',
   barClassName,
-  heightClass = 'h-1.5',
+  heightClass = 'h-[4px]',
   ariaLabel,
   className = '',
 }) => {
@@ -541,7 +607,7 @@ export const ProgressMeter: React.FC<ProgressMeterProps> = ({
   const clamped = Math.max(0, Math.min(100, percent));
   const fillClass =
     tone === 'custom'
-      ? barClassName || METER_TONES.sky
+      ? barClassName || 'tm-meter-fill'
       : barClassName || METER_TONES[tone];
 
   return (
@@ -552,11 +618,12 @@ export const ProgressMeter: React.FC<ProgressMeterProps> = ({
       aria-valuemin={ariaLabel ? 0 : undefined}
       aria-valuemax={ariaLabel ? 100 : undefined}
       aria-hidden={ariaLabel ? undefined : true}
-      className={`${heightClass} w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden ${className}`}
+      className={`${heightClass} w-full rounded-full tm-meter-track overflow-hidden ${className}`}
     >
       <div
+        data-meter-empty={clamped <= 0 ? 'true' : undefined}
         style={{ width: `${clamped}%` }}
-        className={`h-full rounded-full transition-[width] duration-300 ${fillClass}`}
+        className={`h-full rounded-full tm-meter-fill transition-[width] duration-300 ${fillClass}`}
       />
     </div>
   );

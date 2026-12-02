@@ -40,12 +40,12 @@ export function AppUpdateCard({ state, onSimulateCheck, onSimulateAutoToggle }: 
   return (
     <section
       id="app-update"
-      className="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5 scroll-mt-20"
+      className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5 scroll-mt-20"
     >
       <SectionHeader
         headingLevel="h2"
         icon={
-          <span className="w-9 h-9 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)]">
+          <span className="w-9 h-9 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)]">
             <ShieldCheck className="w-4 h-4" />
           </span>
         }
@@ -59,7 +59,7 @@ export function AppUpdateCard({ state, onSimulateCheck, onSimulateAutoToggle }: 
             type="button"
             disabled={!supported || state.checking}
             onClick={handleCheck}
-            className="shrink-0 min-h-[44px] rounded-xl bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] px-3.5 text-xs font-semibold text-[var(--tm-accent-text)] flex items-center gap-1.5 transition-all disabled:opacity-45 whitespace-nowrap"
+            className="shrink-0 min-h-[44px] rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] px-3.5 text-xs font-semibold text-[var(--tm-accent-text)] flex items-center gap-1.5 transition-all disabled:opacity-45 whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${state.checking ? 'animate-spin' : ''}`} />
             <span>{state.checking ? '检查中' : '检查更新'}</span>
@@ -83,7 +83,7 @@ export function AppUpdateCard({ state, onSimulateCheck, onSimulateAutoToggle }: 
         />
       </div>
 
-      <div className="glass-inset rounded-2xl px-3.5 py-2.5 space-y-1">
+      <div className="glass-inset rounded-[10px] px-3.5 py-2.5 space-y-1">
         <p
           id="app-update-status"
           role="status"
@@ -109,7 +109,7 @@ export function AppUpdateCard({ state, onSimulateCheck, onSimulateAutoToggle }: 
 
       {state.available && (
         <DetailsDisclosure
-          className="glass-inset rounded-2xl px-3.5"
+          className="glass-inset rounded-[10px] px-3.5"
           summary={
             <span className="font-semibold text-[var(--tm-accent-text)] truncate">
               更新说明 · {state.name || state.latestVersion}

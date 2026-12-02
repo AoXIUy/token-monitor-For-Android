@@ -20,11 +20,11 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
   const resolvedMeta = getThemeMeta(resolvedId);
 
   return (
-    <section id="theme-studio" className="glass-panel rounded-3xl p-4 sm:p-5 space-y-4">
+    <section id="theme-studio" className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-4">
       <SectionHeader
         headingLevel="h2"
         icon={
-          <span className="w-9 h-9 rounded-xl bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)]">
+          <span className="w-9 h-9 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)]">
             <Palette className="w-4 h-4" />
           </span>
         }
@@ -42,7 +42,7 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
         }
       />
 
-      <div className="glass-inset rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+      <div className="glass-inset rounded-[10px] px-3.5 py-2.5 flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-xs font-semibold text-[var(--tm-text-primary)]">跟随系统外观</h3>
           <p className="text-[11.5px] text-[var(--tm-text-muted)] mt-0.5 leading-snug">
@@ -77,9 +77,9 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
               data-theme-option={meta.id}
               aria-pressed={isActive}
               onClick={() => onSelectTheme(meta.id)}
-              className={`group relative rounded-2xl p-2.5 text-left border transition-all active:scale-[0.98] flex flex-col gap-2 min-h-[112px] ${
+              className={`group relative rounded-[11px] p-2.5 text-left border transition-all active:scale-[0.98] flex flex-col gap-2 min-h-[112px] ${
                 isActive
-                  ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent)] ring-1 ring-[var(--tm-accent)] shadow-sm'
+                  ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent)] ring-1 ring-[var(--tm-accent)]'
                   : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)]'
               }`}
             >
@@ -90,7 +90,7 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
                   backgroundColor: swatches.canvas,
                   borderColor: swatches.border,
                 }}
-                className="w-full rounded-xl border p-2 space-y-1.5 overflow-hidden"
+                className="w-full rounded-[8px] border p-2 space-y-1.5 overflow-hidden"
               >
                 {/* Mini top chrome bar */}
                 <div className="flex items-center justify-between gap-1.5">

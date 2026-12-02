@@ -51,7 +51,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
   const headerInfo = (
     <>
       <div
-        className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+        className={`w-9 h-9 rounded-[9px] border flex items-center justify-center shrink-0 ${
           permissionMissing
             ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning)]'
             : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
@@ -99,7 +99,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
   return (
     <section
       id="completion-settings"
-      className={`glass-panel rounded-3xl ${compact ? 'mb-3' : ''} ${
+      className={`glass-panel rounded-[14px] ${compact ? 'mb-3' : ''} ${
         permissionMissing
           ? 'border-[var(--tm-warning-soft-border)]'
           : 'border-[var(--tm-border-default)]'
@@ -112,7 +112,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
             data-completion-expand="true"
             aria-expanded={expanded}
             onClick={() => setExpanded((prev) => !prev)}
-            className="flex items-center gap-2.5 min-w-0 flex-1 min-h-[44px] py-0.5 rounded-xl text-left transition-opacity active:opacity-80"
+            className="flex items-center gap-2.5 min-w-0 flex-1 min-h-[44px] py-0.5 rounded-[9px] text-left transition-opacity active:opacity-80"
           >
             {headerInfo}
           </button>
@@ -140,7 +140,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSystemSettings}
-                  className="min-h-[40px] px-3 rounded-xl bg-[var(--tm-warning-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] transition-all whitespace-nowrap"
+                  className="min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-warning-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] transition-all whitespace-nowrap"
                 >
                   去开启
                 </button>
@@ -159,7 +159,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <div
-                    className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                    className={`w-9 h-9 rounded-[9px] border flex items-center justify-center shrink-0 ${
                       approvals.permission === false
                         ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning)]'
                         : 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success)]'
@@ -202,7 +202,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
               id="notification-test"
               type="button"
               onClick={onTestNotification}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold text-[var(--tm-accent-text)] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-3.5 py-2 rounded-[9px] text-xs font-semibold text-[var(--tm-accent-text)] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Bell className="w-3.5 h-3.5" aria-hidden="true" />
               <span>发送测试通知</span>
@@ -212,7 +212,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
               id="notification-settings"
               type="button"
               onClick={onOpenSystemSettings}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--tm-text-primary)] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-3.5 py-2 rounded-[9px] text-xs font-medium text-[var(--tm-text-primary)] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>系统通知设置</span>

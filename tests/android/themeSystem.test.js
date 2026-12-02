@@ -143,6 +143,20 @@ test('index.css defines all 6 theme blocks, required tokens, literal ::backdrop 
   const pillBarBlock = extractCssBlock(css, /\.glass-pill-bar\s*\{/);
   assert.equal(pillBarBlock.includes('backdrop-filter'), false, '.glass-pill-bar must not apply nested backdrop-filter');
 
+  // Desktop Whisper-Glass primitives must remain defined
+  for (const selector of [
+    /\.tm-brand-sigma\s*\{/,
+    /\.tm-feathered-list\s*>\s*\*\s*\+\s*\*\s*\{/,
+    /\.tm-kpi-capsule\s*\{/,
+    /\.tm-seg-track\s*\{/,
+    /\.tm-seg-indicator\s*\{/,
+    /\.tm-meter-track\s*\{/,
+    /\.tm-meter-fill\s*\{/,
+    /\.font-display-tabular\s*\{/,
+  ]) {
+    assert.match(css, selector, `index.css must define desktop Whisper-Glass rule ${selector}`);
+  }
+
   // Polarity-aware client tone rules for light mode
   assert.match(css, /:root\[data-color-mode="light"\]\s+\.tm-tone-sky\s*\{/);
   assert.match(css, /:root\[data-color-mode="light"\]\s+\.tm-tone-emerald\s*\{/);
@@ -172,4 +186,12 @@ test('nativeState accepts all 6 themes plus auto, ignores invalid themes, and tr
   assert.equal(state.imeVisible, true);
   state = receiveNativeMessage(state, { type: 'imeVisibility', visible: false });
   assert.equal(state.imeVisible, false);
+});
+
+test('AntigravityManagerView avoids hardcoded dark-only sky color overrides', () => {
+  const agm = fs.readFileSync(
+    path.join(ROOT, 'ui/src/components/AntigravityManagerView.tsx'),
+    'utf8',
+  );
+  assert.equal(/\btext-sky-300\b/.test(agm), false, 'AntigravityManagerView.tsx must use semantic --tm-accent-text instead of text-sky-300');
 });
