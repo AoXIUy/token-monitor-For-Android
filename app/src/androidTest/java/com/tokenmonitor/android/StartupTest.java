@@ -1662,9 +1662,9 @@ public final class StartupTest {
                         + " const fifthWrap = bars[4] ? bars[4].parentElement : null;"
                         + " return Boolean(email) && email.className.includes('text-[var(--tm-accent-text)]')"
                         + " && text.includes('经典款') && text.includes('IDE') && text.includes('◆ ULTRA') && text.includes('独立指纹')"
-                        + " && text.includes('Hydrogen') && text.includes('Claude 4.6') && text.includes('GPT-120B')"
+                        + " && text.includes('Hydrogen') && text.includes('Claude 4.6') && !text.includes('GPT-120B') && !text.includes('Claude / GPT')"
                         + " && /\\d{4}\\/\\d{2}\\/\\d{2} \\d{2}:\\d{2}/.test(text)"
-                        + " && groups.length === 3 && text.includes('Gemini') && text.includes('Hydrogen · 3.8 Flash') && text.includes('Claude / GPT') && text.includes('Hydrogen')"
+                        + " && groups.length === 3 && text.includes('Gemini') && text.includes('Hydrogen · 3.8 Flash') && text.includes('Claude') && text.includes('Hydrogen')"
                         + " && text.includes('5h') && text.includes('每周')"
                         + " && bars.length === 5 && Boolean(fifthWrap) && fifthWrap.className.includes('col-span-2') && fifthWrap.innerText.includes('每周');"
                         + " })()"));
@@ -1677,7 +1677,7 @@ public final class StartupTest {
                         + " const bars = card.querySelectorAll('[role=\"progressbar\"]');"
                         + " const thirdWrap = bars[2] ? bars[2].parentElement : null;"
                         + " return text.includes('AGY') && text.includes('◆ PRO') && bars.length === 3"
-                        + " && text.includes('Gemini Pro') && text.includes('Claude / GPT') && text.includes('Gemini Flash')"
+                        + " && text.includes('Gemini Pro') && text.includes('Claude') && !text.includes('Claude / GPT') && text.includes('Gemini Flash')"
                         + " && Boolean(thirdWrap) && thirdWrap.className.includes('col-span-2');"
                         + " })()"));
 
@@ -1692,12 +1692,12 @@ public final class StartupTest {
                         + " && !bodyText.includes('1//secret-rt') && !bodyText.includes('ya29.secret-at') && !bodyText.includes('must-strip-group');"
                         + " })()"));
 
-                // Verify expand & collapse models list on agm-1 + XSS escaping on model displayName.
+                // Verify expand & collapse models list on agm-1 + retired GPT stripping + XSS escaping on model displayName.
                 evaluate("document.querySelector('[data-agm-account=\"agm-1\"] button[aria-expanded=\"false\"]').click()");
-                awaitScript("document.querySelector('[data-agm-account=\"agm-1\"] button[aria-expanded=\"true\"]').innerText.includes('收起模型 (5)')");
+                awaitScript("document.querySelector('[data-agm-account=\"agm-1\"] button[aria-expanded=\"true\"]').innerText.includes('收起模型 (4)')");
                 assertEquals("true", evaluate("document.querySelector('[data-agm-account=\"agm-1\"]').innerText.includes('<img id=unsafe-agm-model>Gemini 3 Flash') && !document.getElementById('unsafe-agm-model')"));
                 evaluate("document.querySelector('[data-agm-account=\"agm-1\"] button[aria-expanded=\"true\"]').click()");
-                awaitScript("document.querySelector('[data-agm-account=\"agm-1\"] button[aria-expanded=\"false\"]').innerText.includes('展开模型 (5)')");
+                awaitScript("document.querySelector('[data-agm-account=\"agm-1\"] button[aria-expanded=\"false\"]').innerText.includes('展开模型 (4)')");
 
                 // Verify email copy button feedback & actual Android ClipboardManager content.
                 scenario.onActivity(activity -> {

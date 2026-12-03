@@ -22,7 +22,7 @@
   const DERIVED_PERIODS = ['yesterday', 'week', 'last7', 'last30'];
   const PERIOD_TAB_OPTIONS = ['today', 'yesterday', 'week', 'last7', 'month', 'last30', 'allTime'];
   const QODER_DEFAULT_SLOT_KEY = 'sha256:c325fbf2f2b9a182e7edbdf6f2163efde2b6b8c460a7c93bcc607c8cf31a5b52';
-  const ANTIGRAVITY_GROUP_ORDER = ['gemini', 'claude/gpt', 'gemini 4 argon'];
+  const ANTIGRAVITY_GROUP_ORDER = ['gemini', 'claude', 'gemini 4 argon'];
   function isDerivedPeriod(value) {
     return fixedPeriodRanges?.isDerived ? fixedPeriodRanges.isDerived(value) : DERIVED_PERIODS.includes(value);
   }
@@ -42,8 +42,10 @@
     const suffix = kind === 'session' ? /\s+5-hour$/i : kind === 'weekly' ? /\s+weekly$/i : null;
     const label = String(window?.label || '').trim();
     if (!suffix || !suffix.test(label)) return null;
-    const group = label.replace(suffix, '').trim();
-    return group ? { group, kind } : null;
+    const rawGroup = label.replace(suffix, '').trim();
+    if (!rawGroup) return null;
+    const group = /^claude(?:\s*(?:and|&|\/)\s*(?:gpt|3p))?(?:\s+models)?$/i.test(rawGroup) ? 'Claude' : rawGroup;
+    return { group, kind };
   }
   function numeric(value) {
     return value !== null && value !== '' && value !== undefined && Number.isFinite(Number(value)) ? Number(value) : null;
@@ -1294,9 +1296,15 @@
   function quota(provider, window, options = {}) {
     const showUsed = options.showUsed !== false;
     const rawLabel = String(window?.label || '').trim();
-    const resolvedWindowLabel = rawLabel
+    let resolvedWindowLabel = rawLabel
       ? (windowLabels?.limitWindowLabel ? windowLabels.limitWindowLabel(provider?.provider, window) : rawLabel)
       : (({ session: '当前会话', weekly: '每周额度', daily: '每日额度', monthly: '每月额度', billing: '账期额度' })[window?.kind] || window?.kind || '额度');
+    if (provider?.provider === 'antigravity' && resolvedWindowLabel) {
+      const antigravityClaudeLabelMatch = resolvedWindowLabel.match(/^claude(?:\s*(?:and|&|\/)\s*(?:gpt|3p))?(?:\s+models)?(\s+(?:5-hour|weekly))$/i);
+      if (antigravityClaudeLabelMatch) {
+        resolvedWindowLabel = `Claude${antigravityClaudeLabelMatch[1]}`;
+      }
+    }
 
     if (String(window?.detail || '').trim().toLowerCase() === 'unlimited') {
       return { label: resolvedWindowLabel || '额度', value: '无限额', percent: null, remaining: false };

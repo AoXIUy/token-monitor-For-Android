@@ -133,9 +133,30 @@ test('v0.96.0: Antigravity preserves grouped display order, disabled buckets, st
     'Vertex Preview weekly',
   ]);
   const disabledBucket = M.quota(grouped, M.limitWindows(grouped)[2]);
+  assert.equal(disabledBucket.label, 'Claude 5-hour');
   assert.equal(disabledBucket.percent, null);
   assert.equal(disabledBucket.value, '暂无读数');
+  assert.equal(M.quota(grouped, M.limitWindows(grouped)[3]).label, 'Claude weekly');
   assert.equal(M.limitHasHistory(grouped), true);
+
+  const groupedNormalized = {
+    provider: 'antigravity',
+    status: 'ok',
+    windows: [
+      { kind: 'weekly', label: 'Gemini 4 Argon weekly', remainingPercent: 74, windowMinutes: 10080 },
+      { kind: 'session', label: 'Claude 5-hour', remainingPercent: 80, windowMinutes: 300 },
+      { kind: 'weekly', label: 'Claude weekly', remainingPercent: 50, windowMinutes: 10080 },
+      { kind: 'weekly', label: 'Gemini weekly', remainingPercent: 99, windowMinutes: 10080 },
+      { kind: 'session', label: 'Gemini 5-hour', remainingPercent: 98, windowMinutes: 300 },
+    ],
+  };
+  assert.deepEqual(M.limitWindows(groupedNormalized).map(w => M.quota(groupedNormalized, w).label), [
+    'Gemini 5-hour',
+    'Gemini weekly',
+    'Claude 5-hour',
+    'Claude weekly',
+    'Gemini 4 Argon weekly',
+  ]);
 
   const legacy = {
     provider: 'antigravity',

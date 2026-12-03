@@ -127,6 +127,14 @@ function sanitizeModel(raw) {
   };
 }
 
+/** @param {string} nameLower */
+function isRetiredAgGptModel(nameLower) {
+  return nameLower === 'gpt'
+    || nameLower.startsWith('gpt-')
+    || nameLower.startsWith('gpt_')
+    || nameLower.startsWith('openai/');
+}
+
 /** @param {unknown} raw @returns {import('./types/monitor').AgManagerAccountSummary | null} */
 function sanitizeAccount(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -155,8 +163,8 @@ function sanitizeAccount(raw) {
     const model = sanitizeModel(entry);
     if (!model || seenModels.has(model.name)) continue;
     const lower = model.name.toLowerCase();
-    if (lower.includes('-disabled') || lower.endsWith('_disabled')) continue;
-    if (!hasClaudeGroup && (lower.startsWith('claude') || lower.startsWith('gpt'))) continue;
+    if (lower.includes('-disabled') || lower.endsWith('_disabled') || isRetiredAgGptModel(lower)) continue;
+    if (!hasClaudeGroup && lower.startsWith('claude')) continue;
     seenModels.add(model.name);
     models.push(model);
   }
@@ -431,8 +439,8 @@ export function formatAgCompactTimestamp(rawTs) {
 }
 
 /**
- * Infer up to 3 capability pills from an account's quota models and groups
- * (Gemini 4+ flagship codename, highest Claude version, GPT variant).
+ * Infer capability pills from an account's quota models and groups
+ * (Gemini 4+ flagship codename, highest Claude version).
  *
  * @param {import('./types/monitor').AgManagerAccountSummary | null | undefined} account
  * @returns {import('./types/monitor').AgManagerCapabilityPill[]}
@@ -452,8 +460,8 @@ export function inferAgCapabilityPills(account) {
   for (const model of models) {
     if (/** @type {any} */ (model)?.disabled === true || /** @type {any} */ (model)?.isDisabled === true) continue;
     const nameLower = String(model?.name || '').trim().toLowerCase();
-    if (nameLower.includes('-disabled') || nameLower.endsWith('_disabled')) continue;
-    if (nameLower) texts.push(nameLower);
+    if (!nameLower || nameLower.includes('-disabled') || nameLower.endsWith('_disabled') || isRetiredAgGptModel(nameLower)) continue;
+    texts.push(nameLower);
     if (model?.displayName) texts.push(String(model.displayName).trim().toLowerCase());
   }
   for (const group of groups) {
@@ -474,7 +482,6 @@ export function inferAgCapabilityPills(account) {
   /** @type {{ score: number, label: string } | null} */
   let bestClaude = null;
   let sawClaude = false;
-  let gptLabel = '';
 
   for (const text of texts) {
     if (!text) continue;
@@ -510,14 +517,6 @@ export function inferAgCapabilityPills(account) {
         }
       }
     }
-
-    if (hasClaudeGroup && /\bgpt\b|gpt-/.test(text)) {
-      const sizeMatch = text.match(/(\d+[abkm])\b/i);
-      const nextGpt = sizeMatch ? `GPT-${sizeMatch[1].toUpperCase()}` : 'GPT';
-      if (!gptLabel || (gptLabel === 'GPT' && nextGpt !== 'GPT')) {
-        gptLabel = nextGpt;
-      }
-    }
   }
 
   const bestG4 = g4Priority.find((code) => g4Codes.includes(code)) || g4Codes[0] || '';
@@ -525,7 +524,6 @@ export function inferAgCapabilityPills(account) {
   if (hasClaudeGroup) {
     if (bestClaude?.label) pills.push({ label: bestClaude.label, tone: 'amber' });
     else if (sawClaude) pills.push({ label: 'Claude', tone: 'amber' });
-    if (gptLabel) pills.push({ label: gptLabel, tone: 'emerald' });
   }
   return pills.slice(0, 3);
 }
@@ -584,7 +582,7 @@ export function normalizeAgQuotaGroupTitle(group) {
   const raw = String(group?.displayName || '').trim().replace(/\s+/g, ' ');
   const lower = raw.toLowerCase();
   if (/^gemini(?:\s+models)?$/.test(lower)) return 'Gemini';
-  if (/^claude\s*(?:and|&|\/)\s*gpt(?:\s+models)?$/.test(lower)) return 'Claude / GPT';
+  if (/^claude(?:\s*(?:and|&|\/)\s*(?:gpt|3p))?(?:\s+models)?$/.test(lower)) return 'Claude';
   if (/^gemini\s+4\s+argon$/.test(lower)) return 'Gemini 4 Argon';
   return raw || '配额';
 }
@@ -610,8 +608,8 @@ export function extractAgQuotaGroupModelsHint(group) {
       label = clean.replace(/^gemini\s+/i, '').trim();
     } else if (/^claude\s+(?:opus|sonnet|haiku)\s+(.+)$/i.test(clean)) {
       label = `Claude ${clean.replace(/^claude\s+(?:opus|sonnet|haiku)\s+/i, '').trim()}`;
-    } else if (/^gpt-oss\s+/i.test(clean)) {
-      label = clean.replace(/^gpt-oss\s+/i, 'GPT-').trim();
+    } else if (/^gpt(?:-oss)?(?:\b|[-_\s])/i.test(clean)) {
+      continue;
     }
     const dedupeKey = label.toLowerCase();
     if (label && !seen.has(dedupeKey)) {
@@ -639,7 +637,7 @@ function classifyGroupFamily(group) {
  */
 function classifyModelFamily(model) {
   const text = `${model?.name || ''} ${model?.displayName || ''}`.toLowerCase();
-  if (/claude|gpt/.test(text)) return 'claude';
+  if (/claude/.test(text)) return 'claude';
   if (/gemini|neon|argon|hydrogen|carbon|helium/.test(text)) return 'gemini';
   return 'other';
 }
@@ -663,7 +661,7 @@ function bucketPctOrNull(bucket) {
 
 /**
  * Build per-pool quota group views matching Antigravity 2.35+ grouped display
- * (Gemini, Claude / GPT, Gemini 4 Argon, extras), including models hints,
+ * (Gemini, Claude, Gemini 4 Argon, extras), including models hints,
  * explicit 5h / weekly period labels, disabled buckets, and 5h === 0%
  * superseding active weekly quota.
  *
@@ -777,8 +775,8 @@ export function buildAgQuotaGroups(account, nowMs = Date.now(), options = {}) {
 
 /**
  * Build compact quota cells for a 2-column mobile meter grid.
- * Prefers structured `quota.groups` (pairing [Gemini 5h | Claude/GPT 5h],
- * [Gemini Weekly | Claude/GPT Weekly], plus full-width extra/dedicated groups)
+ * Prefers structured `quota.groups` (pairing [Gemini 5h | Claude 5h],
+ * [Gemini Weekly | Claude Weekly], plus full-width extra/dedicated groups)
  * and gracefully falls back to summarized `quota.models` cells when groups are absent.
  *
  * @param {import('./types/monitor').AgManagerAccountSummary | null | undefined} account
@@ -794,8 +792,8 @@ export function buildAgQuotaCells(account, nowMs = Date.now(), options = {}) {
   const hasClaudeGroup = activeGroups.length === 0 || activeGroups.some((g) => isClaudeOr3pGroup(g));
   const models = rawModels.filter((m) => {
     const nl = String(m?.name || '').trim().toLowerCase();
-    if (!nl || nl.includes('-disabled') || nl.endsWith('_disabled')) return false;
-    const isClaudeModel = nl.startsWith('claude') || nl.startsWith('gpt');
+    if (!nl || nl.includes('-disabled') || nl.endsWith('_disabled') || isRetiredAgGptModel(nl)) return false;
+    const isClaudeModel = nl.startsWith('claude');
     if (isClaudeModel && (!hasClaudeGroup || hideClaudeGpt)) return false;
     return true;
   });
@@ -851,7 +849,7 @@ export function buildAgQuotaCells(account, nowMs = Date.now(), options = {}) {
         resetTone: '5h',
         pct,
         isFull: false,
-        ariaLabel: `Claude / GPT 5h: ${pct}% (${resetText})`,
+        ariaLabel: `Claude 5h: ${pct}% (${resetText})`,
       });
     }
     if (gBuckets.bWeekly) {
@@ -879,7 +877,7 @@ export function buildAgQuotaCells(account, nowMs = Date.now(), options = {}) {
         resetTone: 'weekly',
         pct,
         isFull: false,
-        ariaLabel: `Claude / GPT weekly: ${pct}% (${resetText})`,
+        ariaLabel: `Claude weekly: ${pct}% (${resetText})`,
       });
     }
 
@@ -940,13 +938,13 @@ export function buildAgQuotaCells(account, nowMs = Date.now(), options = {}) {
     };
 
     const geminiPro = pickMin(models.filter((m) => /gemini/i.test(m.name) && !/flash|image/i.test(m.name)));
-    const claudeGpt = pickMin(models.filter((m) => /claude|gpt/i.test(m.name)));
+    const claudeModel = pickMin(models.filter((m) => /claude/i.test(m.name)));
     const geminiFlash = pickMin(models.filter((m) => /flash|image/i.test(m.name)));
 
     /** @type {Array<{ id: string, family: 'gemini' | 'claude' | 'other', title: string, model: import('./types/monitor').AgManagerModelQuota }>} */
     const summaryEntries = [];
     if (geminiPro) summaryEntries.push({ id: 'model-gemini-pro', family: 'gemini', title: 'Gemini Pro', model: geminiPro });
-    if (claudeGpt) summaryEntries.push({ id: 'model-claude-gpt', family: 'claude', title: 'Claude / GPT', model: claudeGpt });
+    if (claudeModel) summaryEntries.push({ id: 'model-claude', family: 'claude', title: 'Claude', model: claudeModel });
     if (geminiFlash) summaryEntries.push({ id: 'model-gemini-flash', family: 'gemini', title: 'Gemini Flash', model: geminiFlash });
 
     if (summaryEntries.length === 0) {

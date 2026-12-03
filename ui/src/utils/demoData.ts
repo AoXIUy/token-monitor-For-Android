@@ -1648,8 +1648,8 @@ export function createDemoAgManager(nowMs: number = Date.now()) {
                   ],
                 },
                 {
-                  displayName: 'Claude and GPT models',
-                  description: 'Models within this group: Claude Opus 5.5, Claude Sonnet 5.5, GPT-OSS 120B',
+                  displayName: 'Claude',
+                  description: 'Models within this group: Claude Opus 5.5, Claude Sonnet 5.5',
                   buckets: [
                     { bucketId: 'claude-5h', window: '5h', remainingFraction: 0.85, resetTime: inTwoHours, displayName: 'Claude 5h' },
                     { bucketId: 'claude-weekly', window: 'weekly', remainingFraction: 0.64, resetTime: inFourDays, displayName: 'Claude Weekly' },
@@ -1668,7 +1668,6 @@ export function createDemoAgManager(nowMs: number = Date.now()) {
                 { name: 'gemini-4-carbon-preview', displayName: 'Gemini 4 Carbon', percentage: 92, resetTime: inFiveHours },
                 { name: 'gemini-4-argon-preview', displayName: 'Gemini 4 Argon', percentage: 90, resetTime: inSixDays },
                 { name: 'claude-opus-5-5-thinking', displayName: 'Claude Opus 5.5', percentage: 85, resetTime: inTwoHours },
-                { name: 'gpt-oss-120b-medium', displayName: 'GPT OSS 120B', percentage: 85, resetTime: inTwoHours },
                 { name: 'gemini-3.8-flash', displayName: 'Gemini 3.8 Flash', percentage: 100, resetTime: inFiveHours },
               ],
             },
@@ -1762,7 +1761,7 @@ export function createDemoAgManager(nowMs: number = Date.now()) {
                 },
                 {
                   displayName: 'Claude and GPT models',
-                  description: 'Models within this group: Claude Opus 5.5, Claude Sonnet 5.5, GPT-OSS 120B',
+                  description: 'Models within this group: Claude Opus 5.5, Claude Sonnet 5.5',
                   buckets: [
                     { bucketId: 'claude-5h', window: '5h', remainingFraction: 1, resetTime: nowIso, displayName: 'Claude 5h' },
                     { bucketId: 'claude-weekly', window: 'weekly', remainingFraction: null, resetTime: '', displayName: 'Claude Weekly', disabled: true },
@@ -1771,7 +1770,6 @@ export function createDemoAgManager(nowMs: number = Date.now()) {
               ],
               models: [
                 { name: 'claude-sonnet-5-5-thinking', displayName: 'Claude Sonnet 5.5', percentage: 100, resetTime: nowIso },
-                { name: 'gpt-oss-120b', displayName: 'GPT OSS 120B', percentage: 100, resetTime: inSixDays },
               ],
             },
           },

@@ -255,7 +255,7 @@ test('formatAgCompactTimestamp normalizes seconds, ms, and ISO strings', async (
   assert.equal(formatAgCompactTimestamp(undefined), '');
 });
 
-test('inferAgCapabilityPills infers Gemini 4+ codename, Claude version, and GPT size', async () => {
+test('inferAgCapabilityPills infers Gemini 4+ codename and Claude version without retired GPT pills', async () => {
   const { inferAgCapabilityPills } = await stateModule;
 
   const full = inferAgCapabilityPills({
@@ -272,7 +272,6 @@ test('inferAgCapabilityPills infers Gemini 4+ codename, Claude version, and GPT 
   assert.deepEqual(full, [
     { label: 'Hydrogen', tone: 'violet' },
     { label: 'Claude 4.6', tone: 'amber' },
-    { label: 'GPT-120B', tone: 'emerald' },
   ]);
 
   const argonAndFallbacks = inferAgCapabilityPills({
@@ -287,7 +286,6 @@ test('inferAgCapabilityPills infers Gemini 4+ codename, Claude version, and GPT 
   assert.deepEqual(argonAndFallbacks, [
     { label: 'Argon', tone: 'violet' },
     { label: 'Claude', tone: 'amber' },
-    { label: 'GPT', tone: 'emerald' },
   ]);
 
   assert.deepEqual(inferAgCapabilityPills({ quota: { models: [] } }), []);
@@ -351,10 +349,12 @@ test('buildAgQuotaCells pairs group buckets and appends full-width dedicated gro
   assert.equal(cells[1].resetTone, '5h');
   assert.equal(cells[1].resetText, '1h 15m');
   assert.equal(cells[1].pct, 45);
+  assert.equal(cells[1].ariaLabel, 'Claude 5h: 45% (1h 15m)');
   assert.equal(cells[2].resetText, '4d 6h');
   assert.equal(cells[2].resetTone, 'weekly');
   assert.equal(cells[3].resetText, '已就绪');
   assert.equal(cells[3].pct, 12);
+  assert.equal(cells[3].ariaLabel, 'Claude weekly: 12% (已就绪)');
   assert.deepEqual(cells[4], {
     id: 'extra-0-h-wk',
     family: 'gemini',
@@ -387,7 +387,7 @@ test('buildAgQuotaCells falls back gracefully to summarized models or top models
   assert.equal(summarized.length, 3);
   assert.deepEqual(summarized.map((c) => ({ id: c.id, family: c.family, title: c.title, pct: c.pct, isFull: c.isFull, resetText: c.resetText })), [
     { id: 'model-gemini-pro', family: 'gemini', title: 'Gemini Pro', pct: 48, isFull: false, resetText: '3h 0m' },
-    { id: 'model-claude-gpt', family: 'claude', title: 'Claude / GPT', pct: 15, isFull: false, resetText: '1h 30m' },
+    { id: 'model-claude', family: 'claude', title: 'Claude', pct: 15, isFull: false, resetText: '1h 30m' },
     { id: 'model-gemini-flash', family: 'gemini', title: 'Gemini Flash', pct: 82, isFull: true, resetText: '—' },
   ]);
 
@@ -838,7 +838,6 @@ test('inferAgCapabilityPills prioritizes flagship Gemini 4 codenames, highest Cl
   assert.deepEqual(flagshipFromModels, [
     { label: 'Neon', tone: 'violet' },
     { label: 'Claude 5.5', tone: 'amber' },
-    { label: 'GPT-120B', tone: 'emerald' },
   ]);
 
   const groupOnly = inferAgCapabilityPills({
@@ -894,9 +893,9 @@ test('buildAgQuotaGroups renders grouped windows, model hints, disabled state, 5
   }, nowMs);
 
   assert.equal(groups.length, 3);
-  assert.deepEqual(groups.map((g) => g.title), ['Gemini', 'Claude / GPT', 'Gemini 4 Argon']);
+  assert.deepEqual(groups.map((g) => g.title), ['Gemini', 'Claude', 'Gemini 4 Argon']);
   assert.equal(groups[0].modelsHint, 'Neon · Carbon · Argon · 3.8 Flash');
-  assert.equal(groups[1].modelsHint, 'Claude 5.5 · GPT-120B');
+  assert.equal(groups[1].modelsHint, 'Claude 5.5');
   assert.equal(groups[2].modelsHint, 'Argon');
 
   assert.equal(groups[0].cells[0].periodLabel, '5h');
@@ -1004,7 +1003,12 @@ test('Android v5.0.5 parity: PLUS tier fallback, Argon > Hydrogen, Claude saniti
                     ],
                   },
                 ],
-                models: [{ name: 'gemini-4-hydrogen-high', percentage: 80 }],
+                models: [
+                  { name: 'gemini-4-hydrogen-high', percentage: 80 },
+                  { name: 'claude-opus-5-5-high', percentage: 75 },
+                  { name: 'gpt-oss-120b-medium', percentage: 100 },
+                  { name: 'openai/gpt-oss-120b', percentage: 100 },
+                ],
               },
             },
           ],
@@ -1023,8 +1027,22 @@ test('Android v5.0.5 parity: PLUS tier fallback, Argon > Hydrogen, Claude saniti
   assert.equal(dev.accounts[0].subscriptionTier, 'PLUS');
   assert.deepEqual(dev.accounts[0].quota.models.map((m) => m.name), ['gemini-4-hydrogen-high', 'gemini-4-argon-high']);
   assert.deepEqual(inferAgCapabilityPills(dev.accounts[0]).map((p) => p.label), ['Argon']);
-  // pro-1 has Claude and GPT models group plus Hydrogen model -> preserves Hydrogen with Claude & GPT tags
-  assert.deepEqual(inferAgCapabilityPills(dev.accounts[1]).map((p) => p.label), ['Hydrogen', 'Claude', 'GPT']);
+  // pro-1 strips retired gpt-oss models while preserving Claude 5.5 + Hydrogen and omitting phantom GPT tags
+  assert.deepEqual(dev.accounts[1].quota.models.map((m) => m.name), ['gemini-4-hydrogen-high', 'claude-opus-5-5-high']);
+  assert.deepEqual(inferAgCapabilityPills(dev.accounts[1]).map((p) => p.label), ['Hydrogen', 'Claude 5.5']);
+  // Group-only Claude and GPT models group without GPT models emits only ['Hydrogen', 'Claude']
+  assert.deepEqual(
+    inferAgCapabilityPills({
+      quota: {
+        groups: [
+          { displayName: 'Gemini Models', buckets: [{ bucketId: 'g-5h', window: '5h', remainingFraction: 0.9 }] },
+          { displayName: 'Claude and GPT models', buckets: [{ bucketId: 'c-5h', window: '5h', remainingFraction: 0.9 }] },
+        ],
+        models: [{ name: 'gemini-4-hydrogen-high', percentage: 90 }],
+      },
+    }).map((p) => p.label),
+    ['Hydrogen', 'Claude'],
+  );
   // Hydrogen-only account without Claude/GPT group keeps ['Hydrogen']
   assert.deepEqual(
     inferAgCapabilityPills({

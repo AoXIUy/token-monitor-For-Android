@@ -411,9 +411,13 @@ function AccountCard({
   const isActive = activeClients.length > 0;
   const abnormal = isAgAccountAbnormal(account);
   const models = useMemo(
-    () => (account.quota?.models || []).filter(
-      (m) => !hideClaudeGpt || !/^(claude|gpt)/i.test(String(m?.name || '').trim()),
-    ),
+    () => (account.quota?.models || []).filter((m) => {
+      const nl = String(m?.name || '').trim().toLowerCase();
+      if (!nl || nl === 'gpt' || nl.startsWith('gpt-') || nl.startsWith('gpt_') || nl.startsWith('openai/')) {
+        return false;
+      }
+      return !hideClaudeGpt || !nl.startsWith('claude');
+    }),
     [account.quota?.models, hideClaudeGpt],
   );
   const quotaGroups = useMemo(
@@ -1362,7 +1366,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
               }`}
             >
-              {hideClaudeGpt ? '显示 Claude/GPT' : '隐藏 Claude/GPT'}
+              {hideClaudeGpt ? '显示 Claude' : '隐藏 Claude'}
             </button>
             <select
               aria-label="账号排序"
@@ -1374,8 +1378,8 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               <option value="quota">综合配额</option>
               <option value="gemini5h">Gemini 5h</option>
               <option value="geminiWeekly">Gemini 周配额</option>
-              <option value="claude5h">Claude/GPT 5h</option>
-              <option value="claudeWeekly">Claude/GPT 周配额</option>
+              <option value="claude5h">Claude 5h</option>
+              <option value="claudeWeekly">Claude 周配额</option>
             </select>
           </div>
         </div>
