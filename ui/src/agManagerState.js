@@ -35,13 +35,30 @@ function nonNegativeFiniteNum(value) {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
-/** @param {unknown} value */
-function normalizeTier(value) {
-  const upper = cleanText(value, 24).toUpperCase();
-  if (upper === 'ULTRA' || upper === 'PRO' || upper === 'FREE') return upper;
-  if (upper.includes('ULTRA')) return 'ULTRA';
-  if (upper.includes('PRO')) return 'PRO';
-  return 'FREE';
+/**
+ * @param {unknown} value
+ * @param {unknown} [fallbackRawTier]
+ */
+function normalizeTier(value, fallbackRawTier = '') {
+  const fromValue = (() => {
+    const upper = cleanText(value, 64).toUpperCase();
+    if (!upper) return '';
+    if (upper === 'ULTRA' || upper === 'HELIUM' || upper.includes('ULTRA') || upper.includes('HELIUM')) return 'ULTRA';
+    if (upper === 'PLUS' || upper.includes('PLUS')) return 'PLUS';
+    if (upper === 'PRO' || upper.includes('PRO')) return 'PRO';
+    if (upper === 'ENTERPRISE' || upper.includes('ENTERPRISE') || upper.includes('VERTEX') || upper.includes('GCP_')) return 'ENTERPRISE';
+    if (upper === 'FREE' || upper.includes('STANDARD') || upper.includes('FREE') || upper.includes('STARTER')) return 'FREE';
+    return '';
+  })();
+  if (fromValue && fromValue !== 'FREE') return fromValue;
+  const fallbackUpper = cleanText(fallbackRawTier, 64).toUpperCase();
+  if (fallbackUpper) {
+    if (fallbackUpper.includes('ULTRA') || fallbackUpper.includes('HELIUM')) return 'ULTRA';
+    if (fallbackUpper.includes('PLUS')) return 'PLUS';
+    if (fallbackUpper.includes('PRO')) return 'PRO';
+    if (fallbackUpper.includes('ENTERPRISE') || fallbackUpper.includes('VERTEX') || fallbackUpper.includes('GCP_')) return 'ENTERPRISE';
+  }
+  return fromValue || 'FREE';
 }
 
 /** @param {unknown} raw @returns {import('./types/monitor').AgManagerQuotaBucket | null} */
@@ -128,12 +145,18 @@ function sanitizeAccount(raw) {
     if (group) groups.push(group);
   }
   const rawModels = Array.isArray(rawQuota.models) ? rawQuota.models : [];
+  const activeGroups = groups.filter((g) => Array.isArray(g?.buckets) && g.buckets.length > 0);
+  const hasClaudeGroup = activeGroups.length === 0 || activeGroups.some((g) => isClaudeOr3pGroup(g));
   /** @type {import('./types/monitor').AgManagerModelQuota[]} */
   const models = [];
   const seenModels = new Set();
   for (const entry of rawModels.slice(0, 64)) {
+    if (entry && typeof entry === 'object' && (/** @type {any} */ (entry).disabled === true || /** @type {any} */ (entry).isDisabled === true)) continue;
     const model = sanitizeModel(entry);
     if (!model || seenModels.has(model.name)) continue;
+    const lower = model.name.toLowerCase();
+    if (lower.includes('-disabled') || lower.endsWith('_disabled')) continue;
+    if (!hasClaudeGroup && (lower.startsWith('claude') || lower.startsWith('gpt'))) continue;
     seenModels.add(model.name);
     models.push(model);
   }
@@ -141,7 +164,10 @@ function sanitizeAccount(raw) {
     id,
     email,
     name: cleanText(obj.name, 120),
-    subscriptionTier: normalizeTier(obj.subscriptionTier ?? rawQuota.subscriptionTier ?? rawQuota.subscription_tier),
+    subscriptionTier: normalizeTier(
+      obj.subscriptionTier ?? rawQuota.subscriptionTier ?? rawQuota.subscription_tier,
+      rawQuota.rawTier ?? rawQuota.raw_tier ?? obj.rawTier ?? obj.raw_tier,
+    ),
     disabled: obj.disabled === true,
     disabledReason: cleanText(obj.disabledReason, 240),
     validationBlocked: obj.validationBlocked === true,
@@ -287,7 +313,7 @@ export function receiveAgManagerError(previous, message) {
 
 /**
  * @param {import('./types/monitor').AgManagerState} state
- * @param {{ deviceId?: string, tierFilter?: 'all' | 'PRO' | 'ULTRA' | 'FREE', statusFilter?: 'all' | 'available' | 'abnormal', searchQuery?: string }} patch
+ * @param {{ deviceId?: string, tierFilter?: 'all' | 'ULTRA' | 'PRO' | 'PLUS' | 'ENTERPRISE' | 'FREE', statusFilter?: 'all' | 'available' | 'abnormal', searchQuery?: string }} patch
  * @returns {import('./types/monitor').AgManagerState}
  */
 export function setAgManagerFilter(state, patch) {
@@ -417,12 +443,17 @@ export function inferAgCapabilityPills(account) {
   if (models.length === 0 && groups.length === 0) return [];
   /** @type {import('./types/monitor').AgManagerCapabilityPill[]} */
   const pills = [];
-  const g4Priority = ['neon', 'carbon', 'hydrogen', 'argon'];
+  const g4Priority = ['neon', 'carbon', 'argon', 'hydrogen'];
+  const activeGroups = groups.filter((g) => Array.isArray(g?.buckets) && g.buckets.length > 0);
+  const hasClaudeGroup = activeGroups.length === 0 || activeGroups.some((g) => isClaudeOr3pGroup(g));
 
   /** @type {string[]} */
   const texts = [];
   for (const model of models) {
-    if (model?.name) texts.push(String(model.name).trim().toLowerCase());
+    if (/** @type {any} */ (model)?.disabled === true || /** @type {any} */ (model)?.isDisabled === true) continue;
+    const nameLower = String(model?.name || '').trim().toLowerCase();
+    if (nameLower.includes('-disabled') || nameLower.endsWith('_disabled')) continue;
+    if (nameLower) texts.push(nameLower);
     if (model?.displayName) texts.push(String(model.displayName).trim().toLowerCase());
   }
   for (const group of groups) {
@@ -467,7 +498,7 @@ export function inferAgCapabilityPills(account) {
       addG4Code(match[1]);
     }
 
-    if (/\bclaude\b|claude-/.test(text)) {
+    if (hasClaudeGroup && /\bclaude\b|claude-/.test(text)) {
       sawClaude = true;
       for (const verMatch of text.matchAll(/claude(?:[-_\s]+(?:sonnet|opus|haiku))?[-_\s]*(\d+)(?:[.-](\d+))?/g)) {
         const major = Number.parseInt(verMatch[1], 10);
@@ -480,7 +511,7 @@ export function inferAgCapabilityPills(account) {
       }
     }
 
-    if (/\bgpt\b|gpt-/.test(text)) {
+    if (hasClaudeGroup && /\bgpt\b|gpt-/.test(text)) {
       const sizeMatch = text.match(/(\d+[abkm])\b/i);
       const nextGpt = sizeMatch ? `GPT-${sizeMatch[1].toUpperCase()}` : 'GPT';
       if (!gptLabel || (gptLabel === 'GPT' && nextGpt !== 'GPT')) {
@@ -491,9 +522,11 @@ export function inferAgCapabilityPills(account) {
 
   const bestG4 = g4Priority.find((code) => g4Codes.includes(code)) || g4Codes[0] || '';
   if (bestG4) pills.push({ label: bestG4.charAt(0).toUpperCase() + bestG4.slice(1), tone: 'violet' });
-  if (bestClaude?.label) pills.push({ label: bestClaude.label, tone: 'amber' });
-  else if (sawClaude) pills.push({ label: 'Claude', tone: 'amber' });
-  if (gptLabel) pills.push({ label: gptLabel, tone: 'emerald' });
+  if (hasClaudeGroup) {
+    if (bestClaude?.label) pills.push({ label: bestClaude.label, tone: 'amber' });
+    else if (sawClaude) pills.push({ label: 'Claude', tone: 'amber' });
+    if (gptLabel) pills.push({ label: gptLabel, tone: 'emerald' });
+  }
   return pills.slice(0, 3);
 }
 
@@ -636,9 +669,11 @@ function bucketPctOrNull(bucket) {
  *
  * @param {import('./types/monitor').AgManagerAccountSummary | null | undefined} account
  * @param {number} [nowMs]
+ * @param {{ hideClaudeGpt?: boolean }} [options]
  * @returns {import('./types/monitor').AgManagerQuotaGroupView[]}
  */
-export function buildAgQuotaGroups(account, nowMs = Date.now()) {
+export function buildAgQuotaGroups(account, nowMs = Date.now(), options = {}) {
+  const hideClaudeGpt = options?.hideClaudeGpt === true;
   const groups = Array.isArray(account?.quota?.groups) ? account.quota.groups : [];
   if (groups.length === 0) return [];
 
@@ -654,8 +689,8 @@ export function buildAgQuotaGroups(account, nowMs = Date.now()) {
   const extraGroups = groups.filter((g) => g !== geminiGroup && g !== claudeGroup && g !== argonGroup);
   /** @type {import('./types/monitor').AgManagerQuotaGroup[]} */
   const orderedGroups = [];
-  for (const candidate of [geminiGroup, claudeGroup, argonGroup, ...extraGroups]) {
-    if (candidate) orderedGroups.push(candidate);
+  for (const candidate of [geminiGroup, hideClaudeGpt ? null : claudeGroup, argonGroup, ...extraGroups]) {
+    if (candidate && (!hideClaudeGpt || !isClaudeOr3pGroup(candidate))) orderedGroups.push(candidate);
   }
 
   /** @param {import('./types/monitor').AgManagerQuotaGroup} group */
@@ -748,15 +783,26 @@ export function buildAgQuotaGroups(account, nowMs = Date.now()) {
  *
  * @param {import('./types/monitor').AgManagerAccountSummary | null | undefined} account
  * @param {number} [nowMs]
+ * @param {{ hideClaudeGpt?: boolean }} [options]
  * @returns {import('./types/monitor').AgManagerQuotaCell[]}
  */
-export function buildAgQuotaCells(account, nowMs = Date.now()) {
+export function buildAgQuotaCells(account, nowMs = Date.now(), options = {}) {
+  const hideClaudeGpt = options?.hideClaudeGpt === true;
   const groups = Array.isArray(account?.quota?.groups) ? account.quota.groups : [];
-  const models = Array.isArray(account?.quota?.models) ? account.quota.models : [];
+  const rawModels = Array.isArray(account?.quota?.models) ? account.quota.models : [];
+  const activeGroups = groups.filter((g) => Array.isArray(g?.buckets) && g.buckets.length > 0);
+  const hasClaudeGroup = activeGroups.length === 0 || activeGroups.some((g) => isClaudeOr3pGroup(g));
+  const models = rawModels.filter((m) => {
+    const nl = String(m?.name || '').trim().toLowerCase();
+    if (!nl || nl.includes('-disabled') || nl.endsWith('_disabled')) return false;
+    const isClaudeModel = nl.startsWith('claude') || nl.startsWith('gpt');
+    if (isClaudeModel && (!hasClaudeGroup || hideClaudeGpt)) return false;
+    return true;
+  });
 
   if (groups.length > 0) {
-    const claudeGroup = groups.find((g) => isClaudeOr3pGroup(g)) || null;
-    const nonClaude = groups.filter((g) => g !== claudeGroup);
+    const claudeGroup = hideClaudeGpt ? null : (groups.find((g) => isClaudeOr3pGroup(g)) || null);
+    const nonClaude = groups.filter((g) => g !== claudeGroup && (!hideClaudeGpt || !isClaudeOr3pGroup(g)));
     const geminiGroup = nonClaude.find((g) => !isDedicatedCodenameGroup(g) && !isClaudeOr3pGroup(g) && String(g.displayName || '').toLowerCase().includes('gemini'))
       || nonClaude.find((g) => !isDedicatedCodenameGroup(g) && !isClaudeOr3pGroup(g))
       || null;
@@ -876,6 +922,7 @@ export function buildAgQuotaCells(account, nowMs = Date.now()) {
     }
 
     if (cells.length > 0) return cells;
+    if (hideClaudeGpt && groups.every((g) => isClaudeOr3pGroup(g))) return [];
   }
 
   if (models.length > 0) {
@@ -1001,6 +1048,8 @@ export function summarizeAgDevice(device) {
   let abnormal = 0;
   let ultra = 0;
   let pro = 0;
+  let plus = 0;
+  let enterprise = 0;
   let free = 0;
 
   for (const acc of accounts) {
@@ -1008,6 +1057,8 @@ export function summarizeAgDevice(device) {
     const tier = normalizeTier(acc?.subscriptionTier);
     if (tier === 'ULTRA') ultra += 1;
     else if (tier === 'PRO') pro += 1;
+    else if (tier === 'PLUS') plus += 1;
+    else if (tier === 'ENTERPRISE') enterprise += 1;
     else free += 1;
   }
 
@@ -1039,6 +1090,8 @@ export function summarizeAgDevice(device) {
     abnormal,
     ultra,
     pro,
+    plus,
+    enterprise,
     free,
     activeSlots,
   };
@@ -1066,4 +1119,33 @@ export function scoreAgAccountAvailability(account) {
   }
   const avg = sum / cells.length;
   return avg + min * 0.001;
+}
+
+/**
+ * Compute a granular sort score for an AG account across quota pool and reset window modes.
+ *
+ * @param {import('./types/monitor').AgManagerAccountSummary | null | undefined} account
+ * @param {'quota' | 'gemini5h' | 'geminiWeekly' | 'claude5h' | 'claudeWeekly'} [sortBy]
+ * @returns {number}
+ */
+export function scoreAgAccountBySort(account, sortBy = 'quota') {
+  const overall = scoreAgAccountAvailability(account);
+  if (sortBy === 'quota' || overall < 0) return overall;
+
+  const targetFamily = sortBy === 'claude5h' || sortBy === 'claudeWeekly' ? 'claude' : 'gemini';
+  const targetPeriod = sortBy === 'gemini5h' || sortBy === 'claude5h' ? '5h' : 'weekly';
+  const groups = buildAgQuotaGroups(account);
+
+  let bestWindowPct = -1;
+  for (const group of groups) {
+    if (group.family !== targetFamily) continue;
+    for (const cell of group.cells) {
+      if (cell.disabled || cell.resetTone !== targetPeriod) continue;
+      if (cell.pct > bestWindowPct) bestWindowPct = cell.pct;
+    }
+  }
+  if (bestWindowPct >= 0) {
+    return bestWindowPct + overall * 0.001;
+  }
+  return -0.25 + overall * 0.0001;
 }

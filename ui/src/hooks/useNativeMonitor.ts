@@ -196,7 +196,7 @@ export function useNativeMonitor() {
   const updateAgManagerFilter = useCallback(
     (patch: {
       deviceId?: string;
-      tierFilter?: 'all' | 'PRO' | 'ULTRA' | 'FREE';
+      tierFilter?: 'all' | 'ULTRA' | 'PRO' | 'PLUS' | 'ENTERPRISE' | 'FREE';
       statusFilter?: 'all' | 'available' | 'abnormal';
       searchQuery?: string;
     }) => {

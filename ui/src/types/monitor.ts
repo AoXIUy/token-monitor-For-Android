@@ -564,7 +564,7 @@ export interface AgManagerAccountSummary {
   id: string;
   email: string;
   name: string;
-  subscriptionTier: 'FREE' | 'PRO' | 'ULTRA' | string;
+  subscriptionTier: 'FREE' | 'PLUS' | 'PRO' | 'ULTRA' | 'ENTERPRISE' | string;
   disabled: boolean;
   disabledReason: string;
   validationBlocked: boolean;
@@ -594,6 +594,8 @@ export interface AgManagerDeviceSummary {
   abnormal: number;
   ultra: number;
   pro: number;
+  plus: number;
+  enterprise?: number;
   free: number;
   activeSlots: AgManagerActiveSlotBinding[];
 }
@@ -625,7 +627,7 @@ export interface AgManagerState {
   updatedAt: string;
   devices: AgManagerDeviceSnapshot[];
   selectedDeviceId: string;
-  tierFilter: 'all' | 'PRO' | 'ULTRA' | 'FREE';
+  tierFilter: 'all' | 'ULTRA' | 'PRO' | 'PLUS' | 'ENTERPRISE' | 'FREE';
   statusFilter: 'all' | 'available' | 'abnormal';
   searchQuery: string;
 }

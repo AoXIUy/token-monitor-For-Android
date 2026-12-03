@@ -21,7 +21,7 @@ import {
   formatAgSlotLabel,
   inferAgCapabilityPills,
   isAgAccountAbnormal,
-  scoreAgAccountAvailability,
+  scoreAgAccountBySort,
   selectVisibleAgManagerAccounts,
   summarizeAgDevice,
 } from '../agManagerState.js';
@@ -38,7 +38,6 @@ import {
   InlineAlert,
   ProgressMeter,
   SearchField,
-  SegmentedControl,
 } from './ui/Primitives';
 
 interface AntigravityManagerViewProps {
@@ -48,13 +47,13 @@ interface AntigravityManagerViewProps {
   onRefreshSnapshot: () => void;
   onFilterChange: (patch: {
     deviceId?: string;
-    tierFilter?: 'all' | 'PRO' | 'ULTRA' | 'FREE';
+    tierFilter?: 'all' | 'ULTRA' | 'PRO' | 'PLUS' | 'ENTERPRISE' | 'FREE';
     statusFilter?: 'all' | 'available' | 'abnormal';
     searchQuery?: string;
   }) => void;
 }
 
-type AgAccountSortId = 'default' | 'quota';
+type AgAccountSortId = 'default' | 'quota' | 'gemini5h' | 'geminiWeekly' | 'claude5h' | 'claudeWeekly';
 
 const CAPABILITY_TONE_CLASSES: Record<AgManagerCapabilityPill['tone'], string> = {
   violet: 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]',
@@ -376,10 +375,12 @@ function AccountCard({
   account,
   activeClients,
   nowMs,
+  hideClaudeGpt,
 }: {
   account: AgManagerAccountSummary;
   activeClients: string[];
   nowMs: number;
+  hideClaudeGpt: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -409,11 +410,19 @@ function AccountCard({
 
   const isActive = activeClients.length > 0;
   const abnormal = isAgAccountAbnormal(account);
-  const models = account.quota?.models || [];
-  const quotaGroups = useMemo(() => buildAgQuotaGroups(account, nowMs), [account, nowMs]);
+  const models = useMemo(
+    () => (account.quota?.models || []).filter(
+      (m) => !hideClaudeGpt || !/^(claude|gpt)/i.test(String(m?.name || '').trim()),
+    ),
+    [account.quota?.models, hideClaudeGpt],
+  );
+  const quotaGroups = useMemo(
+    () => buildAgQuotaGroups(account, nowMs, { hideClaudeGpt }),
+    [account, hideClaudeGpt, nowMs],
+  );
   const quotaCells = useMemo(
-    () => (quotaGroups.length > 0 ? [] : buildAgQuotaCells(account, nowMs)),
-    [account, quotaGroups.length, nowMs],
+    () => (quotaGroups.length > 0 ? [] : buildAgQuotaCells(account, nowMs, { hideClaudeGpt })),
+    [account, hideClaudeGpt, quotaGroups.length, nowMs],
   );
   const capabilityPills = useMemo(() => inferAgCapabilityPills(account), [account]);
   const slotLabels = useMemo(() => {
@@ -471,11 +480,23 @@ function AccountCard({
             className:
               'bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] border-[var(--tm-info-soft-border)]',
           }
-        : {
-            label: tier || 'FREE',
-            className:
-              'bg-[var(--tm-bg-control)] text-[var(--tm-text-secondary)] border-[var(--tm-border-default)]',
-          };
+        : tier === 'PLUS'
+          ? {
+              label: '◆ PLUS',
+              className:
+                'bg-[var(--tm-success-soft-bg)] text-[var(--tm-success-text)] border-[var(--tm-success-soft-border)]',
+            }
+          : tier === 'ENTERPRISE'
+            ? {
+                label: '◆ ENT',
+                className:
+                  'bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border-[var(--tm-warning-soft-border)]',
+              }
+            : {
+                label: tier || 'FREE',
+                className:
+                  'bg-[var(--tm-bg-control)] text-[var(--tm-text-secondary)] border-[var(--tm-border-default)]',
+              };
 
   const errorNote =
     account.validationBlocked && account.validationMessage
@@ -814,6 +835,22 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
   onFilterChange,
 }) => {
   const [sortBy, setSortBy] = useState<AgAccountSortId>('default');
+  const [hideClaudeGpt, setHideClaudeGpt] = useState<boolean>(() => {
+    try {
+      return window.localStorage?.getItem('tm_agm_hide_claude_gpt') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleHideClaudeGpt = useCallback(() => {
+    setHideClaudeGpt((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage?.setItem('tm_agm_hide_claude_gpt', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  }, []);
   const [devicePickerOpen, setDevicePickerOpen] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -858,7 +895,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
     if (sortBy === 'default') return visibleAccounts;
     const scoreMap = new Map<string, number>();
     for (const account of visibleAccounts) {
-      scoreMap.set(account.id, scoreAgAccountAvailability(account));
+      scoreMap.set(account.id, scoreAgAccountBySort(account, sortBy));
     }
     return [...visibleAccounts].sort(
       (a, b) => (scoreMap.get(b.id) ?? -1) - (scoreMap.get(a.id) ?? -1),
@@ -1068,9 +1105,9 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
           </div>
         )}
 
-        {/* Equalized 5-Tile KPI Telemetry Strip */}
+        {/* Equalized KPI Telemetry Strip */}
         {activeDevice && activeDeviceSummary && (
-          <div className="grid grid-cols-5 gap-1 p-1 rounded-[12px] glass-inset tabular-nums">
+          <div className={`grid ${(activeDeviceSummary.plus || 0) > 0 ? 'grid-cols-6' : 'grid-cols-5'} gap-1 p-1 rounded-[12px] glass-inset tabular-nums`}>
             <button
               type="button"
               aria-pressed={!hasActiveFilter}
@@ -1124,6 +1161,25 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               </div>
               <div className="text-[11px] text-[var(--tm-info-text)] font-medium mt-0.5">Pro</div>
             </button>
+            {(activeDeviceSummary.plus || 0) > 0 && (
+              <button
+                type="button"
+                aria-pressed={state.tierFilter === 'PLUS'}
+                onClick={() =>
+                  onFilterChange({ tierFilter: state.tierFilter === 'PLUS' ? 'all' : 'PLUS' })
+                }
+                className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+                  state.tierFilter === 'PLUS'
+                    ? 'bg-[var(--tm-success-soft-bg)] ring-1 ring-[var(--tm-success-soft-border)]'
+                    : 'hover:bg-[var(--tm-bg-row-hover)]'
+                }`}
+              >
+                <div className="text-sm font-bold font-mono-tabular text-[var(--tm-success-text)] leading-tight">
+                  {activeDeviceSummary.plus}
+                </div>
+                <div className="text-[11px] text-[var(--tm-success-text)] font-medium mt-0.5">Plus</div>
+              </button>
+            )}
             <button
               type="button"
               aria-pressed={state.tierFilter === 'FREE'}
@@ -1249,6 +1305,8 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                 ['all', '全套餐'],
                 ['ULTRA', 'ULTRA'],
                 ['PRO', 'PRO'],
+                ...((activeDeviceSummary?.plus || 0) > 0 ? [['PLUS', 'PLUS'] as const] : []),
+                ...((activeDeviceSummary?.enterprise || 0) > 0 ? [['ENTERPRISE', 'ENT'] as const] : []),
                 ['FREE', 'FREE'],
               ] as const
             ).map(([tierKey, label]) => {
@@ -1293,18 +1351,33 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
             )}
           </div>
 
-          <SegmentedControl<AgAccountSortId>
-            size="sm"
-            tone="accent"
-            fullWidth={false}
-            ariaLabel="账号排序"
-            value={sortBy}
-            onChange={setSortBy}
-            options={[
-              { value: 'default', label: '默认' },
-              { value: 'quota', label: '高配额优先' },
-            ]}
-          />
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              aria-pressed={hideClaudeGpt}
+              onClick={toggleHideClaudeGpt}
+              className={`min-h-[38px] px-2.5 rounded-[9px] border text-[11px] font-semibold transition-all active:scale-95 ${
+                hideClaudeGpt
+                  ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
+                  : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
+              }`}
+            >
+              {hideClaudeGpt ? '显示 Claude/GPT' : '隐藏 Claude/GPT'}
+            </button>
+            <select
+              aria-label="账号排序"
+              value={sortBy}
+              onChange={(ev) => setSortBy(ev.target.value as AgAccountSortId)}
+              className="min-h-[38px] px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--tm-border-accent)]"
+            >
+              <option value="default">默认排序</option>
+              <option value="quota">综合配额</option>
+              <option value="gemini5h">Gemini 5h</option>
+              <option value="geminiWeekly">Gemini 周配额</option>
+              <option value="claude5h">Claude/GPT 5h</option>
+              <option value="claudeWeekly">Claude/GPT 周配额</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -1325,6 +1398,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               account={account}
               activeClients={activeByAccountKey[account.id] || []}
               nowMs={effectiveNow}
+              hideClaudeGpt={hideClaudeGpt}
             />
           ))}
         </div>

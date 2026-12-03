@@ -939,3 +939,114 @@ test('buildAgQuotaGroups renders grouped windows, model hints, disabled state, 5
   assert.equal(buildAgQuotaCells(partialAccount, nowMs).length, 1);
   assert.equal(scoreAgAccountAvailability(partialAccount), 100 + 100 * 0.001);
 });
+
+test('Android v5.0.5 parity: PLUS tier fallback, Argon > Hydrogen, Claude sanitization, hideClaudeGpt, and granular sort', async () => {
+  const {
+    receiveAgManagerResult,
+    createInitialAgManagerState,
+    summarizeAgDevice,
+    inferAgCapabilityPills,
+    buildAgQuotaGroups,
+    buildAgQuotaCells,
+    scoreAgAccountBySort,
+  } = await stateModule;
+  const nowMs = Date.parse('2026-12-03T10:00:00Z');
+
+  const received = receiveAgManagerResult(createInitialAgManagerState(), {
+    type: 'antigravityManagerResult',
+    payload: {
+      devices: [
+        {
+          deviceId: 'dev-v505',
+          hostname: 'Studio',
+          accounts: [
+            {
+              id: 'plus-1',
+              email: 'plus@example.com',
+              subscriptionTier: 'FREE',
+              quota: {
+                rawTier: 'g1-plus-tier',
+                groups: [
+                  {
+                    displayName: 'Gemini Models',
+                    buckets: [
+                      { bucketId: 'g-5h', window: '5h', remainingFraction: 0.3, resetTime: '2026-12-03T14:00:00Z' },
+                      { bucketId: 'g-wk', window: 'weekly', remainingFraction: 0.9, resetTime: '2026-12-09T10:00:00Z' },
+                    ],
+                  },
+                ],
+                models: [
+                  { name: 'gemini-4-hydrogen-high', percentage: 90 },
+                  { name: 'gemini-4-argon-high', percentage: 90 },
+                  { name: 'gemini-4-neon-disabled', percentage: 100 },
+                  { name: 'claude-opus-5-5-high', percentage: 50 },
+                ],
+              },
+            },
+            {
+              id: 'pro-1',
+              email: 'pro@example.com',
+              subscriptionTier: 'PRO',
+              quota: {
+                groups: [
+                  {
+                    displayName: 'Gemini Models',
+                    buckets: [
+                      { bucketId: 'g-5h', window: '5h', remainingFraction: 0.8, resetTime: '2026-12-03T14:00:00Z' },
+                      { bucketId: 'g-wk', window: 'weekly', remainingFraction: 0.4, resetTime: '2026-12-09T10:00:00Z' },
+                    ],
+                  },
+                  {
+                    displayName: 'Claude and GPT models',
+                    buckets: [
+                      { bucketId: 'c-5h', window: '5h', remainingFraction: 0.75, resetTime: '2026-12-03T14:00:00Z' },
+                      { bucketId: 'c-wk', window: 'weekly', remainingFraction: 0.2, resetTime: '2026-12-09T10:00:00Z' },
+                    ],
+                  },
+                ],
+                models: [{ name: 'gemini-4-hydrogen-high', percentage: 80 }],
+              },
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  const dev = received.devices[0];
+  const summary = summarizeAgDevice(dev);
+  assert.equal(summary.plus, 1);
+  assert.equal(summary.pro, 1);
+  assert.equal(summary.free, 0);
+
+  // Argon outranks Hydrogen on plus-1, disabled neon and unauthorized claude are stripped
+  assert.equal(dev.accounts[0].subscriptionTier, 'PLUS');
+  assert.deepEqual(dev.accounts[0].quota.models.map((m) => m.name), ['gemini-4-hydrogen-high', 'gemini-4-argon-high']);
+  assert.deepEqual(inferAgCapabilityPills(dev.accounts[0]).map((p) => p.label), ['Argon']);
+  // pro-1 has Claude and GPT models group plus Hydrogen model -> preserves Hydrogen with Claude & GPT tags
+  assert.deepEqual(inferAgCapabilityPills(dev.accounts[1]).map((p) => p.label), ['Hydrogen', 'Claude', 'GPT']);
+  // Hydrogen-only account without Claude/GPT group keeps ['Hydrogen']
+  assert.deepEqual(
+    inferAgCapabilityPills({
+      quota: {
+        groups: [{ displayName: 'Gemini Models', buckets: [{ bucketId: 'g-5h', window: '5h', remainingFraction: 0.9 }] }],
+        models: [{ name: 'gemini-4-hydrogen-high', percentage: 90 }],
+      },
+    }).map((p) => p.label),
+    ['Hydrogen'],
+  );
+
+  // hideClaudeGpt filters Claude groups and cells cleanly
+  const proAllGroups = buildAgQuotaGroups(dev.accounts[1], nowMs, { hideClaudeGpt: false });
+  const proHiddenGroups = buildAgQuotaGroups(dev.accounts[1], nowMs, { hideClaudeGpt: true });
+  assert.equal(proAllGroups.length, 2);
+  assert.equal(proHiddenGroups.length, 1);
+  assert.equal(proHiddenGroups[0].family, 'gemini');
+  const proHiddenCells = buildAgQuotaCells(dev.accounts[1], nowMs, { hideClaudeGpt: true });
+  assert.equal(proHiddenCells.every((c) => c.family !== 'claude'), true);
+
+  // Granular 5h/Weekly sorting scores
+  assert.ok(scoreAgAccountBySort(dev.accounts[1], 'gemini5h') > scoreAgAccountBySort(dev.accounts[0], 'gemini5h'));
+  assert.ok(scoreAgAccountBySort(dev.accounts[0], 'geminiWeekly') > scoreAgAccountBySort(dev.accounts[1], 'geminiWeekly'));
+  assert.ok(scoreAgAccountBySort(dev.accounts[1], 'claude5h') > scoreAgAccountBySort(dev.accounts[0], 'claude5h'));
+});
