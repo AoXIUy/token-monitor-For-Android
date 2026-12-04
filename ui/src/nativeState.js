@@ -143,6 +143,20 @@ function sanitizePresentationLabel(label) {
   return Array.from(trimmed).slice(0, 32).join('');
 }
 
+/** @param {unknown} rawMap @returns {Record<string, string>} */
+function sanitizePresentationLabelMap(rawMap) {
+  /** @type {Record<string, string>} */
+  const out = {};
+  if (!isPlainObject(rawMap)) return out;
+  const entries = Object.entries(/** @type {Record<string, unknown>} */ (rawMap))
+    .filter(([key]) => isValidPresentationKey(key));
+  for (const [key, value] of entries.slice(-200)) {
+    const sanitized = sanitizePresentationLabel(value);
+    if (sanitized !== null) out[key] = sanitized;
+  }
+  return out;
+}
+
 /** @param {unknown} raw @returns {import('./types/monitor').LimitAccountPresentationMap} */
 export function sanitizeLimitAccountPresentation(raw) {
   if (!isPlainObject(raw)) return {};
@@ -153,16 +167,8 @@ export function sanitizeLimitAccountPresentation(raw) {
     if (providerCount >= 100) break;
     if (!/^[a-z][a-z0-9-]{0,31}$/.test(providerId) || !isPlainObject(group)) continue;
     const rawGroup = /** @type {Record<string, unknown>} */ (group);
-    /** @type {Record<string, string>} */
-    const labels = {};
-    if (isPlainObject(rawGroup.labels)) {
-      const entries = Object.entries(/** @type {Record<string, unknown>} */ (rawGroup.labels))
-        .filter(([key]) => isValidPresentationKey(key));
-      for (const [key, value] of entries.slice(-200)) {
-        const sanitized = sanitizePresentationLabel(value);
-        if (sanitized !== null) labels[key] = sanitized;
-      }
-    }
+    const labels = sanitizePresentationLabelMap(rawGroup.labels);
+    const planLabels = providerId === 'antigravity' ? sanitizePresentationLabelMap(rawGroup.planLabels) : {};
     /** @type {string[]} */
     const order = [];
     if (Array.isArray(rawGroup.order)) {
@@ -174,7 +180,11 @@ export function sanitizeLimitAccountPresentation(raw) {
         order.push(item);
       }
     }
-    clean[providerId] = { labels, order };
+    clean[providerId] = {
+      labels,
+      order,
+      ...(Object.keys(planLabels).length ? { planLabels } : {}),
+    };
     providerCount += 1;
   }
   return clean;

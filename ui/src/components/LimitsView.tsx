@@ -281,7 +281,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
           account.displayName,
           provider.accountName,
           provider.accountEmail,
-          provider.planLabel,
+          account.planLabel,
           provider.accountLabel,
           account.regionLabel,
           account.sourceLabel,
@@ -1384,7 +1384,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 const statusText = limitStatusLabel(provider);
                 const tone = clientTone(provider.provider);
                 const planOrAccountLabel =
-                  provider.planLabel ||
+                  account.planLabel ||
                   (provider.provider === 'minimax' ||
                   (provider.provider === 'mimo' && account.productLabel)
                     ? ''

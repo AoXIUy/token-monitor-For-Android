@@ -1155,7 +1155,18 @@
     } else if (typeof provider.accountDisplayName === 'string') {
       displayName = provider.accountDisplayName.trim();
     }
-    return { key, sourceLabel, ...(displayName ? { displayName } : {}), ...(productLabel ? { productLabel } : {}), ...(regionLabel ? { regionLabel } : {}) };
+    const rawPlanLabel = typeof provider.planLabel === 'string' ? provider.planLabel.trim() : '';
+    const presPlanLabels = provider.provider === 'antigravity' && provider.source === 'cli'
+      && presentation && typeof presentation === 'object'
+      ? presentation.antigravity?.planLabels
+      : null;
+    const accKey = String(provider.accountKey || '').trim();
+    let planLabel = rawPlanLabel;
+    if (presPlanLabels && typeof presPlanLabels === 'object' && accKey
+      && Object.prototype.hasOwnProperty.call(presPlanLabels, accKey)) {
+      planLabel = String(presPlanLabels[accKey] || '').trim();
+    }
+    return { key, sourceLabel, ...(displayName ? { displayName } : {}), ...(planLabel ? { planLabel } : {}), ...(productLabel ? { productLabel } : {}), ...(regionLabel ? { regionLabel } : {}) };
   }
   function limitGroups(providers, stats, deviceId = '', presentation = null) {
     const orderedProviders = applyLimitPresentationOrder(providers, presentation);

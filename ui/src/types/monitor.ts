@@ -218,6 +218,7 @@ export interface DailyHistoryRow {
 export interface LimitAccountPresentationGroup {
   labels: Record<string, string>;
   order: string[];
+  planLabels?: Record<string, string>;
 }
 
 export type LimitAccountPresentationMap = Record<string, LimitAccountPresentationGroup>;

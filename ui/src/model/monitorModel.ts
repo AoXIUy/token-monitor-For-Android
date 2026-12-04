@@ -123,7 +123,7 @@ export interface MonitorModelApi {
   };
   components(period: PeriodData): { cached: number; output: number; cachePercent: string } | null;
   limitSelectionKey(provider: LimitProvider): string;
-  limitAccount(provider: LimitProvider, stats?: MonitorStats | null, deviceId?: string, presentation?: LimitAccountPresentationMap | null): { key: string; sourceLabel: string; displayName?: string; productLabel?: string; regionLabel?: string };
+  limitAccount(provider: LimitProvider, stats?: MonitorStats | null, deviceId?: string, presentation?: LimitAccountPresentationMap | null): { key: string; sourceLabel: string; displayName?: string; planLabel?: string; productLabel?: string; regionLabel?: string };
   limitGroups(providers: LimitProvider[], stats?: MonitorStats | null, deviceId?: string, presentation?: LimitAccountPresentationMap | null): Array<{key: string; label: string; linked: boolean; providers: LimitProvider[]}>;
   limitSpend(provider: LimitProvider): Array<{key: string; label: string; value: string}>;
   limitBalanceDetails(provider: LimitProvider): Array<{key: string; label: string; value: string}>;

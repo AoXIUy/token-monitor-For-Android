@@ -420,7 +420,20 @@ test('limitAccountPresentation sanitizes custom labels/order and resets on recon
       },
       alibaba: {
         labels: { 'sha256:ali:cn-personal': '百炼主力' },
+        planLabels: { 'sha256:ali:cn-personal': 'Ignored' },
         order: ['sha256:ali:cn-personal'],
+      },
+      antigravity: {
+        labels: { 'sha256:ag-cli': '主机 CLI' },
+        planLabels: {
+          'sha256:ag-cli': '  AI   Ultra  ',
+          'sha256:ag-cleared': '   ',
+          'sha256:ag-email': 'user@example.com',
+          'sha256:ag-url': 'https://evil.example/plan',
+          'sha256:ag-long': '甲'.repeat(40),
+          '': 'blank-key',
+        },
+        order: ['sha256:ag-cli'],
       },
       'INVALID PROVIDER!': { labels: { a: 'b' }, order: ['a'] },
     },
@@ -437,6 +450,15 @@ test('limitAccountPresentation sanitizes custom labels/order and resets on recon
     alibaba: {
       labels: { 'sha256:ali:cn-personal': '百炼主力' },
       order: ['sha256:ali:cn-personal'],
+    },
+    antigravity: {
+      labels: { 'sha256:ag-cli': '主机 CLI' },
+      planLabels: {
+        'sha256:ag-cli': 'AI Ultra',
+        'sha256:ag-cleared': '',
+        'sha256:ag-long': '甲'.repeat(32),
+      },
+      order: ['sha256:ag-cli'],
     },
   });
 

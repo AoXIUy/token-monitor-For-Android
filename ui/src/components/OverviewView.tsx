@@ -1357,7 +1357,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           (provider.provider === 'devin'
                             ? provider.accountEmail || provider.accountName
                             : provider.accountName || provider.accountEmail) ||
-                          provider.planLabel ||
+                          account.planLabel ||
                           account.regionLabel ||
                           '';
                         const q = primary?.q || null;

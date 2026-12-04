@@ -478,6 +478,16 @@ export function createDemoPayload(nowMs: number = Date.now()): {
 
   const providers: NonNullable<MonitorStats['limits']>['providers'] = [
     {
+      provider: 'antigravity', accountKey: 'sha256:demo-antigravity-cli', source: 'cli', sourceDetail: 'cli',
+      sourceDeviceId: 'mbp-m4-max', status: 'ok', updatedAt: nowIso,
+      windows: [
+        { kind: 'session', label: 'Gemini 5-hour', windowMinutes: 300, usedPercent: 16, resetsAt: inThreeHours },
+        { kind: 'weekly', label: 'Gemini weekly', windowMinutes: 10080, usedPercent: 34, resetsAt: inFourDays },
+        { kind: 'session', label: 'Claude 5-hour', windowMinutes: 300, usedPercent: 22, resetsAt: inThreeHours },
+        { kind: 'weekly', label: 'Claude weekly', windowMinutes: 10080, usedPercent: 48, resetsAt: inFourDays },
+      ],
+    },
+    {
       provider: 'hark', accountKey: 'sha256:demo-hark-session', source: 'web', sourceDeviceId: 'mbp-m4-max',
       planLabel: 'Hark Pro', status: 'ok', updatedAt: nowIso,
       windows: [
@@ -1034,6 +1044,13 @@ export function createDemoPayload(nowMs: number = Date.now()): {
         'sha256:demo-alibaba-personal:cn-personal': '百炼主力',
       },
       order: ['sha256:demo-alibaba-personal:cn-personal'],
+    },
+    antigravity: {
+      labels: {},
+      order: [],
+      planLabels: {
+        'sha256:demo-antigravity-cli': 'AI Pro',
+      },
     },
   };
   return {
