@@ -8,6 +8,11 @@ Android 源码从现有工作区的 `android/` 提取，初次提取版本为 **
 
 ## 共享模块
 
+2026-12-05 增量核对与对齐主线 `v0.105.0`（**`9c63e554b7e901b27e4487b86364e349fdf20455`**）：逐一核对全部 12 项上游提交，确认 `docs/upstream-files.json` 跟踪的 13 个共享计算模块（含 `src/shared/clientCatalog.js`、`src/shared/sessionLive.js` 及配额窗口标签/规则）与 `GET /api/stats`、`/api/subscriptions`、`/api/sync/settings/limitAccountPresentation` 等只读 Hub 契约均无上游变更，且 `src/shared/collector.js`、`watchPolicy.js`、`sqliteReadOnly.js` 与 `opencode/session.js` 的采集防抖与本地只读查询优化属于桌面采集层，不涉及 Android 客户端闭包。核验全部用户向改动在 Android 端的适用边界：
+- 侧边栏（Edge Dock）悬浮/点击内联 14 天额度历史展开（`#1810`）面向桌面边栏卡片；Android 额度页已支持点开单账号的 [QuotaHistoryPreview](ui/src/components/QuotaHistoryPreview.tsx) 趋势与 14 天用量预览；
+- 启动时额度等待占位（`#1829`）与系统浅/深色外观启动初始化（`#1831`）在 Android 端已有原生与前端对应保障：`App.tsx` 在首个 `stats` 快照到达前保持连接等待态、不会误显示额度“读取失败”，`MainActivity.onCreate()` 在加载 WebView 前同步调用 `ThemePolicy.resolve(DisplayPrefs.theme(this), isSystemDark())` 并通过 `HubNative.initialDisplayPrefs()` 由 `buildInitialMonitorState()` 首帧同步写入文档主题变量；
+- macOS Edge Dock / Notch 空闲 GPU 节流与 Space 空间固定（`#1819`、`#1827`）、Antigravity 本机 `tokscale` / SQLite 监听与延迟锚点写盘（`#1820`）、桌面 MiniMax 国际版 Atom 状态页解析（`#1822`，Android 不展示第三方状态页）以及官网预览构建（`site/`）属于桌面端、macOS 或官网工程实现，不改变 Android 只读 Hub 边界。
+
 2026-12-04 增量同步与适配主线 `v0.103.0` + `v0.104.0`（**`e33f3411811400931b71f57d98d992a7da9659ed`**）：逐一核对全部 16 项上游提交，确认 `docs/upstream-files.json` 跟踪的 13 个共享计算模块（含 `src/shared/clientCatalog.js`、`src/shared/sessionLive.js` 及配额窗口标签/规则）均无上游变更并保持逐字节 SHA-256 一致，且 `clientCatalog.js` 无新增客户端 ID（`WidgetLayoutPolicy.java` 无需调整）。完成全部只读客户端适配：
 - 支持主线 `#1800` 为 Antigravity CLI 配额行在 `GET /api/sync/settings/limitAccountPresentation` 中新增的只读 `antigravity.planLabels` 映射：`ui/src/nativeState.js` 的 `sanitizeLimitAccountPresentation()` 按与 `labels` 一致的规则（修剪空白、32 个 Unicode 码位上限、拒绝邮箱与 URL、保留显式空字符串 `""` 清空信号、最多 200 项）对 `antigravity.planLabels` 执行校验与保留，非 `antigravity` 提供商上的 `planLabels` 字段直接忽略；`app/src/main/assets/model.js` 的 `limitAccount()` 针对 `provider === 'antigravity' && source === 'cli'` 且具备 `accountKey` 的配额行优先按 `presentation.antigravity.planLabels[accountKey]` 覆盖或显式清空 `planLabel`，未命中使用 Hub 投影的 `provider.planLabel`，`LimitsView.tsx` 与 `OverviewView.tsx` 统一读取 `account.planLabel` 展示并参与搜索；
 - 核验主线 `#1784`（Antigravity 无读数或未登录行不再渲染空白每周额度条，且 `LimitsHistoryStore` 按设备隔离无身份 CLI 槽位；跨设备未登录状态合并由 Hub / Worker 聚合输出后自动呈现）；
