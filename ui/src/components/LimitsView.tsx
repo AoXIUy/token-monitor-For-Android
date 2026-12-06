@@ -1381,6 +1381,11 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 displayTitle,
               }) => {
                 const code = provider.provider === 'minimax' && provider.source === 'oauth';
+                const historyProviderId = String(provider.provider || '').trim().toLowerCase();
+                const preferredHistoryWindow =
+                  historyProviderId && Object.hasOwn(prefs.historyWindows || {}, historyProviderId)
+                    ? prefs.historyWindows?.[historyProviderId] || ''
+                    : '';
                 const statusText = limitStatusLabel(provider);
                 const tone = clientTone(provider.provider);
                 const planOrAccountLabel =
@@ -1779,6 +1784,30 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         history={history}
                         fetchedAt={fetchedAt}
                         foreground={foreground}
+                        preferredWindow={preferredHistoryWindow}
+                        onSelectWindow={(windowKey) => {
+                          if (
+                            !historyProviderId ||
+                            historyProviderId === '__proto__' ||
+                            historyProviderId === 'constructor' ||
+                            historyProviderId === 'prototype'
+                          ) {
+                            return;
+                          }
+                          const cleanKey = windowKey.trim();
+                          if (!cleanKey) return;
+                          const existing = prefs.historyWindows || {};
+                          if (Object.hasOwn(existing, historyProviderId) && existing[historyProviderId] === cleanKey) {
+                            return;
+                          }
+                          onChangePrefs({
+                            ...prefs,
+                            historyWindows: {
+                              ...existing,
+                              [historyProviderId]: cleanKey,
+                            },
+                          });
+                        }}
                       />
                     )}
                   </section>

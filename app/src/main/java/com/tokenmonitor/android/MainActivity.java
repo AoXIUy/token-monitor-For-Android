@@ -359,7 +359,8 @@ public final class MainActivity extends Activity {
             JSONObject payload = event("limitsPrefs")
                     .put("hideUncollected", saved.optBoolean("hideUncollected", true))
                     .put("showRemaining", saved.optBoolean("showRemaining", false))
-                    .put("hiddenAccountHashes", sanitizeHiddenAccountHashes(saved.optJSONArray("hiddenAccountHashes")));
+                    .put("hiddenAccountHashes", sanitizeHiddenAccountHashes(saved.optJSONArray("hiddenAccountHashes")))
+                    .put("historyWindows", sanitizeHistoryWindows(saved.optJSONObject("historyWindows")));
             emit(payload);
         } catch (Exception ignored) { }
     }
@@ -383,6 +384,41 @@ public final class MainActivity extends Activity {
             if (item.matches("[a-f0-9]{64}")) seen.add(item);
         }
         for (String hash : seen) clean.put(hash);
+        return clean;
+    }
+
+    private static org.json.JSONObject sanitizeHistoryWindows(org.json.JSONObject raw) {
+        org.json.JSONObject clean = new org.json.JSONObject();
+        if (raw == null) return clean;
+        java.util.Iterator<String> keys = raw.keys();
+        while (keys.hasNext() && clean.length() < 64) {
+            String rawKey = keys.next();
+            if (rawKey == null) continue;
+            String providerKey = rawKey.trim().toLowerCase(java.util.Locale.ROOT);
+            if (providerKey.isEmpty()
+                    || "__proto__".equals(providerKey)
+                    || "constructor".equals(providerKey)
+                    || "prototype".equals(providerKey)
+                    || !providerKey.matches("[a-z0-9][a-z0-9._-]{0,47}")) {
+                continue;
+            }
+            Object rawValue = raw.opt(rawKey);
+            if (!(rawValue instanceof String)) continue;
+            String windowKey = ((String) rawValue).trim();
+            if (windowKey.isEmpty() || windowKey.length() > 400) continue;
+            boolean hasControlChar = false;
+            for (int i = 0; i < windowKey.length(); i++) {
+                char ch = windowKey.charAt(i);
+                if (ch < 0x20 || ch == 0x7f) {
+                    hasControlChar = true;
+                    break;
+                }
+            }
+            if (hasControlChar) continue;
+            try {
+                clean.put(providerKey, windowKey);
+            } catch (Exception ignored) { }
+        }
         return clean;
     }
 
@@ -772,14 +808,15 @@ public final class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void saveLimitsPrefs(String serialized) {
-            if (serialized == null || serialized.length() > 32768) return;
+            if (serialized == null || serialized.length() > 65536) return;
             main.post(() -> {
                 try {
                     JSONObject parsed = new JSONObject(serialized);
                     JSONObject clean = new JSONObject()
                             .put("hideUncollected", parsed.optBoolean("hideUncollected", true))
                             .put("showRemaining", parsed.optBoolean("showRemaining", false))
-                            .put("hiddenAccountHashes", sanitizeHiddenAccountHashes(parsed.optJSONArray("hiddenAccountHashes")));
+                            .put("hiddenAccountHashes", sanitizeHiddenAccountHashes(parsed.optJSONArray("hiddenAccountHashes")))
+                            .put("historyWindows", sanitizeHistoryWindows(parsed.optJSONObject("historyWindows")));
                     getSharedPreferences("limits-prefs", MODE_PRIVATE).edit().putString("prefs", clean.toString()).commit();
                 } catch (Exception ignored) { }
             });

@@ -398,6 +398,7 @@ export interface LimitsPrefs {
   hideUncollected: boolean;
   showRemaining: boolean;
   hiddenAccountHashes: string[];
+  historyWindows?: Record<string, string>;
 }
 
 export interface UpdateDownloadState {

@@ -212,7 +212,7 @@ export function createInitialState() {
     },
     approvalsPending: false,
     connectPending: false, formError: '', connectionEpoch: 0,
-    limitsPrefs: { hideUncollected: true, showRemaining: false, hiddenAccountHashes: [] },
+    limitsPrefs: { hideUncollected: true, showRemaining: false, hiddenAccountHashes: [], historyWindows: {} },
     displayPrefs: { separateQoderClients: false, exactTrendTokens: false, compactDetailTokens: false, theme: 'obsidian', periodTabOrder: [] },
     systemDark: true,
     imeVisible: false,
@@ -222,6 +222,39 @@ export function createInitialState() {
     fixedRange: createInitialFixedRangeState(),
     allTimeProjects: createInitialAllTimeProjectsState(),
   };
+}
+
+/** @type {RegExp} */
+const HISTORY_WINDOW_PROVIDER_KEY = /^[a-z0-9][a-z0-9._-]{0,47}$/;
+/** @type {Set<string>} */
+const FORBIDDEN_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_HISTORY_WINDOW_PROVIDERS = 64;
+const MAX_HISTORY_WINDOW_KEY_LENGTH = 400;
+
+/**
+ * Sanitize per-provider remembered quota history window keys (#1803).
+ * @param {unknown} raw
+ * @returns {Record<string, string>}
+ */
+export function sanitizeHistoryWindows(raw) {
+  /** @type {Record<string, string>} */
+  const clean = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clean;
+  let count = 0;
+  for (const [rawKey, rawValue] of Object.entries(raw)) {
+    if (count >= MAX_HISTORY_WINDOW_PROVIDERS) break;
+    const providerKey = rawKey.trim().toLowerCase();
+    if (!providerKey || FORBIDDEN_RECORD_KEYS.has(providerKey) || !HISTORY_WINDOW_PROVIDER_KEY.test(providerKey)) {
+      continue;
+    }
+    if (typeof rawValue !== 'string') continue;
+    const windowKey = rawValue.trim();
+    if (!windowKey || windowKey.length > MAX_HISTORY_WINDOW_KEY_LENGTH) continue;
+    if (/[\u0000-\u001f\u007f]/.test(windowKey)) continue;
+    if (!Object.hasOwn(clean, providerKey)) count += 1;
+    clean[providerKey] = windowKey;
+  }
+  return clean;
 }
 
 /**
@@ -361,12 +394,16 @@ export function receiveNativeMessage(state, message) {
       const hashes = Array.isArray(message.hiddenAccountHashes)
         ? Array.from(new Set(message.hiddenAccountHashes.filter(item => typeof item === 'string' && /^[a-f0-9]{64}$/.test(item)))).slice(0, 256)
         : state.limitsPrefs.hiddenAccountHashes;
+      const historyWindows = message.historyWindows !== undefined
+        ? sanitizeHistoryWindows(message.historyWindows)
+        : sanitizeHistoryWindows(state.limitsPrefs.historyWindows);
       return {
         ...state,
         limitsPrefs: {
           hideUncollected: typeof message.hideUncollected === 'boolean' ? message.hideUncollected : state.limitsPrefs.hideUncollected,
           showRemaining: typeof message.showRemaining === 'boolean' ? message.showRemaining : state.limitsPrefs.showRemaining,
           hiddenAccountHashes: hashes,
+          historyWindows,
         },
       };
     }

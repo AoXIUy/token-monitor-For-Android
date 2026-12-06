@@ -8,6 +8,11 @@ Android 源码从现有工作区的 `android/` 提取，初次提取版本为 **
 
 ## 共享模块
 
+2026-12-06 增量同步与适配主线 `v0.106.0`（**`21ef1f474176f690d6178853687f6a6dc0cadc0f`**）：逐一核对全部 23 项上游提交，确认 `docs/upstream-files.json` 跟踪的 13 个共享计算模块（含 `src/shared/clientCatalog.js`、`src/shared/sessionLive.js`、`src/shared/limits/historyModel.js` 及配额窗口标签/规则）与 `GET /api/stats`、`/api/subscriptions`、`/api/sync/settings/limitAccountPresentation` 等只读 Hub 接口均无上游变更，并完成相关只读客户端适配与边界核验：
+- 适配主线 `#1803` / `#1844` 按提供商记忆额度历史周期偏好：`LimitsPrefs` 新增只读本机字段 `historyWindows`（仅在客户端与 Android `SharedPreferences` 的 `limits-prefs` 间同步持久化，永不上传 Hub），`nativeState.js` 与 `MainActivity.java` 均通过 `sanitizeHistoryWindows()` 限制最多 64 个合法提供商键名（小写过滤并拒绝原型链键）、剔除非字符串/控制字符/超长键（上限 400 字符）；`LimitsView.tsx` 与 `QuotaHistoryPreview.tsx` 为每个提供商务实记忆并恢复上次选中的额度历史窗口；
+- 核验主线 `#1825`（Volcengine arkcli 个人与 Coding Plan 额度）及 `#1841`（阿里云 Token Plan 团队版 Cookie 周期重置倒计时）通过既有 Hub `GET /api/stats` 标准化窗口字段在 Android 额度页自动呈现；
+- 桌面端主窗口底栏实时速率浮卡（`#1839`、`#1853`、`#1856`，Android 已在会话详情页独立提供 `SessionRealtime` 五分钟速率曲线）、桌面代理环境变量传递（`#1809`）、Antigravity 增量 `tokscale` 同步及空闲目录监听防抖（`#1834`、`#1840`）、Edge Dock / Notch 动画与 macOS 原生波形/Space 行为（`#1833`、`#1836`、`#1837`、`#1843`、`#1849`、`#1855`）、Claude 桌面凭据提取以及官网 `site/` 变更均属于桌面端、macOS 或官网工程实现，不改变 Android 只读 Hub 边界。
+
 2026-12-05 增量核对与对齐主线 `v0.105.0`（**`9c63e554b7e901b27e4487b86364e349fdf20455`**）：逐一核对全部 12 项上游提交，确认 `docs/upstream-files.json` 跟踪的 13 个共享计算模块（含 `src/shared/clientCatalog.js`、`src/shared/sessionLive.js` 及配额窗口标签/规则）与 `GET /api/stats`、`/api/subscriptions`、`/api/sync/settings/limitAccountPresentation` 等只读 Hub 契约均无上游变更，且 `src/shared/collector.js`、`watchPolicy.js`、`sqliteReadOnly.js` 与 `opencode/session.js` 的采集防抖与本地只读查询优化属于桌面采集层，不涉及 Android 客户端闭包。核验全部用户向改动在 Android 端的适用边界：
 - 侧边栏（Edge Dock）悬浮/点击内联 14 天额度历史展开（`#1810`）面向桌面边栏卡片；Android 额度页已支持点开单账号的 [QuotaHistoryPreview](ui/src/components/QuotaHistoryPreview.tsx) 趋势与 14 天用量预览；
 - 启动时额度等待占位（`#1829`）与系统浅/深色外观启动初始化（`#1831`）在 Android 端已有原生与前端对应保障：`App.tsx` 在首个 `stats` 快照到达前保持连接等待态、不会误显示额度“读取失败”，`MainActivity.onCreate()` 在加载 WebView 前同步调用 `ThemePolicy.resolve(DisplayPrefs.theme(this), isSystemDark())` 并通过 `HubNative.initialDisplayPrefs()` 由 `buildInitialMonitorState()` 首帧同步写入文档主题变量；

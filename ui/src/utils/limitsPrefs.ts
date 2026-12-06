@@ -1,4 +1,5 @@
 import type { LimitsPrefs } from '../types/monitor';
+import { sanitizeHistoryWindows } from '../nativeState';
 
 const BROWSER_LIMITS_PREFS_KEY = 'tm.limits.prefs.v1';
 const HEX_SHA256 = /^[a-f0-9]{64}$/;
@@ -77,6 +78,7 @@ export function sanitizeLimitsPrefs(raw: unknown): LimitsPrefs {
     hideUncollected: typeof input.hideUncollected === 'boolean' ? input.hideUncollected : true,
     showRemaining: typeof input.showRemaining === 'boolean' ? input.showRemaining : false,
     hiddenAccountHashes: hashes,
+    historyWindows: sanitizeHistoryWindows(input.historyWindows),
   };
 }
 

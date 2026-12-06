@@ -24,11 +24,15 @@ export function QuotaHistoryPreview({
   history,
   fetchedAt,
   foreground,
+  preferredWindow,
+  onSelectWindow,
 }: {
   provider: LimitProvider;
   history: QuotaHistoryPayload | null;
   fetchedAt: number;
   foreground: boolean;
+  preferredWindow?: string;
+  onSelectWindow?: (windowKey: string) => void;
 }) {
   const [selected, setSelected] = useState('');
   const [day, setDay] = useState('');
@@ -49,7 +53,10 @@ export function QuotaHistoryPreview({
     if (key && foreground) window.HubNative?.quotaHistory?.(key);
   }, [key, fetchedAt, foreground]);
 
-  const entry = data?.windows.find((row) => row.key === selected) || data?.windows[0];
+  const entry =
+    data?.windows.find((row) => row.key === selected) ||
+    (preferredWindow ? data?.windows.find((row) => row.key === preferredWindow) : undefined) ||
+    data?.windows[0];
   const now = data?.now || fetchedAt;
   const bounds = entry ? MonitorModel.quotaTrendBounds(provider, entry.window, now) : null;
   const points =
@@ -211,6 +218,7 @@ export function QuotaHistoryPreview({
                     setSelected(row.key);
                     setDay('');
                     setActivePointKey('');
+                    onSelectWindow?.(row.key);
                   }}
                   className={`shrink-0 min-h-[40px] px-3 rounded-[9px] text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
                     active

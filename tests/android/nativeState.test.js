@@ -143,17 +143,25 @@ test('limits display preferences sanitize hashes and survive Hub connection chan
     hideUncollected: false,
     showRemaining: true,
     hiddenAccountHashes: [validHash, 'not-a-hash', 'user@example.com', validHash, secondHash],
+    historyWindows: {
+      ' Codex ': '["five_hour"]',
+      __proto__: 'evil',
+      bad_num: 123,
+      ctrl: 'bad\u0000key',
+    },
   });
   assert.deepEqual(state.limitsPrefs, {
     hideUncollected: false,
     showRemaining: true,
     hiddenAccountHashes: [validHash, secondHash],
+    historyWindows: { codex: '["five_hour"]' },
   });
   state = receiveNativeMessage(state, { type: 'connection', url: 'https://another-hub.example.com' });
   assert.deepEqual(state.limitsPrefs, {
     hideUncollected: false,
     showRemaining: true,
     hiddenAccountHashes: [validHash, secondHash],
+    historyWindows: { codex: '["five_hour"]' },
   });
 });
 
