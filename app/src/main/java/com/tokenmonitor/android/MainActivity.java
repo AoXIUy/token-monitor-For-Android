@@ -267,7 +267,7 @@ public final class MainActivity extends Activity {
     }
 
     private void emit(JSONObject payload) {
-        if (ready && !isDestroyed()) web.evaluateJavascript("window.receiveNative(" + JSONObject.quote(payload.toString()) + ")", null);
+        if (ready && web != null && !isDestroyed()) web.evaluateJavascript("window.receiveNative(" + JSONObject.quote(payload.toString()) + ")", null);
     }
 
     private void status(String state, String message) {
@@ -2240,7 +2240,13 @@ public final class MainActivity extends Activity {
         allTimeProjectsNetwork.shutdownNow();
         if (updates != null) updates.close();
         if (downloads != null) downloads.close();
-        if (web != null) { web.removeJavascriptInterface("HubNative"); web.destroy(); }
+        if (web != null) {
+            web.stopLoading();
+            web.removeJavascriptInterface("HubNative");
+            if (viewport != null) viewport.removeView(web);
+            web.destroy();
+            web = null;
+        }
         super.onDestroy();
     }
 
