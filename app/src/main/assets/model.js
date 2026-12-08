@@ -1403,7 +1403,25 @@
           const normB = rankB < 0 ? ANTIGRAVITY_GROUP_ORDER.length : rankB;
           return normA - normB;
         });
-        windows = [...orderedKeys.flatMap(key => [...groups.get(key).session, ...groups.get(key).weekly]), ...others];
+        windows = [
+          ...orderedKeys.flatMap((key) => {
+            const group = groups.get(key);
+            const weeklyExhausted = group.weekly.some(window => (
+              window.showMeter !== false && numeric(window.usedPercent) === 100
+            ));
+            const sessionWindows = weeklyExhausted
+              ? group.session.map((window) => (
+                window.showMeter === false && !window.resetsAt
+                  && typeof window.resetDescription === 'string'
+                  && window.resetDescription.startsWith('You have hit your weekly limit, the 5-hour limit does not currently apply.')
+                  ? { ...window, showMeter: true, remainingPercent: 0, usedPercent: 100, resetDescription: '' }
+                  : window
+              ))
+              : group.session;
+            return [...sessionWindows, ...group.weekly];
+          }),
+          ...others,
+        ];
       } else {
         // Legacy flat model pools without a finite percentage are hidden; real 0% exhausted pools stay visible.
         windows = windows.filter(window => numeric(window?.remainingPercent) !== null || numeric(window?.usedPercent) !== null);

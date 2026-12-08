@@ -114,6 +114,8 @@ public final class WidgetPolicyChecks {
         check(WidgetLayoutPolicy.quotaUsedPercent(null, null, "credits", Double.NaN, null, 10.0, true) == null);
         check(Integer.valueOf(25).equals(WidgetLayoutPolicy.quotaUsedPercent(25.0, null, "credits", 0.0, null, null, true)));
         check(Integer.valueOf(60).equals(WidgetLayoutPolicy.quotaUsedPercent(null, 40.0, "credits", 0.0, null, null, true)));
+        check(WidgetLayoutPolicy.quotaUsedPercent(null, null, "credits", 125.5, null, null, false) == null);
+        check(WidgetLayoutPolicy.quotaUsedPercent(null, null, "credits", 0.0, null, null, false) == null);
 
         java.time.LocalDate today = java.time.LocalDate.parse("2026-11-04");
         java.util.Map<String, Double> sparse = new java.util.HashMap<>();
