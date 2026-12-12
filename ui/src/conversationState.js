@@ -154,12 +154,52 @@ export function describeConversationItem(message) {
     };
   }
   if (message?.role === 'system' || kind === 'context' || kind === 'compaction') {
-    const isCompaction = kind === 'compaction';
+    if (kind === 'compaction') {
+      return {
+        isEvent: true,
+        category: 'context',
+        badge: '上下文压缩',
+        title: '上下文压缩摘要',
+        detail: kind,
+        preview,
+      };
+    }
+    if (kind === 'goal') {
+      return {
+        isEvent: true,
+        category: 'context',
+        badge: '会话目标',
+        title: '会话目标更新',
+        detail: kind,
+        preview,
+      };
+    }
+    if (kind === 'subagent') {
+      return {
+        isEvent: true,
+        category: 'context',
+        badge: '子代理',
+        title: '子代理消息',
+        detail: kind,
+        preview,
+      };
+    }
+    if (kind === 'error' || kind === 'aborted') {
+      const isAborted = kind === 'aborted';
+      return {
+        isEvent: true,
+        category: 'context',
+        badge: isAborted ? '轮次中断' : '系统错误',
+        title: isAborted ? '轮次已中断' : '系统错误',
+        detail: kind,
+        preview,
+      };
+    }
     return {
       isEvent: true,
       category: 'context',
-      badge: isCompaction ? '上下文压缩' : '系统上下文',
-      title: isCompaction ? '上下文压缩摘要' : '上下文 / 事件',
+      badge: '系统上下文',
+      title: '上下文 / 事件',
       detail: kind || 'system',
       preview,
     };

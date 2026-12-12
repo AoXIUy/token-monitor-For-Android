@@ -12,7 +12,7 @@ TOKEN_MONITOR_SESSION_CONVERSATIONS=1
 
 该功能默认关闭；开启后，持有当前 Hub secret 的客户端可查询已上报会话正文。它与标题同步开关独立。设备只有在线并运行查询服务时才可读取，同一会话的多设备来源分别选择，不合并正文。
 
-Antigravity 使用本机 `brain/<会话 ID>/.system_generated/logs/transcript_full.jsonl` 导出日志，包括 CLI、IDE 和 CC Switch 私有根目录；只有二进制数据而没有导出正文时显示不可用。Codex 使用当前或归档 rollout 日志，包括压缩日志；只有 Dots 用量而没有正文时也不会补造对话。可查询会话必须存在于所选设备的今日 / 本月统计快照，对话内容本身不受该周期裁剪。
+Antigravity 使用本机 `brain/<会话 ID>/.system_generated/logs/transcript_full.jsonl` 导出日志，包括 CLI、IDE、独立 ACP、Orca 分会话槽位、T3 Code 隔离 ACP 目录和 CC Switch 私有根目录；只有二进制数据而没有导出正文时显示不可用。Codex 使用当前或归档 rollout 日志，包括压缩日志与 `/goal` 完整目标事件；只有 Dots 用量而没有正文时也不会补造对话。可查询会话必须存在于所选设备的今日 / 本月统计快照，对话内容本身不受该周期裁剪。
 
 App 仅在点击查看、刷新或继续加载时发起原生认证 GET；设备此时才读取对应日志，Hub 在内存中转发当前页，不把正文写入统计、磁盘或常规同步。退出详情、切换会话 / 设备 / Hub 或进入后台会清除当前显示并拒绝旧响应。正文按纯文本显示，不运行 HTML 或加载外部图片；凭据仍保存在原生 Keystore。
 

@@ -91,6 +91,10 @@ test('conversation blocks separate dialogue from grouped events, merge continuat
   assert.equal(describeConversationItem(merged[2]).badge, '思考摘要');
   assert.equal(describeConversationItem(merged[3]).badge, '工具调用');
   assert.equal(describeConversationItem(merged[4]).badge, '工具输出');
+  assert.equal(describeConversationItem({ id: '6.0', role: 'system', kind: 'goal', timestamp: '', text: '[active]\nFinish sync', continued: false }).badge, '会话目标');
+  assert.equal(describeConversationItem({ id: '7.0', role: 'system', kind: 'subagent', timestamp: '', text: '[research]\nDone', continued: false }).badge, '子代理');
+  assert.equal(describeConversationItem({ id: '8.0', role: 'system', kind: 'error', timestamp: '', text: 'Quota exceeded', continued: false }).badge, '系统错误');
+  assert.equal(describeConversationItem({ id: '9.0', role: 'system', kind: 'aborted', timestamp: '', text: 'user_cancelled', continued: false }).badge, '轮次中断');
 
   const grouped = groupConversationBlocks(raw);
   assert.equal(grouped.dialogueCount, 2);
