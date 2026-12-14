@@ -2954,6 +2954,7 @@ public final class StartupTest {
 
     @Test
     public void v0109SubscriptionsAndModelBreakdownDrilldownRenderInWebView() throws Exception {
+        awaitConnectionPage();
         String nowIso = java.time.Instant.now().toString();
         org.json.JSONObject models = new org.json.JSONObject()
                 .put("claude-sonnet-4-5", 1200)
