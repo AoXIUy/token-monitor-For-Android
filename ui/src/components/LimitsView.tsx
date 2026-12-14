@@ -80,6 +80,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
   onChangePrefs,
 }) => {
   const [openTopUps, setOpenTopUps] = useState<Record<string, boolean>>({});
+  const [openPeriods, setOpenPeriods] = useState<Record<string, boolean>>({});
   const [openHistory, setOpenHistory] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilterId>('all');
@@ -171,6 +172,15 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
     }
   }, [lastHidden, hiddenSet]);
 
+  const subscriptionServiceLabel = useCallback(
+    (row: NonNullable<SubscriptionsPayload['subscriptions']>[number], pres: ReturnType<typeof MonitorModel.subscriptionPresentation>) => {
+      if (pres.isCustom) return pres.customName || '自定义服务';
+      if (String(row.provider || '').trim().toLowerCase() === 'zai') return 'Z.ai / GLM';
+      return providerName(row.provider);
+    },
+    [],
+  );
+
   const subscriptionSummary = useMemo(() => {
     const rows = subscriptions?.subscriptions || [];
     const monthlyMap = new Map<string, { currency: string; sum: number; count: number }>();
@@ -185,18 +195,23 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
     const nowMs = effectiveNow;
 
     for (const row of rows) {
+      const pres = MonitorModel.subscriptionPresentation(row);
       const amt = MonitorModel.subscriptionAmount(row);
-      const currency = (row.currency || 'USD').toUpperCase();
+      const currency = pres.currency;
+      const endedMs = pres.endDate ? Date.parse(pres.endDate) : NaN;
+      const isEnded = row.kind === 'subscription' && !pres.autoRenew && Number.isFinite(endedMs) && endedMs <= nowMs;
       if (row.kind === 'subscription') {
-        const interval = String(row.interval || '').toLowerCase();
-        const intervalCount = MonitorModel.count(row.intervalCount) || 1;
-        if (interval === 'month' && intervalCount === 1 && amt !== null && amt > 0) {
-          const prev = monthlyMap.get(currency) || { currency, sum: 0, count: 0 };
-          prev.sum += amt;
-          prev.count += 1;
-          monthlyMap.set(currency, prev);
-        } else {
-          otherRecurringCount += 1;
+        if (!isEnded) {
+          const interval = pres.interval;
+          const intervalCount = pres.intervalCount || 1;
+          if (interval === 'month' && intervalCount === 1 && amt !== null && amt > 0) {
+            const prev = monthlyMap.get(currency) || { currency, sum: 0, count: 0 };
+            prev.sum += amt;
+            prev.count += 1;
+            monthlyMap.set(currency, prev);
+          } else {
+            otherRecurringCount += 1;
+          }
         }
       } else if (row.kind === 'topup') {
         if (amt !== null && amt > 0) {
@@ -207,17 +222,17 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         }
       }
 
-      const renewalTarget = row.nextRenewalOverride || row.endDate;
-      if (renewalTarget) {
+      const renewalTarget = pres.nextRenewalOverride || pres.endDate;
+      if (renewalTarget && !isEnded) {
         const parsedMs = Date.parse(renewalTarget);
         if (Number.isFinite(parsedMs) && parsedMs > nowMs && parsedMs < nearestTargetMs) {
           nearestTargetMs = parsedMs;
           nearestRenewal = {
-            title: row.planName || providerName(row.provider),
+            title: pres.planName || subscriptionServiceLabel(row, pres),
             countdown: formatRelativeCountdown(
               renewalTarget,
               nowMs,
-              row.autoRenew ? '即将续费' : '已到期',
+              pres.autoRenew ? '即将续费' : '已到期',
             ),
             targetDate: renewalTarget,
           };
@@ -231,7 +246,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
       otherRecurringCount,
       nearestRenewal,
     };
-  }, [subscriptions, effectiveNow]);
+  }, [subscriptions, effectiveNow, subscriptionServiceLabel]);
 
   const groups = useMemo(
     () => MonitorModel.limitGroups(providers, stats, deviceId, limitAccountPresentation),
@@ -488,21 +503,30 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
     const subCount = rows?.filter((r) => r.kind === 'subscription').length || 0;
     const topupCount = rows?.filter((r) => r.kind === 'topup').length || 0;
     const subKeyword = subSearch.trim().toLocaleLowerCase();
-    const keyedRows = (rows || []).map((row, origIdx) => ({
-      row,
-      stableKey:
-        row.id || `${row.provider}-${row.planName || ''}-${row.startDate || ''}-${origIdx}`,
-    }));
-    const filteredRows = keyedRows.filter(({ row }) => {
+    const keyedRows = (rows || []).map((row, origIdx) => {
+      const pres = MonitorModel.subscriptionPresentation(row);
+      return {
+        row,
+        pres,
+        serviceLabel: subscriptionServiceLabel(row, pres),
+        stableKey:
+          row.id || `${row.provider}-${pres.planName || ''}-${pres.startDate || ''}-${origIdx}`,
+      };
+    });
+    const filteredRows = keyedRows.filter(({ row, pres, serviceLabel }) => {
       if (subKindFilter !== 'all' && row.kind !== subKindFilter) return false;
       if (!subKeyword) return true;
       const hay = [
-        row.planName,
-        providerName(row.provider),
+        pres.planName,
+        serviceLabel,
+        pres.customName,
         row.provider,
+        pres.accountLabel,
+        pres.customAccountName,
         row.binding?.accountEmail,
         row.binding?.profileName,
         row.note,
+        ...pres.periods.map((period) => period.planName),
       ]
         .filter(Boolean)
         .join(' ')
@@ -702,20 +726,28 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 }
               />
             ) : (
-              filteredRows.map(({ row, stableKey: key }) => {
-                const intervalLabel =
+              filteredRows.map(({ row, pres, serviceLabel, stableKey: key }) => {
+                const intervalText = (interval?: string) =>
                   ({ month: '月', year: '年', week: '周', day: '天' } as Record<string, string>)[
-                    row.interval || ''
+                    interval || ''
                   ] ||
-                  row.interval ||
+                  interval ||
                   '';
+                const intervalLabel = intervalText(pres.interval);
                 const amount = MonitorModel.subscriptionAmount(row);
                 const isExpanded = Boolean(openTopUps[key]);
-                const renewalTarget = row.nextRenewalOverride || row.endDate;
+                const isPeriodsExpanded = Boolean(openPeriods[key]);
+                const renewalTarget = pres.nextRenewalOverride || pres.endDate;
+                const endedMs = pres.endDate ? Date.parse(pres.endDate) : NaN;
+                const isEnded =
+                  row.kind === 'subscription' &&
+                  !pres.autoRenew &&
+                  Number.isFinite(endedMs) &&
+                  endedMs <= nowMs;
                 const renewalCountdown = formatRelativeCountdown(
                   renewalTarget,
                   nowMs,
-                  row.autoRenew ? '即将续费' : '已到期',
+                  pres.autoRenew ? '即将续费' : '已到期',
                 );
                 const renewalTargetMs = renewalTarget ? Date.parse(renewalTarget) : NaN;
                 const renewalDiffMs = Number.isFinite(renewalTargetMs)
@@ -733,34 +765,56 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   <section key={key} className="glass-panel rounded-[14px] p-4 sm:p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                        <span
-                          aria-hidden="true"
-                          className={`w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 ${pTone.dot}`}
-                        />
+                        {pres.customIcon ? (
+                          <img
+                            src={pres.customIcon}
+                            alt=""
+                            aria-hidden="true"
+                            className={`w-5 h-5 rounded-[6px] shrink-0 mt-0.5 object-contain bg-[var(--tm-bg-control)] p-0.5 ${
+                              pres.customIconMonochrome ? 'dark:invert' : ''
+                            }`}
+                          />
+                        ) : pres.customColor ? (
+                          <span
+                            aria-hidden="true"
+                            style={{ backgroundColor: pres.customColor }}
+                            className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className={`w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 ${pTone.dot}`}
+                          />
+                        )}
                         <div className="min-w-0 flex-1">
                           <h3 className="text-sm font-semibold text-[var(--tm-text-primary)] break-words">
-                            {row.planName || providerName(row.provider)}
+                            {pres.planName || serviceLabel}
                           </h3>
                           <p className="text-xs text-[var(--tm-text-muted)] mt-0.5 truncate">
-                            {providerName(row.provider)} ·{' '}
-                            {row.binding?.accountEmail || row.binding?.profileName || '未绑定账户'}
+                            {serviceLabel} · {pres.accountLabel}
                           </p>
                         </div>
                       </div>
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[11px] font-medium text-[var(--tm-success-text)] shrink-0 whitespace-nowrap">
-                        {row.kind === 'subscription' ? '周期订阅' : '预存充值'}
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-medium shrink-0 whitespace-nowrap ${
+                          isEnded
+                            ? 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-muted)]'
+                            : 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
+                        }`}
+                      >
+                        {isEnded ? '已结束' : row.kind === 'subscription' ? '周期订阅' : '预存充值'}
                       </span>
                     </div>
 
                     <div className="my-3.5 flex items-baseline justify-between gap-2 flex-wrap">
                       <div className="flex items-baseline gap-2 flex-wrap min-w-0">
                         <div className="text-2xl font-bold text-[var(--tm-success-text)] font-mono-tabular">
-                          {MonitorModel.money(amount, row.currency)}
+                          {MonitorModel.money(amount, pres.currency)}
                         </div>
                         <span className="text-xs text-[var(--tm-text-muted)] tabular-nums">
                           {row.kind === 'subscription'
-                            ? `每 ${MonitorModel.count(row.intervalCount) || 1} ${intervalLabel} · ${
-                                row.autoRenew ? '自动续费' : '不自动续费'
+                            ? `每 ${pres.intervalCount || 1} ${intervalLabel} · ${
+                                pres.autoRenew ? '自动续费' : '不自动续费'
                               }`
                             : '累计充值金额'}
                         </span>
@@ -779,20 +833,20 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       <div className="min-w-0">
                         <dt className="text-[11px] text-[var(--tm-text-muted)]">开始日期</dt>
                         <dd className="font-mono-tabular text-[var(--tm-text-primary)] mt-0.5">
-                          {row.startDate || '—'}
+                          {pres.startDate || '—'}
                         </dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="text-[11px] text-[var(--tm-text-muted)]">结束日期</dt>
                         <dd className="font-mono-tabular text-[var(--tm-text-primary)] mt-0.5">
-                          {row.endDate || '—'}
+                          {pres.endDate || '—'}
                         </dd>
                       </div>
-                      {row.nextRenewalOverride && (
+                      {pres.nextRenewalOverride && (
                         <div className="col-span-2 min-w-0 pt-1.5 border-t border-[var(--tm-border-subtle)]">
                           <dt className="text-[11px] text-[var(--tm-text-muted)]">下次续费</dt>
                           <dd className="font-mono-tabular text-[var(--tm-accent-text)] mt-0.5">
-                            {row.nextRenewalOverride}
+                            {pres.nextRenewalOverride}
                           </dd>
                         </div>
                       )}
@@ -804,7 +858,62 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       </p>
                     )}
 
-                    {row.topUps && row.topUps.length > 0 && (
+                    {pres.periods.length > 1 && (
+                      <div className="mt-3 pt-2.5 border-t border-[var(--tm-border-subtle)]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenPeriods((prev) => ({ ...prev, [key]: !prev[key] }))
+                          }
+                          aria-expanded={isPeriodsExpanded}
+                          className="w-full min-h-[44px] flex items-center justify-between text-xs font-medium text-[var(--tm-accent-text)] hover:opacity-90 transition-opacity"
+                        >
+                          <span className="tabular-nums">方案历史（{pres.periods.length} 段）</span>
+                          <ChevronDown
+                            aria-hidden="true"
+                            className={`w-4 h-4 transition-transform duration-150 ${
+                              isPeriodsExpanded ? 'rotate-180 text-[var(--tm-accent)]' : ''
+                            }`}
+                          />
+                        </button>
+
+                        {isPeriodsExpanded && (
+                          <div className="mt-2 space-y-1.5">
+                            {pres.periods
+                              .slice()
+                              .reverse()
+                              .map((period, pIdx) => (
+                                <div
+                                  key={`${period.id}-${pIdx}`}
+                                  className="flex items-center justify-between gap-2 text-xs py-2.5 px-3 rounded-[9px] glass-inset"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="font-medium text-[var(--tm-text-primary)] truncate">
+                                      {period.planName || serviceLabel}
+                                    </div>
+                                    <div className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular mt-0.5">
+                                      {period.startDate || '—'} ~ {period.endDate || '至今'}
+                                    </div>
+                                  </div>
+                                  <div className="text-right shrink-0 font-mono-tabular">
+                                    <div className="text-[var(--tm-success-text)] font-semibold">
+                                      {MonitorModel.money(
+                                        period.amountMinor === null ? null : period.amountMinor / 100,
+                                        period.currency,
+                                      )}
+                                    </div>
+                                    <div className="text-[11px] text-[var(--tm-text-muted)]">
+                                      每 {period.intervalCount} {intervalText(period.interval)}
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {pres.topUps.length > 0 && (
                       <div className="mt-3 pt-2.5 border-t border-[var(--tm-border-subtle)]">
                         <button
                           type="button"
@@ -814,7 +923,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           aria-expanded={isExpanded}
                           className="w-full min-h-[44px] flex items-center justify-between text-xs font-medium text-[var(--tm-accent-text)] hover:opacity-90 transition-opacity"
                         >
-                          <span className="tabular-nums">充值记录（{row.topUps.length} 笔）</span>
+                          <span className="tabular-nums">充值记录（{pres.topUps.length} 笔）</span>
                           <ChevronDown
                             aria-hidden="true"
                             className={`w-4 h-4 transition-transform duration-150 ${
@@ -825,20 +934,29 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
                         {isExpanded && (
                           <div className="mt-2 space-y-1.5">
-                            {row.topUps.map((topup, tIdx) => (
+                            {pres.topUps.map((topup, tIdx) => (
                               <div
-                                key={`${topup.date}-${tIdx}`}
-                                className="flex items-center justify-between text-xs py-2.5 px-3 rounded-[9px] glass-inset font-mono-tabular"
+                                key={`${topup.id}-${topup.date}-${tIdx}`}
+                                className="flex items-center justify-between gap-2 text-xs py-2.5 px-3 rounded-[9px] glass-inset font-mono-tabular"
                               >
-                                <span className="text-[var(--tm-text-secondary)]">{topup.date}</span>
-                                <span className="text-[var(--tm-success-text)] font-semibold">
-                                  {MonitorModel.money(
-                                    MonitorModel.numeric(topup.amountMinor) === null
-                                      ? null
-                                      : topup.amountMinor / 100,
-                                    row.currency,
+                                <span className="text-[var(--tm-text-secondary)] shrink-0">{topup.date}</span>
+                                <div className="flex items-baseline gap-2 min-w-0 justify-end flex-wrap">
+                                  <span className="text-[var(--tm-success-text)] font-semibold">
+                                    {MonitorModel.money(
+                                      topup.amountMinor === null ? null : topup.amountMinor / 100,
+                                      pres.currency,
+                                    )}
+                                  </span>
+                                  {topup.creditAmountMinor !== null && (
+                                    <span className="text-[11px] text-[var(--tm-accent-text)]">
+                                      到账{' '}
+                                      {MonitorModel.money(
+                                        topup.creditAmountMinor / 100,
+                                        topup.creditCurrency || pres.currency,
+                                      )}
+                                    </span>
                                   )}
-                                </span>
+                                </div>
                               </div>
                             ))}
                           </div>

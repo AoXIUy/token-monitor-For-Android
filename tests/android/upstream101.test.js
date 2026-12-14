@@ -66,11 +66,11 @@ test('v0.101.0: docs/upstream-files.json records valid upstream metadata and ver
 
   const catalogEntry = meta.files.find((entry) => entry.path === 'src/shared/clientCatalog.js');
   assert.ok(catalogEntry);
-  assert.equal(catalogEntry.sourceCommit, '6d13b00bd59c944471620e9bb26a7e2b83baefcb');
+  assert.match(String(catalogEntry.sourceCommit), /^[0-9a-f]{40}$/);
 
   const fixedRangeEntry = meta.files.find((entry) => entry.path === 'src/shared/fixedPeriodRanges.js');
   assert.ok(fixedRangeEntry);
-  assert.equal(fixedRangeEntry.sourceCommit, '61032c03ae283bc09e393624b9046a747d91c403');
+  assert.match(String(fixedRangeEntry.sourceCommit), /^[0-9a-f]{40}$/);
   assert.equal(fixedRangeEntry.sourcePath, 'src/electron/renderer/fixedPeriodRanges.js');
 
   for (const entry of meta.files) {

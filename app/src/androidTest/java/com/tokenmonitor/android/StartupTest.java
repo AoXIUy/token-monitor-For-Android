@@ -2952,6 +2952,108 @@ public final class StartupTest {
         awaitScript("document.querySelector('[data-session-state=\"running\"] [data-session-glyph=\"running\"] svg circle') && document.querySelector('[data-session-state=\"ended\"] [data-session-glyph=\"ended\"] svg path')");
     }
 
+    @Test
+    public void v0109SubscriptionsAndModelBreakdownDrilldownRenderInWebView() throws Exception {
+        String nowIso = java.time.Instant.now().toString();
+        org.json.JSONObject models = new org.json.JSONObject()
+                .put("claude-sonnet-4-5", 1200)
+                .put("orphan-model", 500);
+        org.json.JSONObject modelCosts = new org.json.JSONObject()
+                .put("claude-sonnet-4-5", 0.5)
+                .put("orphan-model", 0.1);
+        org.json.JSONObject sessions = new org.json.JSONObject()
+                .put("claude:s1", new org.json.JSONObject()
+                        .put("client", "claude")
+                        .put("sessionId", "s1")
+                        .put("title", "Cowork review")
+                        .put("projectLabel", "token-monitor")
+                        .put("latestModel", "claude-sonnet-4-5")
+                        .put("models", new org.json.JSONObject().put("claude-sonnet-4-5", 1200))
+                        .put("totalTokens", 1200)
+                        .put("costUsd", 0.5)
+                        .put("lastUsedAt", nowIso));
+        org.json.JSONObject today = new org.json.JSONObject()
+                .put("totalTokens", 1700)
+                .put("costUsd", 0.6)
+                .put("clients", new org.json.JSONObject().put("claude", 1700))
+                .put("models", models)
+                .put("modelCosts", modelCosts)
+                .put("sessions", sessions);
+        org.json.JSONObject periods = new org.json.JSONObject().put("today", today);
+        String statsJson = new org.json.JSONObject()
+                .put("subscriptionsUpdatedAt", nowIso)
+                .put("periods", periods)
+                .put("devices", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("deviceId", "v109-pc").put("updatedAt", nowIso).put("stale", false).put("periods", periods)))
+                .toString();
+
+        String subscriptionsJson = new org.json.JSONObject()
+                .put("updatedAt", nowIso)
+                .put("subscriptions", new org.json.JSONArray()
+                        .put(new org.json.JSONObject()
+                                .put("id", "sub-claude-hist")
+                                .put("provider", "claude")
+                                .put("kind", "subscription")
+                                .put("bindingMode", "account")
+                                .put("binding", new org.json.JSONObject().put("accountEmail", "dev@example.com"))
+                                .put("periods", new org.json.JSONArray()
+                                        .put(new org.json.JSONObject()
+                                                .put("id", "per-1").put("planName", "Claude Pro")
+                                                .put("amountMinor", 2000).put("currency", "USD")
+                                                .put("interval", "month").put("intervalCount", 1)
+                                                .put("startDate", "2026-01-01").put("endDate", "2026-06-01").put("autoRenew", false))
+                                        .put(new org.json.JSONObject()
+                                                .put("id", "per-2").put("planName", "Claude Max")
+                                                .put("amountMinor", 20000).put("currency", "USD")
+                                                .put("interval", "month").put("intervalCount", 1)
+                                                .put("startDate", "2026-06-01").put("autoRenew", true))))
+                        .put(new org.json.JSONObject()
+                                .put("id", "sub-custom-try")
+                                .put("provider", "custom")
+                                .put("customName", "Perplexity Pro")
+                                .put("customColor", "#06b6d4")
+                                .put("bindingMode", "none")
+                                .put("customAccountName", "研究主账号")
+                                .put("planName", "Pro Research")
+                                .put("kind", "subscription")
+                                .put("amountMinor", 79900)
+                                .put("currency", "TRY")
+                                .put("interval", "month")
+                                .put("intervalCount", 1)
+                                .put("startDate", "2026-05-01"))
+                        .put(new org.json.JSONObject()
+                                .put("id", "top-openrouter")
+                                .put("provider", "openrouter")
+                                .put("kind", "topup")
+                                .put("currency", "CNY")
+                                .put("topUps", new org.json.JSONArray()
+                                        .put(new org.json.JSONObject()
+                                                .put("id", "t1").put("date", "2026-12-10")
+                                                .put("amountMinor", 5000).put("creditAmountMinor", 1000).put("creditCurrency", "USD")))))
+                .toString();
+
+        evaluate("window.receiveNative({type:'connection',url:'https://monitor.example.com'})");
+        evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsJson + "})");
+        evaluate("window.receiveNative({type:'subscriptions',data:" + subscriptionsJson + "})");
+        awaitScript("document.querySelector('#overview-breakdown [data-breakdown=\"models\"]')");
+
+        // Model breakdown connects to matching sessions and skips dead links (#1981, #1989).
+        evaluate("document.querySelector('#overview-breakdown [data-breakdown=\"models\"]').click()");
+        awaitScript("document.querySelector('[data-breakdown-model-sessions=\"claude-sonnet-4-5\"]') && !document.querySelector('[data-breakdown-model-sessions=\"orphan-model\"]')");
+        evaluate("document.querySelector('[data-breakdown-model-sessions=\"claude-sonnet-4-5\"]').click()");
+        awaitScript("document.body.innerText.includes('Cowork review')");
+
+        // Subscriptions tab renders custom service, TRY currency, unbound account name, plan history, and top-up credits.
+        evaluate("document.querySelector('[data-page=\"limits\"]').click()");
+        awaitScript("document.querySelector('[data-quota=\"subscriptions\"]')");
+        evaluate("document.querySelector('[data-quota=\"subscriptions\"]').click()");
+        awaitScript("document.body.innerText.includes('Perplexity Pro') && document.body.innerText.includes('研究主账号') && document.body.innerText.includes('₺799.00') && document.body.innerText.includes('方案历史（2 段）')");
+        evaluate("Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('方案历史')).click()");
+        awaitScript("document.body.innerText.includes('Claude Pro')");
+        evaluate("Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('充值记录')).click()");
+        awaitScript("document.body.innerText.includes('到账 $10.00')");
+    }
+
     private static String sha256HexText(String value) throws Exception {
         byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(value.getBytes(StandardCharsets.UTF_8));

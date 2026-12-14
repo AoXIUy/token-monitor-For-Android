@@ -77,6 +77,9 @@ public final class WidgetPolicyChecks {
         check("$12.46".equals(WidgetLayoutPolicy.moneyUsd(12.456)));
 
         check("Claude".equals(WidgetLayoutPolicy.providerLabel("claude", null)));
+        check("Claude".equals(WidgetLayoutPolicy.clientLabel("claude")));
+        check("OpenCode".equals(WidgetLayoutPolicy.providerLabel("opencode", "oauth")));
+        check("Grok".equals(WidgetLayoutPolicy.providerLabel("grok", "cli")));
         check("Codex".equals(WidgetLayoutPolicy.providerLabel(" CODEX ", null)));
         check("Hark".equals(WidgetLayoutPolicy.providerLabel("hark", "web")));
         check("Qoder".equals(WidgetLayoutPolicy.providerLabel("qoder", "web")));

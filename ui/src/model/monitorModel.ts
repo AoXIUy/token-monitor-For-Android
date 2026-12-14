@@ -74,6 +74,45 @@ export interface SessionListPresentation {
   usesProjectHeading: boolean;
   showInlineSessionId: boolean;
 }
+export interface SubscriptionPresentationPeriod {
+  id: string;
+  planName: string;
+  amountMinor: number | null;
+  currency: string;
+  interval: string;
+  intervalCount: number;
+  startDate: string;
+  endDate: string;
+  autoRenew: boolean;
+  nextRenewalOverride: string;
+}
+export interface SubscriptionPresentationTopUp {
+  id: string;
+  date: string;
+  amountMinor: number | null;
+  creditAmountMinor: number | null;
+  creditCurrency: string;
+}
+export interface SubscriptionPresentation {
+  isCustom: boolean;
+  customName: string;
+  customColor: string;
+  customIcon: string;
+  customIconMonochrome: boolean;
+  bindingMode: 'none' | 'account';
+  customAccountName: string;
+  accountLabel: string;
+  periods: SubscriptionPresentationPeriod[];
+  planName: string;
+  currency: string;
+  interval: string;
+  intervalCount: number;
+  autoRenew: boolean;
+  startDate: string;
+  endDate: string;
+  nextRenewalOverride: string;
+  topUps: SubscriptionPresentationTopUp[];
+}
 export interface MonitorModelApi {
   numeric(value: unknown): number | null;
   count(value: unknown): number;
@@ -133,6 +172,7 @@ export interface MonitorModelApi {
   limitWindows(provider: LimitProvider): QuotaWindow[];
   limitHasHistory(provider: LimitProvider): boolean;
   subscriptionAmount(row: SubscriptionRow): number | null;
+  subscriptionPresentation(row: SubscriptionRow): SubscriptionPresentation;
 }
 
 // The APK loads the tested model before React. Keep status, balance and detail

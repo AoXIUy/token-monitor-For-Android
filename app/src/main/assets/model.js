@@ -1165,6 +1165,11 @@
     if (presPlanLabels && typeof presPlanLabels === 'object' && accKey
       && Object.prototype.hasOwnProperty.call(presPlanLabels, accKey)) {
       planLabel = String(presPlanLabels[accKey] || '').trim();
+    } else if (provider.provider === 'muse' && provider.source === 'web' && planLabel) {
+      planLabel = planLabel.replace(/^Muse\s+/iu, '').trim() || planLabel;
+    } else if (provider.provider === 'zai') {
+      const zaiSeed = planLabel || (typeof provider.accountLabel === 'string' ? provider.accountLabel.trim() : '');
+      if (zaiSeed) planLabel = zaiSeed.replace(/^GLM\s+Coding\s+/iu, '').trim() || zaiSeed;
     }
     return { key, sourceLabel, ...(displayName ? { displayName } : {}), ...(planLabel ? { planLabel } : {}), ...(productLabel ? { productLabel } : {}), ...(regionLabel ? { regionLabel } : {}) };
   }
@@ -1519,10 +1524,128 @@
         return reading ? [{ key, client: row.client, title: row.title || row.projectLabel || row.sessionId || key, ...reading }] : [];
       }).sort((a, b) => (b.hit + b.miss) - (a.hit + a.miss) || a.key.localeCompare(b.key));
   }
-  function subscriptionAmount(row) {
-    return row.kind === 'topup'
-      ? (row.topUps || []).reduce((sum, entry) => sum + count(entry.amountMinor), 0) / 100
-      : numeric(row.amountMinor) === null ? null : row.amountMinor / 100;
+  const SUB_CUSTOM_ICON_PREFIX = 'data:image/png;base64,';
+  const SUB_CUSTOM_ICON_PNG_HEADER = 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABA';
+  const SUB_MAX_CUSTOM_ICON_LENGTH = 24 * 1024;
+  function safeSubscriptionColor(value) {
+    const color = String(value || '').trim().toLowerCase();
+    return /^#[0-9a-f]{6}$/.test(color) ? color : '';
   }
-  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, resolveAllTimeProjects, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, sessionToolSubtotal, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, limitWarning, quotaTrendBounds, daily, activityDays, widgetHistory, components, subscriptionAmount };
+  function safeSubscriptionIcon(value) {
+    if (typeof value !== 'string') return '';
+    if (value.length > SUB_MAX_CUSTOM_ICON_LENGTH
+      || !value.startsWith(SUB_CUSTOM_ICON_PREFIX + SUB_CUSTOM_ICON_PNG_HEADER)) return '';
+    const encoded = value.slice(SUB_CUSTOM_ICON_PREFIX.length);
+    if (encoded.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return '';
+    try {
+      const bytes = Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
+      const data = new DataView(bytes.buffer);
+      let hasImageData = false;
+      for (let offset = 33; offset + 12 <= bytes.length;) {
+        const length = data.getUint32(offset);
+        const type = data.getUint32(offset + 4);
+        offset += length + 12;
+        if (offset > bytes.length) return '';
+        if (type === 0x49444154 && length > 0) hasImageData = true;
+        if (type === 0x49454e44) return hasImageData && length === 0 && offset === bytes.length ? value : '';
+      }
+    } catch (_) {
+      return '';
+    }
+    return '';
+  }
+  function normalizeSubscriptionPeriods(row) {
+    if (!row || row.kind === 'topup' || !Array.isArray(row.periods)) return [];
+    return row.periods
+      .filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry))
+      .map((entry, idx) => ({
+        id: String(entry.id || `per_${idx + 1}`).trim(),
+        planName: String(entry.planName || '').trim(),
+        amountMinor: numeric(entry.amountMinor),
+        currency: String(entry.currency || row.currency || 'USD').trim().toUpperCase() || 'USD',
+        interval: String(entry.interval || row.interval || 'month').trim().toLowerCase() || 'month',
+        intervalCount: Math.max(1, Math.round(numeric(entry.intervalCount) ?? 1)),
+        startDate: String(entry.startDate || '').trim(),
+        endDate: String(entry.endDate || '').trim(),
+        autoRenew: entry.autoRenew !== false,
+        nextRenewalOverride: String(entry.nextRenewalOverride || '').trim(),
+      }))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  }
+  function subscriptionPresentation(row) {
+    const providerId = String(row?.provider || '').trim().toLowerCase();
+    const isCustom = providerId === 'custom';
+    const customName = isCustom ? String(row?.customName || '').trim() : '';
+    const customColor = isCustom ? safeSubscriptionColor(row?.customColor) : '';
+    const customIcon = isCustom ? safeSubscriptionIcon(row?.customIcon) : '';
+    const customIconMonochrome = Boolean(customIcon && row?.customIconMonochrome === true);
+    const bindingMode = isCustom
+      ? 'none'
+      : String(row?.bindingMode || '').trim().toLowerCase() === 'none'
+        ? 'none'
+        : 'account';
+    const customAccountName = bindingMode === 'none' ? String(row?.customAccountName || '').trim() : '';
+    const accountLabel = bindingMode === 'none'
+      ? (customAccountName || '未绑定账户')
+      : (String(row?.binding?.accountEmail || row?.binding?.profileName || '').trim() || '未绑定账户');
+    const periods = normalizeSubscriptionPeriods(row);
+    const latest = periods.length > 0 ? periods[periods.length - 1] : null;
+    const planName = (latest?.planName || String(row?.planName || '').trim());
+    const currency = (latest?.currency || String(row?.currency || 'USD').trim().toUpperCase() || 'USD');
+    const interval = (latest?.interval || String(row?.interval || 'month').trim().toLowerCase() || 'month');
+    const intervalCount = latest ? latest.intervalCount : Math.max(1, Math.round(numeric(row?.intervalCount) ?? 1));
+    const autoRenew = latest ? latest.autoRenew : row?.autoRenew !== false;
+    const startDate = latest ? latest.startDate : String(row?.startDate || '').trim();
+    const endDate = latest ? latest.endDate : String(row?.endDate || '').trim();
+    const nextRenewalOverride = latest ? latest.nextRenewalOverride : String(row?.nextRenewalOverride || '').trim();
+    const topUps = row?.kind === 'topup' && Array.isArray(row?.topUps)
+      ? row.topUps
+        .filter((entry) => entry && typeof entry === 'object')
+        .map((entry, idx) => {
+          const creditRaw = numeric(entry.creditAmountMinor);
+          const creditAmountMinor = creditRaw !== null && creditRaw > 0 ? Math.round(creditRaw) : null;
+          const creditCurrency = creditAmountMinor !== null
+            ? String(entry.creditCurrency || '').trim().toUpperCase()
+            : '';
+          return {
+            id: String(entry.id || `top_${idx + 1}`).trim(),
+            date: String(entry.date || '').trim(),
+            amountMinor: numeric(entry.amountMinor),
+            creditAmountMinor,
+            creditCurrency,
+          };
+        })
+      : [];
+    return {
+      isCustom,
+      customName,
+      customColor,
+      customIcon,
+      customIconMonochrome,
+      bindingMode,
+      customAccountName,
+      accountLabel,
+      periods,
+      planName,
+      currency,
+      interval,
+      intervalCount,
+      autoRenew,
+      startDate,
+      endDate,
+      nextRenewalOverride,
+      topUps,
+    };
+  }
+  function subscriptionAmount(row) {
+    if (!row || typeof row !== 'object') return null;
+    if (row.kind === 'topup') {
+      return (row.topUps || []).reduce((sum, entry) => sum + count(entry.amountMinor), 0) / 100;
+    }
+    const periods = normalizeSubscriptionPeriods(row);
+    const latestMinor = periods.length > 0 ? periods[periods.length - 1].amountMinor : null;
+    const minor = latestMinor !== null ? latestMinor : numeric(row.amountMinor);
+    return minor === null ? null : minor / 100;
+  }
+  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, resolveAllTimeProjects, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, sessionToolSubtotal, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, limitWarning, quotaTrendBounds, daily, activityDays, widgetHistory, components, subscriptionAmount, subscriptionPresentation };
 });

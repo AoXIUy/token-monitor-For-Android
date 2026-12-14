@@ -1390,6 +1390,11 @@ function Dashboard({
                       setPage('sessions');
                       setSessionTool(toolId);
                     }}
+                    onSelectSessionQuery={(query) => {
+                      setSessionTool('');
+                      setSearch(query);
+                      setPage('sessions');
+                    }}
                     onOpenReports={(granularity: ReportGranularity) => {
                       openReportsZone(granularity, false);
                     }}

@@ -245,25 +245,50 @@ export interface MonitorStats {
 }
 
 export interface TopUpEntry {
+  id?: string;
   date: string;
   amountMinor: number;
+  creditAmountMinor?: number | null;
+  creditCurrency?: string;
+}
+
+export interface SubscriptionPeriod {
+  id?: string;
+  planName?: string;
+  amountMinor?: number | null;
+  currency?: string;
+  interval?: 'month' | 'year' | 'week' | 'day' | string;
+  intervalCount?: number;
+  startDate?: string;
+  endDate?: string | null;
+  autoRenew?: boolean;
+  nextRenewalOverride?: string | null;
 }
 
 export interface SubscriptionRow {
   id?: string;
   provider: string;
+  customName?: string;
+  customColor?: string;
+  customAccountName?: string;
+  customIcon?: string;
+  customIconMonochrome?: boolean;
   planName?: string;
   kind: 'subscription' | 'topup';
+  bindingMode?: 'none' | 'account' | string;
   amountMinor?: number | null;
   currency?: string;
   interval?: 'month' | 'year' | 'week' | 'day' | string;
   intervalCount?: number;
   autoRenew?: boolean;
-  startDate?: string;
-  endDate?: string;
-  nextRenewalOverride?: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  nextRenewalOverride?: string | null;
   note?: string;
+  updatedAt?: string;
+  periods?: SubscriptionPeriod[];
   binding?: {
+    accountKey?: string;
     accountEmail?: string;
     profileName?: string;
   };

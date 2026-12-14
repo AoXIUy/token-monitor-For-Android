@@ -393,8 +393,8 @@ for (const [label, getModel] of [
       latestModel: 'claude-sonnet-4',
     };
     assert.deepEqual(plain(M.sessionListPresentation(untitledNoProject)), {
-      heading: 'Claude Code · claude-sonnet-4',
-      detailHeading: 'Claude Code · claude-sonnet-4',
+      heading: 'Claude · claude-sonnet-4',
+      detailHeading: 'Claude · claude-sonnet-4',
       titled: false,
       usesProjectHeading: false,
       showInlineSessionId: true,

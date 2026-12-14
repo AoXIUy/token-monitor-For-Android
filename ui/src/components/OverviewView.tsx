@@ -69,6 +69,7 @@ interface OverviewViewProps {
   onNavigate?: (page: PageId) => void;
   onOpenSessionDetail?: (key: string) => void;
   onSelectToolSessions?: (tool: string) => void;
+  onSelectSessionQuery?: (query: string) => void;
   onOpenReports?: (granularity: ReportGranularity) => void;
   onOpenReportWindow?: (granularity?: ReportGranularity) => void;
   separateQoderClients?: boolean;
@@ -393,6 +394,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onNavigate,
   onOpenSessionDetail,
   onSelectToolSessions,
+  onSelectSessionQuery,
   onOpenReports,
   onOpenReportWindow,
   separateQoderClients = false,
@@ -458,9 +460,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       .slice()
       .sort((a, b) => priority(a.status.state) - priority(b.status.state) || a.idx - b.idx)
       .slice(0, 3);
+    const sessionMembers = allRows.flatMap((row) => row.groupRows || [row]);
     const toolHasSessions = new Set(
-      allRows.flatMap((row) => (row.groupRows || [row]).map((m) => m.client).filter(Boolean))
+      sessionMembers.map((m) => m.client).filter(Boolean)
     );
+    const modelHasSessions = new Set<string>();
+    const projectHasSessions = new Set<string>();
+    for (const m of sessionMembers) {
+      if (m.latestModel) modelHasSessions.add(m.latestModel);
+      for (const modelKey of Object.keys(m.models || {})) {
+        if (modelKey) modelHasSessions.add(modelKey);
+      }
+      if (m.projectLabel) projectHasSessions.add(m.projectLabel);
+    }
     return {
       totalCount: allRows.length,
       runningCount: counts.running,
@@ -468,6 +480,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       endedCount: counts.ended,
       topItems,
       toolHasSessions,
+      modelHasSessions,
+      projectHasSessions,
     };
   }, [p, period, detailsAvailable, now, stats, deviceId, statusHealthy, foreground, fetchedAt]);
 
@@ -1868,11 +1882,23 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               const matchingSessionTools = sessionPulse
                 ? drillIds.filter((id) => sessionPulse.toolHasSessions.has(id))
                 : [];
-              const canDrillSessions =
+              const canDrillToolSessions =
                 effectiveBreakdownKind === 'clients' &&
                 period !== 'allTime' &&
                 Boolean(onSelectToolSessions) &&
                 matchingSessionTools.length > 0;
+              const canDrillModelSessions =
+                effectiveBreakdownKind === 'models' &&
+                period !== 'allTime' &&
+                Boolean(onSelectSessionQuery) &&
+                Boolean(sessionPulse?.modelHasSessions.has(row.id));
+              const canDrillProjectSessions =
+                effectiveBreakdownKind === 'projects' &&
+                period !== 'allTime' &&
+                Boolean(onSelectSessionQuery) &&
+                Boolean(sessionPulse?.projectHasSessions.has(row.label));
+              const canDrillSessions =
+                canDrillToolSessions || canDrillModelSessions || canDrillProjectSessions;
 
               return (
                 <div
@@ -1918,12 +1944,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       {canDrillSessions && (
                         <button
                           type="button"
-                          data-breakdown-tool-sessions={row.id}
-                          onClick={() =>
-                            onSelectToolSessions?.(
-                              matchingSessionTools.length === 1 ? matchingSessionTools[0] : row.id
-                            )
-                          }
+                          data-breakdown-tool-sessions={canDrillToolSessions ? row.id : undefined}
+                          data-breakdown-model-sessions={canDrillModelSessions ? row.id : undefined}
+                          data-breakdown-project-sessions={canDrillProjectSessions ? row.label : undefined}
+                          onClick={() => {
+                            if (canDrillToolSessions) {
+                              onSelectToolSessions?.(
+                                matchingSessionTools.length === 1 ? matchingSessionTools[0] : row.id
+                              );
+                            } else if (canDrillModelSessions) {
+                              onSelectSessionQuery?.(row.id);
+                            } else if (canDrillProjectSessions) {
+                              onSelectSessionQuery?.(row.label);
+                            }
+                          }}
                           aria-label={`查看 ${displayLabel} 的会话`}
                           className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] active:scale-[0.97] transition-all shrink-0"
                         >

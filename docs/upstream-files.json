@@ -38,9 +38,9 @@
     },
     {
       "path": "src/shared/currency.js",
-      "sha256": "510326f5985e515e1026c4615134be400e953a6bebdf7db4fe93acd99d68a500",
+      "sha256": "861f5c66e6f30f3f76ce672ebf0a9f80fa989caf9faaebc77f7bd050cdc1746f",
       "sourcePath": "src/shared/currency.js",
-      "sourceCommit": "67bfc951e1aa10382c3c7288c8c9703a989a3aff"
+      "sourceCommit": "ad3f1881c256bfa7a3f0f3713d487777067801f8"
     },
     {
       "path": "src/shared/limits/historyModel.js",
@@ -51,9 +51,9 @@
     },
     {
       "path": "src/shared/clientCatalog.js",
-      "sha256": "8c176d4e8c3ce8b0860afefc0980cbb1a4983e72e2010163452325225e4374e4",
+      "sha256": "a51da7c011e77f06c998957f1733230aab513bf324de159a72a054e9418b9e35",
       "sourcePath": "src/shared/clientCatalog.js",
-      "sourceCommit": "6d13b00bd59c944471620e9bb26a7e2b83baefcb"
+      "sourceCommit": "046b02de6b2f9d4bde8189949fb5735575e3679c"
     },
     {
       "path": "src/shared/limits/windowText.js",
@@ -70,11 +70,11 @@
     },
     {
       "path": "src/shared/fixedPeriodRanges.js",
-      "sha256": "d54b0b6d9074c9635354d122ecc2a2d495d40d01622fe16c4c6ecc4d8bf6207b",
+      "sha256": "cd145ef4122e5e645b0a85ac636530329bf9b12ac9d06e441a6f3570c9a0ab5e",
       "sourcePath": "src/electron/renderer/fixedPeriodRanges.js",
-      "sourceCommit": "61032c03ae283bc09e393624b9046a747d91c403"
+      "sourceCommit": "d1ac436f94363596bee083275300732bac5172bc"
     }
   ],
-  "upstreamVersion": "0.108.0",
-  "upstreamCommit": "ef5387ae6b5f3fb0a00cbf2343cf9f18bdf1d7d4"
+  "upstreamVersion": "0.109.0",
+  "upstreamCommit": "2d2062ffa11dd8c5b7609eac2f61283a55380fa2"
 }
