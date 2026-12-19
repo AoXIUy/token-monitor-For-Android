@@ -79,6 +79,7 @@ export const PROVIDER_LABELS: Record<string, string> = {
   opendesign: 'OpenDesign',
   thirdparty: 'Third-party APIs',
   gemini: 'Gemini',
+  hermes: 'Hermes',
 };
 
 export function providerName(id?: string): string {
@@ -180,6 +181,12 @@ export function clientTone(client?: string): {
         text: 'tm-tone-amber',
         dot: 'bg-[#8090a6]',
         bar: 'from-[#8090a6] to-[#a3adbb]',
+      };
+    case 'hermes':
+      return {
+        text: 'tm-tone-amber',
+        dot: 'bg-[#d4af37]',
+        bar: 'from-[#d4af37] to-[#f1d973]',
       };
     case 'grok':
       return {

@@ -61,7 +61,11 @@
     const code = String(currency || 'USD').trim().toUpperCase();
     if (code === 'CREDITS') return balance.formatMoney(number, code);
     const meta = currencyApi?.CURRENCY_RATES?.[code];
-    if (meta) return `${meta.symbol}${number.toFixed(meta.fractionDigits)}`;
+    if (meta) {
+      return currencyApi?.formatCurrencyAmount
+        ? currencyApi.formatCurrencyAmount(number, code, meta.fractionDigits)
+        : `${meta.symbol}${number.toFixed(meta.fractionDigits)}`;
+    }
     return balance.formatMoney(number, currency);
   }
   function escape(value) {

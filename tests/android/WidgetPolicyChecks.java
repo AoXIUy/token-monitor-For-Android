@@ -11,6 +11,13 @@ public final class WidgetPolicyChecks {
     public static void main(String[] args) {
         check("Gemini CLI".equals(WidgetLayoutPolicy.clientLabel("gemini")));
         check("Gemini".equals(WidgetLayoutPolicy.providerLabel("gemini", "")));
+        check("Gemini".equals(WidgetLayoutPolicy.providerLabel("gemini", "web")));
+        check("Hermes Agent".equals(WidgetLayoutPolicy.clientLabel("hermes")));
+        check("Hermes".equals(WidgetLayoutPolicy.providerLabel("hermes", "oauth")));
+        check("月度".equals(WidgetLayoutPolicy.windowLabel("hermes", "billing", "Monthly")));
+        check("大模型".equals(WidgetLayoutPolicy.windowLabel("hermes", "billing", "Large models")));
+        check("月度额度".equals(WidgetLayoutPolicy.windowLabel("hermes", "billing", "Monthly credits")));
+        check("账期".equals(WidgetLayoutPolicy.windowLabel("hermes", "billing", "Untrusted Custom")));
         check("Mistral Vibe".equals(WidgetLayoutPolicy.clientLabel("mistral")));
         check("Mistral".equals(WidgetLayoutPolicy.providerLabel("mistral", "web")));
         check("Prime Agent".equals(WidgetLayoutPolicy.clientLabel("prime-agent")));
@@ -75,6 +82,8 @@ public final class WidgetPolicyChecks {
         check("—".equals(WidgetLayoutPolicy.moneyUsd(Double.NaN)));
         check("$0.00".equals(WidgetLayoutPolicy.moneyUsd(0.0)));
         check("$12.46".equals(WidgetLayoutPolicy.moneyUsd(12.456)));
+        check("$1,234.56".equals(WidgetLayoutPolicy.moneyUsd(1234.56)));
+        check("$1,000,000.00".equals(WidgetLayoutPolicy.moneyUsd(1000000.0)));
 
         check("Claude".equals(WidgetLayoutPolicy.providerLabel("claude", null)));
         check("Claude".equals(WidgetLayoutPolicy.clientLabel("claude")));

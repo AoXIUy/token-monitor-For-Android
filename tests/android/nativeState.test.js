@@ -420,7 +420,10 @@ test('limitAccountPresentation sanitizes custom labels/order and resets on recon
           'sha256:one': '  Work   Account  ',
           'sha256:cleared': '   ',
           'sha256:email': 'user@example.com',
+          'sha256:bad-at': 'team @ work',
+          'sha256:long-email': `${'a'.repeat(55)}@example.com`,
           'sha256:url': 'https://evil.example/path',
+          'sha256:scheme': 'javascript://alert(1)',
           '': 'blank-key',
           '  untrimmed ': 'bad-key',
         },
@@ -452,6 +455,7 @@ test('limitAccountPresentation sanitizes custom labels/order and resets on recon
       labels: {
         'sha256:one': 'Work Account',
         'sha256:cleared': '',
+        'sha256:email': 'user@example.com',
       },
       order: ['sha256:one', 'sha256:two'],
     },

@@ -488,6 +488,25 @@ export function createDemoPayload(nowMs: number = Date.now()): {
       ],
     },
     {
+      provider: 'gemini', accountKey: 'sha256:demo-gemini-web', source: 'web',
+      sourceDeviceId: 'mbp-m4-max', planLabel: 'Pro', status: 'ok', updatedAt: nowIso,
+      windows: [
+        { kind: 'session', label: '5-hour', windowMinutes: 300, usedPercent: 24, resetsAt: inThreeHours },
+        { kind: 'weekly', label: 'Weekly', windowMinutes: 10080, usedPercent: 41, resetsAt: inFourDays },
+      ],
+    },
+    {
+      provider: 'hermes', accountKey: 'sha256:demo-hermes-nous', source: 'oauth',
+      sourceDeviceId: 'linux-ws-01', accountName: 'Nous Research', planLabel: 'Pro', status: 'ok', updatedAt: nowIso,
+      windows: [
+        { kind: 'daily', label: 'Daily', limitId: 'hermes-day', windowMinutes: 1440, usedPercent: 18, resetsAt: tomorrowStart },
+        { kind: 'weekly', label: 'Weekly', limitId: 'hermes-week', windowMinutes: 10080, usedPercent: 36, resetsAt: inFourDays },
+        { kind: 'billing', label: 'Monthly', limitId: 'hermes-month', usedPercent: 45, resetsAt: nextMonthStart },
+        { kind: 'billing', label: 'Large models', limitId: 'hermes-top_tier', usedPercent: 28, resetsAt: nextMonthStart },
+        { kind: 'billing', metric: 'credits', label: 'Top-up credits', limitId: 'hermes-credits', remaining: 18.5, currency: 'USD', showMeter: false },
+      ],
+    },
+    {
       provider: 'hark', accountKey: 'sha256:demo-hark-session', source: 'web', sourceDeviceId: 'mbp-m4-max',
       planLabel: 'Hark Pro', status: 'ok', updatedAt: nowIso,
       windows: [

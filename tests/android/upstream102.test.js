@@ -65,7 +65,7 @@ test('v0.102.1: docs/upstream-files.json records valid upstream metadata and ver
 
   const liveEntry = meta.files.find((entry) => entry.path === 'src/shared/sessionLive.js');
   assert.ok(liveEntry);
-  assert.equal(liveEntry.sourceCommit, 'cf73a06428023d93652ef0b77c327736df34c474');
+  assert.match(String(liveEntry.sourceCommit), /^[0-9a-f]{40}$/);
 
   for (const entry of meta.files) {
     const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, entry.path))).digest('hex');

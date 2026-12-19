@@ -132,26 +132,34 @@ function isValidPresentationKey(key) {
   return typeof key === 'string' && key.trim() === key && key.length > 0 && key.length <= 256;
 }
 
-/** @param {unknown} label */
-function sanitizePresentationLabel(label) {
+const PRESENTATION_EMAIL_NAME = /^[\p{L}\p{M}\p{N}!#$%&'*+/=?^_`{|}~.-]+@[\p{L}\p{M}\p{N}.-]+$/u;
+
+/** @param {unknown} label @param {{ allowEmail?: boolean }} [options] */
+function sanitizePresentationLabel(label, { allowEmail = false } = {}) {
   if (typeof label !== 'string' || label.length > 256) return null;
-  const trimmed = label.replace(/\s+/g, ' ').trim();
-  if (!trimmed) return '';
-  if (/https?:\/\//i.test(trimmed) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(trimmed)) {
-    return null;
+  const normalized = label.trim().normalize('NFC');
+  if (!normalized) return '';
+  if (/[a-z][a-z0-9+.-]*:\/\//i.test(normalized.normalize('NFKC'))) return null;
+  if (normalized.includes('@')) {
+    if (!allowEmail) return null;
+    return PRESENTATION_EMAIL_NAME.test(normalized) && Array.from(normalized).length <= 64
+      ? normalized
+      : null;
   }
+  const trimmed = normalized.replace(/\s+/g, ' ').trim();
+  if (!trimmed) return '';
   return Array.from(trimmed).slice(0, 32).join('');
 }
 
-/** @param {unknown} rawMap @returns {Record<string, string>} */
-function sanitizePresentationLabelMap(rawMap) {
+/** @param {unknown} rawMap @param {{ allowEmail?: boolean }} [options] @returns {Record<string, string>} */
+function sanitizePresentationLabelMap(rawMap, options = {}) {
   /** @type {Record<string, string>} */
   const out = {};
   if (!isPlainObject(rawMap)) return out;
   const entries = Object.entries(/** @type {Record<string, unknown>} */ (rawMap))
     .filter(([key]) => isValidPresentationKey(key));
   for (const [key, value] of entries.slice(-200)) {
-    const sanitized = sanitizePresentationLabel(value);
+    const sanitized = sanitizePresentationLabel(value, options);
     if (sanitized !== null) out[key] = sanitized;
   }
   return out;
@@ -167,8 +175,10 @@ export function sanitizeLimitAccountPresentation(raw) {
     if (providerCount >= 100) break;
     if (!/^[a-z][a-z0-9-]{0,31}$/.test(providerId) || !isPlainObject(group)) continue;
     const rawGroup = /** @type {Record<string, unknown>} */ (group);
-    const labels = sanitizePresentationLabelMap(rawGroup.labels);
-    const planLabels = providerId === 'antigravity' ? sanitizePresentationLabelMap(rawGroup.planLabels) : {};
+    const labels = sanitizePresentationLabelMap(rawGroup.labels, { allowEmail: true });
+    const planLabels = providerId === 'antigravity'
+      ? sanitizePresentationLabelMap(rawGroup.planLabels, { allowEmail: false })
+      : {};
     /** @type {string[]} */
     const order = [];
     if (Array.isArray(rawGroup.order)) {

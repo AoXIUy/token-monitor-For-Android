@@ -93,8 +93,8 @@ test('Android quota supports used/remaining toggle, Cursor labels, v0.92 windowT
   assert.equal(M.quota({ provider: 'zai' }, { kind: 'daily', remaining: 400, limit: 1000, usedPercent: 60 }).detail, '600 / 1K');
   assert.equal(M.quota({ provider: 'kimi' }, { kind: 'billing', usedPercent: 70, detail: 'Kimi 40% · Code 60%' }).detail, 'Kimi 40% · Code 60%');
 
-  assert.equal(M.money(29000, 'KRW'), '₩29000');
-  assert.equal(M.money(29000, 'JPY'), 'JP¥29000');
+  assert.equal(M.money(29000, 'KRW'), '₩29,000');
+  assert.equal(M.money(29000, 'JPY'), 'JP¥29,000');
   assert.equal(M.money(20, 'EUR'), '€20.00');
   assert.deepEqual(M.limitSpend({ provider: 'deepseek', balance: { currency: 'CNY', monthSpend: 10, searchSpend: 1.25, fetchSpend: 0.45 } }), [
     { key: 'monthSpend', label: '本月', value: '¥10.00' },
@@ -111,7 +111,7 @@ test('Android quota supports used/remaining toggle, Cursor labels, v0.92 windowT
     vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../src/shared', file), 'utf8'), browser, { filename: file });
   }
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../app/src/main/assets/model.js'), 'utf8'), browser);
-  assert.equal(browser.window.MonitorModel.money(29000, 'KRW'), '₩29000');
+  assert.equal(browser.window.MonitorModel.money(29000, 'KRW'), '₩29,000');
   assert.equal(browser.window.MonitorModel.quota({ provider: 'cursor' }, { kind: 'weekly', label: 'Included usage', usedPercent: 10 }).label, 'Weekly');
   assert.equal(browser.window.MonitorModel.limitHasHistory({ provider: 'cline', status: 'notConfigured', windows: [] }), false);
 });

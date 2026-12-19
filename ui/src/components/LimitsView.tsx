@@ -1613,7 +1613,8 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
                       {!preferEmailPrimary &&
                         (account.displayName || provider.accountName) &&
-                        provider.accountEmail && (
+                        provider.accountEmail &&
+                        accountTitle?.toLowerCase() !== provider.accountEmail.toLowerCase() && (
                           <p className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate pl-9">
                             {provider.accountEmail}
                           </p>

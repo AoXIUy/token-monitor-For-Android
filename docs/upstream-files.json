@@ -26,9 +26,9 @@
     },
     {
       "path": "src/shared/sessionLive.js",
-      "sha256": "68294bf00ef3c56d854b795ba6717c3410be4447e6b6c126e2732f00c22ed2cb",
+      "sha256": "7ed20aa19648443485da39663916bb19256d7bd7e76d8422ba159693a0d56008",
       "sourcePath": "src/shared/sessionLive.js",
-      "sourceCommit": "cf73a06428023d93652ef0b77c327736df34c474"
+      "sourceCommit": "3fd96d3ff51cff0a182a9c332994c456a339bc50"
     },
     {
       "path": "src/shared/limits/windowLabels.js",
@@ -38,15 +38,15 @@
     },
     {
       "path": "src/shared/currency.js",
-      "sha256": "861f5c66e6f30f3f76ce672ebf0a9f80fa989caf9faaebc77f7bd050cdc1746f",
+      "sha256": "d9d0c01cbd8bb3eb7ddaddc759c24281f22847ae83482f280b6565a12bd775ff",
       "sourcePath": "src/shared/currency.js",
-      "sourceCommit": "ad3f1881c256bfa7a3f0f3713d487777067801f8"
+      "sourceCommit": "aeb8ff33861825e66ebd694934e7670523794dfc"
     },
     {
       "path": "src/shared/limits/historyModel.js",
-      "sha256": "6dc2027391cb79628b2d32d973a8cf92e682f73a011cf957699db6ab41dc5fcf",
+      "sha256": "dd757bf255a3868487b8fa0737c30a1a52f02ffc0f3c1c79b0ac158ce1af9b2b",
       "sourcePath": "src/electron/renderer/limits/historyModel.js",
-      "sourceCommit": "82e00510cf93fc61415571ccc04d4ab58e68202f",
+      "sourceCommit": "795b83f1d9a25a1dbbfb92cedb9faec17c62f2fc",
       "transformation": "Rebase CommonJS require('../../../shared/limits/windowLabels') to require('./windowLabels'); browser API unchanged"
     },
     {
@@ -75,6 +75,6 @@
       "sourceCommit": "d1ac436f94363596bee083275300732bac5172bc"
     }
   ],
-  "upstreamVersion": "0.109.0",
-  "upstreamCommit": "2d2062ffa11dd8c5b7609eac2f61283a55380fa2"
+  "upstreamVersion": "0.110.0",
+  "upstreamCommit": "3a328036ffe32c01ca8d09579b058ad5d0acc9b6"
 }

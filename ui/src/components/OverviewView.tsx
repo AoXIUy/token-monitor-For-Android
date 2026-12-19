@@ -1421,7 +1421,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                         now,
                                         win.boundaryKind === 'expiry' ? '已到期' : '即将重置',
                                       )
-                                    : win?.resetDescription || '';
+                                    : wq.description ?? (win?.resetDescription || '');
                                   return (
                                     <div
                                       key={`${wq.label}-${wIdx}`}

@@ -3055,6 +3055,79 @@ public final class StartupTest {
         awaitScript("document.body.innerText.includes('到账 $10.00')");
     }
 
+    @Test
+    public void v0110LimitsDigitGroupingAndEmailNamesRenderInWebView() throws Exception {
+        awaitConnectionPage();
+        String nowIso = java.time.Instant.now().toString();
+        org.json.JSONObject today = new org.json.JSONObject()
+                .put("totalTokens", 4_200_000)
+                .put("costUsd", 1234.5)
+                .put("clients", new org.json.JSONObject().put("hermes", 2_200_000).put("gemini", 2_000_000))
+                .put("clientCosts", new org.json.JSONObject().put("hermes", 700.25).put("gemini", 534.25));
+        org.json.JSONObject periods = new org.json.JSONObject().put("today", today);
+        org.json.JSONObject limits = new org.json.JSONObject().put("providers", new org.json.JSONArray()
+                .put(new org.json.JSONObject()
+                        .put("provider", "hermes")
+                        .put("accountKey", "sha256:hermes-main")
+                        .put("accountEmail", "ops@nous.example")
+                        .put("source", "oauth")
+                        .put("planLabel", "Pro")
+                        .put("status", "ok")
+                        .put("updatedAt", nowIso)
+                        .put("windows", new org.json.JSONArray()
+                                .put(new org.json.JSONObject().put("kind", "daily").put("label", "Daily").put("usedPercent", 18))
+                                .put(new org.json.JSONObject().put("kind", "billing").put("label", "Large models").put("usedPercent", 28))
+                                .put(new org.json.JSONObject().put("kind", "billing").put("metric", "credits").put("label", "Top-up credits").put("remaining", 1250.5).put("currency", "USD").put("showMeter", false))))
+                .put(new org.json.JSONObject()
+                        .put("provider", "gemini")
+                        .put("accountKey", "sha256:gemini-web")
+                        .put("source", "web")
+                        .put("planLabel", "Pro")
+                        .put("status", "ok")
+                        .put("updatedAt", nowIso)
+                        .put("windows", new org.json.JSONArray()
+                                .put(new org.json.JSONObject().put("kind", "session").put("label", "5-hour").put("usedPercent", 24))
+                                .put(new org.json.JSONObject().put("kind", "weekly").put("label", "Weekly").put("usedPercent", 41))))
+                .put(new org.json.JSONObject()
+                        .put("provider", "muse")
+                        .put("accountKey", "sha256:muse-web")
+                        .put("source", "web")
+                        .put("status", "ok")
+                        .put("updatedAt", nowIso)
+                        .put("windows", new org.json.JSONArray()
+                                .put(new org.json.JSONObject().put("kind", "billing").put("metric", "credits").put("label", "Additional allowance").put("remaining", 15).put("currency", "USD").put("showMeter", false).put("resetDescription", "3B tokens left")))));
+        String statsJson = new org.json.JSONObject()
+                .put("subscriptionsUpdatedAt", "")
+                .put("periods", periods)
+                .put("limits", limits)
+                .put("devices", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("deviceId", "v110-pc").put("updatedAt", nowIso).put("stale", false).put("periods", periods).put("limits", limits)))
+                .toString();
+        String presentationJson = new org.json.JSONObject()
+                .put("hermes", new org.json.JSONObject()
+                        .put("labels", new org.json.JSONObject().put("sha256:hermes-main", "ops@nous.example"))
+                        .put("order", new org.json.JSONArray().put("sha256:hermes-main")))
+                .toString();
+
+        evaluate("window.receiveNative({type:'connection',url:'https://monitor.example.com'})");
+        evaluate("window.receiveNative({type:'limitAccountPresentation',data:" + presentationJson + "})");
+        evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsJson + "})");
+
+        // Overview shows grouped cost ($1,234.50), Hermes & Gemini labels, and Muse additional tokens without raw reset note (#2161, #2105).
+        awaitScript("document.body.innerText.includes('$1,234.50') && document.body.innerText.includes('3B Tokens') && !document.body.innerText.includes('3B tokens left')");
+
+        // Limits tab renders Hermes windows & grouped credit balance, Gemini Pro, and single non-duplicated email account name (#2115, #2135, #2165).
+        evaluate("document.querySelector('[data-page=\"limits\"]').click()");
+        awaitScript("document.querySelectorAll('[data-limit-account]').length === 3 && document.body.innerText.includes('Large models') && document.body.innerText.includes('$1,250.50')");
+        assertEquals("true", evaluate("(() => {"
+                + " const hermesCard = Array.from(document.querySelectorAll('[data-limit-account]')).find(el => el.innerText.includes('Hermes'));"
+                + " const geminiCard = Array.from(document.querySelectorAll('[data-limit-account]')).find(el => el.innerText.includes('Gemini'));"
+                + " if (!hermesCard || !geminiCard) return false;"
+                + " const emailOccurrences = hermesCard.innerText.split('ops@nous.example').length - 1;"
+                + " return emailOccurrences === 1 && hermesCard.innerText.includes('Top-up credits') && geminiCard.innerText.includes('5-hour') && geminiCard.innerText.includes('Weekly');"
+                + " })()"));
+    }
+
     private static String sha256HexText(String value) throws Exception {
         byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(value.getBytes(StandardCharsets.UTF_8));

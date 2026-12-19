@@ -47,7 +47,7 @@ final class WidgetLayoutPolicy {
 
     static String moneyUsd(Double value) {
         if (value == null || !Double.isFinite(value) || value < 0) return "—";
-        return String.format(Locale.US, "$%.2f", value);
+        return String.format(Locale.US, "$%,.2f", value);
     }
 
     /** Allowlist known provider IDs so custom or sensitive Hub strings never enter widget storage. */
@@ -89,6 +89,7 @@ final class WidgetLayoutPolicy {
             case "qoder", "qodercn" -> "Qoder";
             case "mimo" -> "MiMo";
             case "gemini" -> "Gemini";
+            case "hermes" -> "Hermes";
             case "prime-agent" -> "Prime Agent";
             case "jcode" -> "Jcode";
             case "junie" -> "Junie";
@@ -116,6 +117,7 @@ final class WidgetLayoutPolicy {
 
     static String clientLabel(String client) {
         if ("gemini".equals(client)) return "Gemini CLI";
+        if ("hermes".equals(client)) return "Hermes Agent";
         if ("mistral".equals(client)) return "Mistral Vibe";
         if ("qodercn".equals(client)) return "Qoder CN";
         if ("openclaw".equals(client)) return "OpenClaw";
@@ -127,6 +129,11 @@ final class WidgetLayoutPolicy {
         if ("notion".equals(provider)) {
             if ("Standard".equals(label)) return "Standard";
             if ("Select".equals(label)) return "Select";
+        }
+        if ("hermes".equals(provider)) {
+            if ("Monthly".equals(label)) return "月度";
+            if ("Large models".equals(label)) return "大模型";
+            if ("Monthly credits".equals(label)) return "月度额度";
         }
         return windowLabel(kind);
     }
