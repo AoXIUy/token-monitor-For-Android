@@ -86,6 +86,8 @@ public final class MainActivity extends Activity {
     private boolean busy;
     private boolean subscriptionsRequested;
     private boolean lastImeVisible;
+    private Object backInvokedCallback;
+    private boolean backCallbackRegistered;
     private int generation;
     private int failures;
     private String subscriptionVersion;
@@ -160,7 +162,30 @@ public final class MainActivity extends Activity {
             viewport.addView(message, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+            backInvokedCallback = (android.window.OnBackInvokedCallback) this::back;
+        }
+    }
+
+    @Override public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        boolean dark = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        applyThemeChrome(ThemePolicy.resolve(DisplayPrefs.theme(this), dark));
+        if (viewport != null) viewport.requestApplyInsets();
+        if (ready && !isDestroyed()) {
+            displayPrefsChanged(dark);
+        }
+    }
+
+    private void setBackInterceptEnabled(boolean enabled) {
+        if (android.os.Build.VERSION.SDK_INT < 33 || backInvokedCallback == null) return;
+        android.window.OnBackInvokedCallback callback = (android.window.OnBackInvokedCallback) backInvokedCallback;
+        if (enabled && !backCallbackRegistered) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            backCallbackRegistered = true;
+        } else if (!enabled && backCallbackRegistered) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(callback);
+            backCallbackRegistered = false;
         }
     }
 
@@ -256,7 +281,7 @@ public final class MainActivity extends Activity {
             if (!"true".equals(result)) finish();
         });
     }
-    // Legacy devices only; API 33+ registers OnBackInvokedDispatcher in onCreate.
+    // Legacy devices only; API 33+ dynamically toggles OnBackInvokedDispatcher via setBackInterceptEnabled.
     @SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { back(); }
 
@@ -366,12 +391,20 @@ public final class MainActivity extends Activity {
     }
 
     private JSONObject displayPrefsPayload() throws Exception {
-        return DisplayPrefs.load(this).put("systemDark", isSystemDark());
+        return displayPrefsPayload(isSystemDark());
+    }
+
+    private JSONObject displayPrefsPayload(boolean systemDark) throws Exception {
+        return DisplayPrefs.load(this).put("systemDark", systemDark);
     }
 
     private void displayPrefsChanged() {
+        displayPrefsChanged(isSystemDark());
+    }
+
+    private void displayPrefsChanged(boolean systemDark) {
         try {
-            emit(displayPrefsPayload().put("type", "displayPrefs"));
+            emit(displayPrefsPayload(systemDark).put("type", "displayPrefs"));
         } catch (Exception ignored) { }
     }
 
@@ -603,6 +636,7 @@ public final class MainActivity extends Activity {
                 if (stats.optJSONObject("periods") == null || stats.optJSONArray("devices") == null) {
                     throw new HubClient.HubError(200, "响应不是有效的 Hub 统计数据");
                 }
+                final long statsReceivedAt = System.currentTimeMillis();
                 String marker = stats.has("subscriptionsUpdatedAt") ? stats.getString("subscriptionsUpdatedAt") : previousVersion;
                 JSONObject subscriptions = null;
                 String subscriptionError = "";
@@ -732,6 +766,7 @@ public final class MainActivity extends Activity {
                             approvalAlertsState(finalApprovalItems);
                         }
                     } catch (Exception ignored) { }
+                    SessionMonitorService.ingestForegroundSnapshot(destination, stats, statsReceivedAt, fetchedApprovals);
                     status("online", "已连接 · 每 5 秒更新");
                     main.postDelayed(poll, subscriptionsRequested ? 0 : 5000);
                 });
@@ -817,8 +852,13 @@ public final class MainActivity extends Activity {
                             .put("showRemaining", parsed.optBoolean("showRemaining", false))
                             .put("hiddenAccountHashes", sanitizeHiddenAccountHashes(parsed.optJSONArray("hiddenAccountHashes")))
                             .put("historyWindows", sanitizeHistoryWindows(parsed.optJSONObject("historyWindows")));
-                    getSharedPreferences("limits-prefs", MODE_PRIVATE).edit().putString("prefs", clean.toString()).commit();
+                    getSharedPreferences("limits-prefs", MODE_PRIVATE).edit().putString("prefs", clean.toString()).apply();
                 } catch (Exception ignored) { }
+            });
+        }
+        @JavascriptInterface public void setBackInterceptEnabled(boolean enabled) {
+            main.post(() -> {
+                if (!isDestroyed()) MainActivity.this.setBackInterceptEnabled(enabled);
             });
         }
         private interface ProfileMutation {
@@ -2192,6 +2232,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
+        SessionMonitorService.setForegroundActive(true);
         if (web != null) web.onResume();
         foregroundChanged();
         try {
@@ -2218,6 +2259,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onStop() {
         foreground = false;
+        SessionMonitorService.setForegroundActive(false);
         if (updates != null) updates.pause();
         cancel();
         foregroundChanged();
@@ -2225,6 +2267,8 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
     @Override protected void onDestroy() {
+        SessionMonitorService.setForegroundActive(false);
+        setBackInterceptEnabled(false);
         caDrafts.clear();
         pendingCaDraftPayload = null;
         clearFixedRangeCaches();

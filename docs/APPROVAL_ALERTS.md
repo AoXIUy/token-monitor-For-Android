@@ -12,8 +12,8 @@ Token Monitor for Android 为**严格只读**客户端。开启可选的「审�
    - `POST /api/approval-alerts`（仅电脑端 Agent / 桌面端写入）将提醒放入内存环形队列，固定 TTL 为 2 分钟，全局最多 32 条、单设备最多 8 条；设备断开连接或关闭开关时清理。不写入历史数据库。
    - `GET /api/approval-alerts`（Android 只读读取）返回未过期的提醒列表 `{ ok, enabled, alerts }`；不会向电脑端发送任何写入或决策状态。
 3. **Android 只读接收与展示**：
-   - 开关默认关闭，保存在 `ApprovalStore`（`SharedPreferences("approval-alerts")`）。开启后复用现有 5 秒 GET 轮询与前台刷新读取 `GET /api/approval-alerts`。
-   - 对每条未提示过的提醒 ID，通过 `ApprovalStore.claim(destination, id)`（最多保留 128 条哈希）在 `session-approvals` 高优先级通知通道发送**一次性只读通知**（锁屏公开版本隐藏项目和命令细节；无“允许/拒绝”按钮，仅支持点击打开应用并切换到「总览」页）。
+   - 开关默认关闭，保存在 `ApprovalStore`（`SharedPreferences("approval-alerts")`，进程级静态互斥锁保护）。开启后会启动 `SessionMonitorService`（`dataSync` 前台服务）保障后台送达；前台 `MainActivity` 活跃时直接复用前台 5 秒刷新读取 `GET /api/approval-alerts` 并抑制后台服务重复请求，退入后台后由 `SessionMonitorService` 无缝接管每 5 秒轮询。
+   - 对每条未提示过的提醒 ID，通过 `ApprovalStore.claim(destination, id)`（最多保留 128 条哈希，存储异常时 fail-closed 返回 `false` 以防重复刷屏）在 `session-approvals` 高优先级通知通道发送**一次性只读通知**（锁屏公开版本隐藏项目和命令细节；无“允许/拒绝”按钮，仅支持点击打开应用并切换到「总览」页）。
    - 「总览」页顶部卡片展示设备名、Codex / Antigravity 来源、工具、项目、命令与相对时间，提示「请前往电脑端确认」，支持在本地「收起」单条卡片。
 
 ## 安全与只读边界

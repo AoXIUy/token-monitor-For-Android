@@ -19,6 +19,9 @@ import java.util.concurrent.Executors;
 public final class SessionMonitorService extends Service {
     static final String ACTION_STOP = "com.tokenmonitor.android.STOP_MONITOR";
     static final String ACTION_SYNC = "com.tokenmonitor.android.SYNC_MONITOR";
+    private static final long FOREGROUND_FRESH_MS = 8_000L;
+    private static volatile SessionMonitorService activeInstance;
+    private static volatile boolean foregroundActive;
     private static volatile boolean running;
     private static volatile String currentTitle = "Token Monitor · 完成提醒";
     private static volatile String currentMessage = "";
@@ -37,6 +40,18 @@ public final class SessionMonitorService extends Service {
     static long lastReadAt() { return lastReadAt; }
     static String message(Context context) {
         return new MonitorPreferences(context).message();
+    }
+    static void setForegroundActive(boolean active) {
+        foregroundActive = active;
+        if (!active) {
+            SessionMonitorService service = activeInstance;
+            if (service != null && running) service.resumeBackgroundPolling();
+        }
+    }
+    static void ingestForegroundSnapshot(ConnectionSpec destination, JSONObject stats, long receivedAt, boolean approvalsSynced) {
+        SessionMonitorService service = activeInstance;
+        if (service == null || !running || destination == null || stats == null) return;
+        service.acceptForegroundSnapshot(destination, stats, receivedAt, approvalsSynced);
     }
     static void stop(Context context, String reason, boolean clearNotifications) {
         new MonitorPreferences(context).state(false, reason);
@@ -109,6 +124,7 @@ public final class SessionMonitorService extends Service {
                     : "正在连接 Hub，建立后台监控…";
             if (Build.VERSION.SDK_INT >= 29) startForeground(SessionNotifications.MONITOR_ID, SessionNotifications.ongoing(this, currentTitle, currentMessage), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
             else startForeground(SessionNotifications.MONITOR_ID, SessionNotifications.ongoing(this, currentTitle, currentMessage));
+            activeInstance = this;
             running = true;
             if (wantCompletions) preferences.state(true, currentMessage);
             main.post(poll);
@@ -145,12 +161,94 @@ public final class SessionMonitorService extends Service {
                 SessionNotifications.ongoing(this, title, value));
     }
 
+    private void resumeBackgroundPolling() {
+        main.post(() -> {
+            if (!running || foregroundActive) return;
+            long age = lastReadAt > 0 ? Math.max(0L, System.currentTimeMillis() - lastReadAt) : 5000L;
+            long delay = Math.max(0L, 5000L - age);
+            main.removeCallbacks(poll);
+            main.postDelayed(poll, delay);
+        });
+    }
+
+    private void acceptForegroundSnapshot(ConnectionSpec destination, JSONObject stats, long receivedAt, boolean approvalsSynced) {
+        main.post(() -> {
+            if (!running || connection == null || !connection.trustFingerprint().equals(destination.trustFingerprint())) return;
+            final boolean wantCompletions = preferences.enabled();
+            final boolean wantApprovals = approvalStore.enabled();
+            if (!wantCompletions && !wantApprovals) {
+                finishAll(preferences.message(), false);
+                return;
+            }
+            // Only suppress background polling when every enabled channel was covered by the foreground read.
+            if (wantApprovals && !approvalsSynced) return;
+            final int epoch = generation;
+            final SessionCompletionTracker detector = tracker;
+            network.execute(() -> {
+                List<SessionCompletionTracker.Observation> completed = null;
+                if (wantCompletions) {
+                    completed = detector.accept(CompletionObservations.fromStats(stats, receivedAt), receivedAt);
+                }
+                final List<SessionCompletionTracker.Observation> finalCompleted = completed;
+                main.post(() -> {
+                    if (epoch != generation || !running) return;
+                    try {
+                        ConnectionSpec saved = new ConnectionStore(this).load();
+                        boolean stillCompletions = preferences.enabled();
+                        boolean stillApprovals = approvalStore.enabled();
+                        if (saved == null || !saved.trustFingerprint().equals(destination.trustFingerprint())) {
+                            finishAll("Hub 连接已变更，请重新开启监控", true);
+                            return;
+                        }
+                        if (!stillCompletions && !stillApprovals) {
+                            finishAll(preferences.message(), false);
+                            return;
+                        }
+                        if (stillCompletions && !SessionNotifications.allowed(this)) {
+                            preferences.state(false, "通知权限已关闭，完成提醒已暂停");
+                            stillCompletions = false;
+                        }
+                        if (stillApprovals && !SessionNotifications.approvalsAllowed(this)) {
+                            approvalStore.saveState(false, "error", "通知权限已关闭，审批提醒已暂停");
+                            ApprovalNotifications.cancelAll(this);
+                            stillApprovals = false;
+                        }
+                        if (!stillCompletions && !stillApprovals) {
+                            finishAll("通知权限已关闭，后台监控已暂停", true);
+                            return;
+                        }
+                        failures = 0;
+                        lastReadAt = receivedAt;
+                        refreshOngoingText(stillCompletions, stillApprovals, null);
+                        if (stillCompletions && finalCompleted != null) {
+                            for (SessionCompletionTracker.Observation row : finalCompleted) {
+                                if (preferences.claim(destination.trustFingerprint(), row.eventId())) {
+                                    SessionNotifications.completion(this, destination.trustFingerprint(), row);
+                                }
+                            }
+                        }
+                        main.removeCallbacks(poll);
+                        main.postDelayed(poll, 5000);
+                    } catch (Exception error) {
+                        finishAll("通知状态保存失败，监控已暂停，请检查存储和通知权限", true);
+                    }
+                });
+            });
+        });
+    }
+
     private void tick() {
         if (!running) return;
         final boolean wantCompletions = preferences.enabled();
         final boolean wantApprovals = approvalStore.enabled();
         if (!wantCompletions && !wantApprovals) {
             finishAll(preferences.message(), false);
+            return;
+        }
+        // Avoid duplicating 5-second Hub GETs while MainActivity is actively feeding fresh foreground snapshots.
+        if (foregroundActive && lastReadAt > 0 && (System.currentTimeMillis() - lastReadAt) < FOREGROUND_FRESH_MS) {
+            main.removeCallbacks(poll);
+            main.postDelayed(poll, 5000);
             return;
         }
         final int epoch = generation;
@@ -292,6 +390,7 @@ public final class SessionMonitorService extends Service {
     }
 
     private void finishAll(String reason, boolean disableApprovals) {
+        if (activeInstance == this) activeInstance = null;
         running = false;
         currentMessage = reason;
         generation++;
@@ -311,6 +410,7 @@ public final class SessionMonitorService extends Service {
     }
 
     @Override public void onDestroy() {
+        if (activeInstance == this) activeInstance = null;
         running = false;
         generation++;
         main.removeCallbacks(poll);

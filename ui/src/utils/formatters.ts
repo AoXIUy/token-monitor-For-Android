@@ -101,7 +101,15 @@ export function clientTone(client?: string): {
         dot: 'bg-[#cc7c5e]',
         bar: 'from-[#cc7c5e] to-[#e0987c]',
       };
+    case 'goose':
+      return {
+        text: 'tm-tone-orange',
+        dot: 'bg-[#fb923c]',
+        bar: 'from-[#fb923c] to-[#fdba74]',
+      };
     case 'stepfun':
+    case 'proma':
+    case 'lmstudio':
       return {
         text: 'tm-tone-violet',
         dot: 'bg-[#a78bfa]',
@@ -110,12 +118,16 @@ export function clientTone(client?: string): {
     case 'cursor':
     case 'opencode':
     case 'copilot':
+    case 'omp':
+    case 'fx':
       return {
         text: 'tm-tone-sky',
         dot: 'bg-[#73bdf5]',
         bar: 'from-[#6ab4f0] to-[#9cd1f9]',
       };
     case 'codex':
+    case 'pi':
+    case 'jcode':
       return {
         text: 'tm-tone-teal',
         dot: 'bg-[#49a3b0]',
@@ -124,6 +136,8 @@ export function clientTone(client?: string): {
     case 'junie':
     case 'opencodereview':
     case 'ollama':
+    case 'senpi':
+    case 'unsloth':
       return {
         text: 'tm-tone-emerald',
         dot: 'bg-[#47e054]',
@@ -138,12 +152,15 @@ export function clientTone(client?: string): {
       };
     case 'zed':
     case 'typesafe':
+    case 'qwen':
+    case 'reasonix':
       return {
         text: 'tm-tone-indigo',
         dot: 'bg-[#5c8bff]',
         bar: 'from-[#5c8bff] to-[#8cbdf8]',
       };
     case 'deepseek':
+    case 'dsh':
       return {
         text: 'tm-tone-blue',
         dot: 'bg-[#4d6bfe]',
@@ -158,6 +175,7 @@ export function clientTone(client?: string): {
       };
     case 'mimo':
     case 'workbuddy':
+    case 'codebuddy':
       return {
         text: 'tm-tone-teal',
         dot: 'bg-[#0dc8a5]',
@@ -183,6 +201,9 @@ export function clientTone(client?: string): {
         bar: 'from-[#8090a6] to-[#a3adbb]',
       };
     case 'hermes':
+    case 'amp':
+    case 'kilo':
+    case 'prime-agent':
       return {
         text: 'tm-tone-amber',
         dot: 'bg-[#d4af37]',
@@ -196,6 +217,9 @@ export function clientTone(client?: string): {
       };
     case 'minimax':
     case 'mcode':
+    case 'openclaw':
+    case 'catpaw':
+    case 'cherrystudio':
       return {
         text: 'tm-tone-rose',
         dot: 'bg-[#f23f5d]',
@@ -212,6 +236,7 @@ export function clientTone(client?: string): {
     case 'gemini':
     case 'zai':
     case 'zaiteam':
+    case 'zcode':
     case 'volcengine':
     case 'commandcode':
     case 'hark':
@@ -223,6 +248,7 @@ export function clientTone(client?: string): {
     case 'kiro':
     case 'cline':
     case 'factory':
+    case 'droid':
     case 'opendesign':
     case 'muse':
       return {

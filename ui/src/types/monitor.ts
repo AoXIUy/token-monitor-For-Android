@@ -408,6 +408,7 @@ export interface HubNativeBridge {
   cancelFixedRange?: () => void;
   queryAllTimeProjects?: (requestId: string) => void;
   cancelAllTimeProjects?: () => void;
+  setBackInterceptEnabled?: (enabled: boolean) => void;
   copyText?: (text: string) => boolean;
 }
 

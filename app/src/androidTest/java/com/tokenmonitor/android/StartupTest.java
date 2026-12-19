@@ -3128,6 +3128,58 @@ public final class StartupTest {
                 + " })()"));
     }
 
+    @Test public void customPngSubscriptionIconLoadsUnderCspAndInvertsWithAppThemePolarity() throws Exception {
+        awaitConnectionPage();
+        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888);
+        bmp.eraseColor(android.graphics.Color.BLACK);
+        java.io.ByteArrayOutputStream pngBytes = new java.io.ByteArrayOutputStream();
+        assertTrue(bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, pngBytes));
+        bmp.recycle();
+        String dataUrl = "data:image/png;base64," + android.util.Base64.encodeToString(
+                pngBytes.toByteArray(), android.util.Base64.NO_WRAP);
+
+        String subsPayload = new org.json.JSONObject()
+                .put("subscriptions", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("id", "sub-custom-png")
+                        .put("provider", "custom")
+                        .put("customName", "Custom Icon Service")
+                        .put("customColor", "#06b6d4")
+                        .put("customIcon", dataUrl)
+                        .put("customIconMonochrome", true)
+                        .put("bindingMode", "none")
+                        .put("kind", "subscription")
+                        .put("planName", "Pro")
+                        .put("amountMinor", 2000)
+                        .put("currency", "USD")
+                        .put("interval", "month")
+                        .put("intervalCount", 1)
+                        .put("startDate", "2026-06-01")))
+                .toString();
+
+        evaluate("window.receiveNative({type:'connection',url:'https://monitor.example.com'})");
+        evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + testStats(false) + "})");
+        evaluate("window.receiveNative({type:'subscriptions',data:" + subsPayload + "})");
+        evaluate("window.receiveNative({type:'displayPrefs',theme:'obsidian',systemDark:false})");
+
+        evaluate("document.querySelector('[data-page=\"limits\"]').click()");
+        awaitScript("document.querySelector('[data-quota=\"subscriptions\"]')");
+        evaluate("document.querySelector('[data-quota=\"subscriptions\"]').click()");
+        awaitScript("document.body.innerText.includes('Custom Icon Service')");
+        awaitScript("(() => { const img = document.querySelector('img[src^=\"data:image/png;base64,\"]'); return Boolean(img && img.complete && img.naturalWidth === 64 && img.naturalHeight === 64); })()");
+        // Under obsidian (dark app theme) with OS light mode (systemDark:false), monochrome icon must invert.
+        assertEquals("true", evaluate("(() => {"
+                + " const img = document.querySelector('img[src^=\"data:image/png;base64,\"]');"
+                + " return Boolean(img && getComputedStyle(img).filter.includes('invert(1)'));"
+                + " })()"));
+        // Switching to daylight (light app theme) with OS dark mode (systemDark:true) must NOT invert.
+        evaluate("window.receiveNative({type:'displayPrefs',theme:'daylight',systemDark:true})");
+        awaitScript("document.documentElement.dataset.colorMode === 'light'");
+        assertEquals("true", evaluate("(() => {"
+                + " const img = document.querySelector('img[src^=\"data:image/png;base64,\"]');"
+                + " return Boolean(img && !getComputedStyle(img).filter.includes('invert'));"
+                + " })()"));
+    }
+
     private static String sha256HexText(String value) throws Exception {
         byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(value.getBytes(StandardCharsets.UTF_8));

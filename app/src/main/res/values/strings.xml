@@ -22,9 +22,7 @@
     <string name="widget_cost">费用 · USD</string>
     <string name="widget_cost_short">今日费用</string>
     <string name="widget_cost_partial">费用小计 · USD</string>
-    <string name="widget_cache">缓存读取占比</string>
     <string name="widget_cache_short">缓存占比</string>
-    <string name="widget_devices">近期上报设备</string>
     <string name="widget_devices_short">近期设备</string>
     <string name="widget_seven_day">近 7 日总量</string>
     <string name="widget_seven_day_partial">7日小计</string>

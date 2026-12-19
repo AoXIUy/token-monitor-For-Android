@@ -176,9 +176,9 @@ final class UsageWidgetSnapshot {
                                 finiteNumber(balance, "monthSpend"),
                                 showMeter);
                         if (pct == null) continue;
-                        if (pct >= 85) hasHighUsage = true;
+                        if (WidgetLayoutPolicy.isQuotaWarning(pct)) hasHighUsage = true;
                         String winTitle = WidgetLayoutPolicy.windowLabel(prov.optString("provider"), win.optString("kind", ""), win.optString("label"));
-                        boolean warn = pct >= 85 || !ok;
+                        boolean warn = WidgetLayoutPolicy.isQuotaWarning(pct) || !ok;
                         windowsOut.add(new JSONObject()
                                 .put("label", providerTitle + " · " + winTitle)
                                 .put("percent", pct)

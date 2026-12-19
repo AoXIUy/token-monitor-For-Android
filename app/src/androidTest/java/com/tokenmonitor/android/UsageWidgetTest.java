@@ -327,5 +327,28 @@ public final class UsageWidgetTest {
                         .put("windows", new JSONArray().put(new JSONObject().put("kind", "session").put("usedPercent", 64.0))))));
         JSONObject alibabaSummary = UsageWidgetSnapshot.project(alibabaSource, 2000L, 1900L, false);
         assertEquals("Alibaba Cloud · 会话", alibabaSummary.getJSONArray("quotas").getJSONObject(0).getString("label"));
+
+        // Verify newly synced client IDs map cleanly without collapsing into "其他" and quota alert threshold matches >80%.
+        source.getJSONObject("periods").getJSONObject("today").put("clients", new JSONObject()
+                .put("droid", 300_000)
+                .put("qwen", 200_000)
+                .put("senpi", 100_000));
+        JSONObject modernClients = UsageWidgetSnapshot.project(source, 2000L, 1900L, false);
+        JSONArray modernTop = modernClients.getJSONArray("topClients");
+        assertEquals("Factory Droid", modernTop.getJSONObject(0).getString("label"));
+        assertEquals("Qwen", modernTop.getJSONObject(1).getString("label"));
+        assertEquals("OmO Native", modernTop.getJSONObject(2).getString("label"));
+
+        JSONObject at80 = stats().put("limits", new JSONObject().put("providers", new JSONArray()
+                .put(new JSONObject().put("provider", "claude").put("status", "ok")
+                        .put("windows", new JSONArray().put(new JSONObject().put("kind", "session").put("usedPercent", 80.0))))));
+        assertEquals(0, UsageWidgetSnapshot.project(at80, 2000L, 1900L, false).getInt("quotaAlerts"));
+
+        JSONObject at81 = stats().put("limits", new JSONObject().put("providers", new JSONArray()
+                .put(new JSONObject().put("provider", "claude").put("status", "ok")
+                        .put("windows", new JSONArray().put(new JSONObject().put("kind", "session").put("usedPercent", 81.0))))));
+        JSONObject at81Summary = UsageWidgetSnapshot.project(at81, 2000L, 1900L, false);
+        assertEquals(1, at81Summary.getInt("quotaAlerts"));
+        assertTrue(at81Summary.getJSONArray("quotas").getJSONObject(0).getBoolean("warn"));
     }
 }

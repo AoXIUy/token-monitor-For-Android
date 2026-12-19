@@ -75,7 +75,7 @@
             android:layout_marginStart="5dp"
             android:text="@string/widget_tokens_unit"
             android:textColor="#A3ADBB"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:maxLines="1" />
     </RelativeLayout>
 
@@ -96,7 +96,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/widget_cost_short"
                 android:textColor="#A3ADBB"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end" />
             <TextView
@@ -130,7 +130,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/widget_month_short"
                 android:textColor="#A3ADBB"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end" />
             <TextView
@@ -160,7 +160,7 @@
         android:paddingTop="4dp"
         android:text="@string/widget_connect"
         android:textColor="#A3ADBB"
-        android:textSize="10sp"
+        android:textSize="11sp"
         android:maxLines="1"
         android:ellipsize="end" />
 </LinearLayout>

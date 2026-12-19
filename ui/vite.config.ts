@@ -69,6 +69,7 @@ export default defineConfig({
     target: 'chrome111',
     cssCodeSplit: false,
     modulePreload: false,
+    chunkSizeWarningLimit: 1024,
     rolldownOptions: {
       output: {
         entryFileNames: 'app.js',

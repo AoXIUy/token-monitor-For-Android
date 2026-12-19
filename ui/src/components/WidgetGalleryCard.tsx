@@ -14,6 +14,32 @@ import { SectionHeader, SegmentedControl } from './ui/Primitives';
 type WidgetKindId = 'compact' | 'today' | 'periods' | 'quota';
 type WidgetSizeId = '2x1' | '2x2' | '4x2' | '4x3';
 
+function widgetWindowLabel(providerId?: string, kind?: string, label?: string): string {
+  const provider = (providerId || '').trim().toLowerCase();
+  if (provider === 'minimax' && label === 'Video') return '视频';
+  if (provider === 'notion') {
+    if (label === 'Standard') return 'Standard';
+    if (label === 'Select') return 'Select';
+  }
+  if (provider === 'hermes') {
+    if (label === 'Monthly') return '月度';
+    if (label === 'Large models') return '大模型';
+    if (label === 'Monthly credits') return '月度额度';
+  }
+  return (
+    (
+      {
+        session: '会话',
+        weekly: '周度',
+        daily: '每日',
+        monthly: '月度',
+        billing: '账期',
+        credits: '额度',
+      } as Record<string, string>
+    )[(kind || '').trim()] || '配额'
+  );
+}
+
 interface WidgetGalleryCardProps {
   stats: MonitorStats | null;
   connected: boolean;
@@ -228,23 +254,13 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
         for (const win of MonitorModel.limitWindows(prov)) {
           const q = MonitorModel.quota(prov, win);
           if (q.percent === null) continue;
-          const usedPct = Math.round(q.remaining ? 100 - q.percent : q.percent);
-          if (usedPct >= 85) high = true;
-          const wKind =
-            (
-              {
-                session: '会话',
-                weekly: '周度',
-                daily: '每日',
-                monthly: '月度',
-                billing: '账期',
-                credits: '额度',
-              } as Record<string, string>
-            )[win.kind || ''] || '配额';
+          const usedPct = Math.max(0, Math.min(100, Math.round(q.remaining ? 100 - q.percent : q.percent)));
+          if (usedPct > 80) high = true;
+          const wLabel = widgetWindowLabel(prov.provider, win.kind, win.label);
           quotaRows.push({
-            label: `${pLabel} · ${wKind}`,
-            pct: Math.max(0, Math.min(100, usedPct)),
-            warn: usedPct >= 85 || !ok,
+            label: `${pLabel} · ${wLabel}`,
+            pct: usedPct,
+            warn: usedPct > 80 || !ok,
           });
         }
         if (!ok || high) alertAccounts++;
@@ -641,7 +657,7 @@ export const WidgetGalleryCard: React.FC<WidgetGalleryCardProps> = ({
                           </span>
                           <span
                             className={`tabular-nums font-semibold shrink-0 ${
-                              qRow.pct >= 95
+                              qRow.pct >= 100
                                 ? 'text-[#F9A4B0]'
                                 : qRow.warn
                                   ? 'text-[#F1D973]'

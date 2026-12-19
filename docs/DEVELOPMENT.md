@@ -21,7 +21,7 @@
 
 `LocalContentClient` 使用 AndroidX `WebViewAssetLoader`，仅在固定 HTTPS 源上映射明确允许的 APK 资源。未知地址必须返回阻止响应，不能回退到网络。网页禁用直接联网及文件访问；Hub 请求通过原生层执行。
 
-`ConnectionSpec` 限制 Hub 地址，所有请求均为只读 GET（包括 `/api/stats`、`/api/subscriptions`、`/api/sync/settings/limitAccountPresentation`、`/api/devices`、`/api/devices/<id>/history`、固定统计区间 `fixedRangesIndexEndpoint()` / `fixedRangesPageEndpoint()`、累计项目明细恢复 `allTimeProjectsIndexEndpoint()` / `allTimeProjectsPageEndpoint()`、在线对话 `conversationEndpoint()`、项目分析报告 `reportsListEndpoint()` / `reportDetailEndpoint()`、Antigravity 账号池快照 `antigravityManagerEndpoint()` 以及可选的 `GET /api/approval-alerts`）。所有请求使用 `Authorization: Bearer`，拒绝重定向，默认使用系统证书校验并允许按 HTTPS 连接配置独立的自定义 CA / 自签名证书。凭据与自定义 CA PEM 由 Android Keystore AES-256-GCM 加密保存，网页只能提交新值或查看脱敏摘要，不能读取已保存 secret 或原始 PEM。连接变化需要清空旧页面、通知和微件状态，并拒绝旧请求的迟到响应；只读审批提醒边界详见 [APPROVAL_ALERTS.md](APPROVAL_ALERTS.md)。
+`ConnectionSpec` 限制 Hub 地址，所有请求均为只读 GET（包括 `/api/stats`、`/api/subscriptions`、`/api/sync/settings/limitAccountPresentation`、`/api/devices`、固定统计区间 `fixedRangesIndexEndpoint()` / `fixedRangesPageEndpoint()`、累计项目明细恢复 `allTimeProjectsIndexEndpoint()` / `allTimeProjectsPageEndpoint()`、在线对话 `conversationEndpoint()`、项目分析报告 `reportsListEndpoint()` / `reportDetailEndpoint()`、Antigravity 账号池快照 `antigravityManagerEndpoint()` 以及可选的 `GET /api/approval-alerts`）。所有请求使用 `Authorization: Bearer`，拒绝重定向，默认使用系统证书校验并允许按 HTTPS 连接配置独立的自定义 CA / 自签名证书。凭据与自定义 CA PEM 由 Android Keystore AES-256-GCM 加密保存，网页只能提交新值或查看脱敏摘要，不能读取已保存 secret 或原始 PEM。连接变化需要清空旧页面、通知和微件状态，并拒绝旧请求的迟到响应；只读审批提醒边界详见 [APPROVAL_ALERTS.md](APPROVAL_ALERTS.md)。
 
 自定义 CA / TLS 加固边界由 `CertificateTrustPolicy`（纯 Java 17，无 `android.*` 依赖）与 `res/xml/network_security_config.xml` 共同维护：
 - **证书导入与校验**：通过系统 SAF（`ACTION_OPEN_DOCUMENT`，不修改 Activity 启动 Intent）或设置页粘贴 PEM 导入 `.pem` / `.crt` / `.der`，限制 ≤ 24 KiB、最多 4 张证书、拒绝私钥块（`PRIVATE KEY`）、要求 RSA ≥ 2048 / EC ≥ 256 / EdDSA 并在导入时校验有效期。原生层返回短期 `draftToken` 与脱敏元数据（SHA-256 指纹、Subject、Issuer、有效期），不在 WebView、微件或日志中暴露原始 PEM；编辑配置时新增、替换或清除自定义 CA 均改变信任边界，必须重新输入 `secret`。
@@ -37,7 +37,7 @@ Antigravity 账号池只读视图（额度页内 `AG 账号池` 分段）使用�
 
 在线对话使用独立有界执行队列，通过 `ConnectionSpec.conversationEndpoint()` 从设备 ID、会话键和分页游标构建固定 GET 地址，网页不能传入 URL 或文件路径。仅允许当前原生统计快照中对应设备的 Antigravity / Codex 会话键。正文响应限制 384 KiB；连接代次和查询代次共同拒绝迟到结果。返回列表、切换来源或进入后台时取消读取并清除页面正文，不进入历史数据库、微件或完成通知。详见 [SESSION_CONVERSATIONS.md](SESSION_CONVERSATIONS.md)。
 
-原生外层容器根据系统栏、DisplayCutout 和键盘边距缩小整个 WebView 视区，不能只给 WebView 加 padding。已处理的 Insets 继续传给子视图时清零，网页不重复添加安全区留白。验收时覆盖刘海模拟、横竖屏、手势 / 三键导航和键盘弹出收起。
+原生外层容器根据系统栏、DisplayCutout 和键盘边距缩小整个 WebView 视区，不能只给 WebView 加 padding。已处理的 Insets 继续传给子视图时清零，网页不重复添加安全区留白。`MainActivity` 在清单中声明处理 `orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode` 配置变更并在 `onConfigurationChanged` 中联动刷新系统栏主题色、安全区 Insets 与前端 `systemDark`，避免横竖屏旋转、折叠屏切换或系统深浅色切换重建 Activity 而丢失页面上下文或中断 APK 下载；API 33+ 通过 `HubNative.setBackInterceptEnabled()` 仅在二级页或弹窗打开时按需注册 `OnBackInvokedCallback`，保留根页预测式返回手势。验收时覆盖刘海模拟、横竖屏、手势 / 三键导航和键盘弹出收起。
 
 外观主题与顶部周期栏偏好由纯 Java 的 `ThemePolicy`（允许 `obsidian` / `daylight` / `amber` / `emerald` / `nebula` / `frost` 与 `auto`，非法或旧版缺省配置回退 `obsidian`）与 `DisplayPrefs` 持久化（含 `separateQoderClients`、`exactTrendTokens`、`compactDetailTokens` 与 `periodTabOrder`，校验去重后允许固定 3–6 个有效周期 ID，不足 3 项时回退默认空数组 `[]`），`auto` 按 `Configuration.UI_MODE_NIGHT_MASK` 解析为 `obsidian` 或 `daylight`。`MainActivity` 在启动创建视图与运行期切换时同步窗口、外层视区、WebView 背景色以及系统状态栏 / 导航栏配色与图标明暗（API 30+ 使用 `WindowInsetsController`，API 26–29 使用 `SYSTEM_UI_FLAG_LIGHT_*`），并经 `HubNative.initialDisplayPrefs()` 在 React 首次挂载前写入文档主题属性，避免启动闪烁（FOUC）。
 
@@ -81,7 +81,7 @@ Hark 仅是额度 provider，不创建用量工具或会话。Daily / Monthly / 
 
 前台每 5 秒读取 Hub，失败后退避至 60 秒；后台暂停界面轮询。会话状态依赖观测所属设备及新鲜 Hub 读取，30 秒原生活动租约到期后重新判断。推断活动保留独立标记，其他在线设备不能使旧观测重新有效。父子分组只使用明确关系或已验证连续身份，不能按标题合并。
 
-`SessionMonitorService` 是用户主动开启的 `dataSync` 前台服务，使用独立通知通道。只有先观察到活动，再观察到明确结束标记才提醒；首次、重启及长断线后的快照仅建立基线。去重标记在通知展示前持久化；连接切换、授权失败或存储失败时停止监控。空闲、消失、租约到期或推断活动不能升级为完成事件。
+`SessionMonitorService` 是用户主动开启的 `dataSync` 前台服务，支持会话完成提醒与可选只读审批提醒，使用独立通知通道。只有先观察到活动，再观察到明确结束标记才提醒；首次、重启及长断线后的快照仅建立基线。前台 `MainActivity` 活跃且持续推送新鲜快照时，`SessionMonitorService` 复用前台 `/api/stats` 观测结果并跳过重复的 5 秒 HTTP 轮询，应用退入后台后自动接管后台轮询。去重标记在通知展示前持久化；连接切换、授权失败或存储失败时停止监控。空闲、消失、租约到期或推断活动不能升级为完成事件。
 
 会话时间校验以收到 `/api/stats` 响应后的时间为准；Hub 在请求期间生成的活动记录应能建立基线，真正晚于接收时间的记录仍被拒绝。仪器测试通过延迟响应后生成活动快照覆盖这一边界，并重复返回同一个结束事件验证只提醒一次。WebView 操作回调与页面就绪共用 20 秒的有界等待设置，以覆盖 CI 模拟器较慢的页面切换。
 
@@ -111,7 +111,7 @@ MiniMax Code 的新历史另加 OAuth 产品边界，旧 MiniMax API 历史身�
 
 成功与失败结果共用 `startedAt` 排序边界，较旧的结果不能覆盖更新的错误；失败不改变最后成功数据的 `fetchedAt`。历史汇总以快照读取时的手机本地日期为终点，分别使用含当日在内的 7 / 14 个日历日；非法、未来和窗口外日期不参与，同日重复行取最大读数以避免重复累计。缺失日期不补零，无有效读数显示未知；不足 7 天读数时标为“7日小计”，无障碍说明包含实际天数。旧版缓存缺少日历窗口标记时保留其他读数，历史汇总等待重新读取。
 
-额度微件与共享余额展示保持同一口径：优先使用明确百分比，余额型窗口否则使用余额及已观测月支出估算剩余比例；明确零余额触发耗尽告警，缺失余额保持未知。隐藏进度条、金额消费窗口和 Muse 网页的额外 Token 文案不被转换为额度条；账户、余额金额及月支出仍不进入微件持久化摘要。
+额度微件与共享余额展示保持同一口径：优先使用明确百分比，余额型窗口否则使用余额及已观测月支出估算剩余比例；预警阈值统一为已用 `> 80%`（对应剩余 `< 20%`）黄色关注、已用 `>= 100%`（或明确零余额）红色耗尽，缺失余额保持未知。隐藏进度条、金额消费窗口和 Muse 网页的额外 Token 文案不被转换为额度条；账户、余额金额及月支出仍不进入微件持久化摘要。
 
 ## 正式签名
 

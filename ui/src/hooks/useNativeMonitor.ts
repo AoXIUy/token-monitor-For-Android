@@ -16,6 +16,9 @@ import {
 } from '../utils/displayPrefs';
 import { applyDocumentTheme, detectBrowserSystemDark, resolveThemeId } from '../utils/themes';
 
+const BACK_DIALOG_SELECTOR =
+  '#app-update-dialog[open], #device-picker-dialog[open], #ag-device-picker-dialog[open], #report-window-dialog[open]';
+
 function buildInitialMonitorState(): MonitorState {
   const base = createInitialState();
   const nativeBootstrap = readInitialNativeDisplayPrefs();
@@ -45,7 +48,18 @@ export function useNativeMonitor() {
   const fixedRangeSequence = useRef(0);
   const allTimeProjectsSequence = useRef(0);
   const caCertSequence = useRef(0);
+  const lastBackInterceptRef = useRef<boolean | null>(null);
   const isBrowserPreview = typeof window !== 'undefined' && !window.HubNative;
+
+  const syncBackIntercept = useCallback(() => {
+    const canHandleBack =
+      current.current.page === 'reports' ||
+      current.current.page === 'sessionDetail' ||
+      Boolean(typeof document !== 'undefined' && document.querySelector(BACK_DIALOG_SELECTOR));
+    if (lastBackInterceptRef.current === canHandleBack) return;
+    lastBackInterceptRef.current = canHandleBack;
+    window.HubNative?.setBackInterceptEnabled?.(canHandleBack);
+  }, []);
 
   const update = useCallback((change: (previous: MonitorState) => MonitorState) => {
     // Android can send connection, data and notification links in one task.
@@ -477,6 +491,38 @@ export function useNativeMonitor() {
       if (window.handleBackNavigation === back) delete window.handleBackNavigation;
     };
   }, [update, loadBrowserDemo]);
+
+  // Keep Android's OnBackInvokedCallback registered only when JS actually owns back navigation,
+  // preserving Android 16 predictive back-to-home transitions on root tabs.
+  useEffect(() => {
+    syncBackIntercept();
+  }, [
+    state.page,
+    state.foreground,
+    state.appUpdate.promptToken,
+    state.dismissedUpdatePrompt,
+    state.appUpdate.download.phase,
+    syncBackIntercept,
+  ]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.HubNative?.setBackInterceptEnabled) return;
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    syncBackIntercept();
+    const observer = new MutationObserver(() => {
+      syncBackIntercept();
+    });
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['open'],
+      childList: true,
+      subtree: true,
+    });
+    return () => {
+      observer.disconnect();
+      lastBackInterceptRef.current = null;
+    };
+  }, [syncBackIntercept]);
 
   const pickCaCertificate = useCallback(() => {
     const requestId = `ca-${Date.now()}-${++caCertSequence.current}`;

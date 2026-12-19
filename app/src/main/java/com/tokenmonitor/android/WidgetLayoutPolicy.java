@@ -96,7 +96,7 @@ final class WidgetLayoutPolicy {
             case "opencodereview" -> "OpenCodeReview";
             case "opendesign" -> "OpenDesign";
             case "thirdparty" -> "Third-party APIs";
-            case "senpi" -> "Senpi";
+            case "senpi" -> "OmO Native";
             case "openclaw" -> "OpenClaw";
             default -> "其他";
         };
@@ -116,12 +116,48 @@ final class WidgetLayoutPolicy {
     }
 
     static String clientLabel(String client) {
-        if ("gemini".equals(client)) return "Gemini CLI";
-        if ("hermes".equals(client)) return "Hermes Agent";
-        if ("mistral".equals(client)) return "Mistral Vibe";
-        if ("qodercn".equals(client)) return "Qoder CN";
-        if ("openclaw".equals(client)) return "OpenClaw";
-        return providerLabel(client, "");
+        if (client == null) return "其他";
+        return switch (client.trim().toLowerCase(Locale.ROOT)) {
+            case "gemini" -> "Gemini CLI";
+            case "hermes" -> "Hermes Agent";
+            case "mistral" -> "Mistral Vibe";
+            case "qodercn" -> "Qoder CN";
+            case "openclaw" -> "OpenClaw";
+            case "amp" -> "Amp";
+            case "droid" -> "Factory Droid";
+            case "qwen" -> "Qwen";
+            case "grok" -> "Grok Build";
+            case "copilot" -> "GitHub Copilot";
+            case "pi" -> "Pi";
+            case "omp" -> "Oh My Pi";
+            case "senpi" -> "OmO Native";
+            case "goose" -> "Goose";
+            case "kilo" -> "Kilo";
+            case "mimo" -> "Xiaomi MiMo";
+            case "zcode" -> "ZCode";
+            case "codebuddy" -> "CodeBuddy";
+            case "proma" -> "Proma";
+            case "catpaw" -> "CatPaw";
+            case "reasonix" -> "Reasonix";
+            case "dsh" -> "DeepSeek Harness";
+            case "cherrystudio" -> "Cherry Studio";
+            case "lmstudio" -> "LM Studio";
+            case "unsloth" -> "Unsloth";
+            case "fx" -> "fx";
+            default -> providerLabel(client, "");
+        };
+    }
+
+    /** Match MonitorModel.limitWarning: remaining < 20% (used > 80%) warns; remaining <= 0% (used >= 100%) is exhausted. */
+    static final int QUOTA_WARNING_USED_PERCENT = 80;
+    static final int QUOTA_EXHAUSTED_USED_PERCENT = 100;
+
+    static boolean isQuotaWarning(int usedPercent) {
+        return usedPercent > QUOTA_WARNING_USED_PERCENT;
+    }
+
+    static boolean isQuotaExhausted(int usedPercent) {
+        return usedPercent >= QUOTA_EXHAUSTED_USED_PERCENT;
     }
 
     static String windowLabel(String provider, String kind, String label) {

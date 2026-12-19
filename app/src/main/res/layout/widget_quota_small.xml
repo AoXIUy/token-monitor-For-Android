@@ -84,7 +84,7 @@
                     android:layout_weight="1"
                     android:text="@string/widget_placeholder"
                     android:textColor="#C5CDD7"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:maxLines="1"
                     android:ellipsize="end" />
                 <TextView
@@ -95,7 +95,7 @@
                     android:layout_marginStart="4dp"
                     android:text="@string/widget_placeholder"
                     android:textColor="#73BDF5"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1" />
             </LinearLayout>
@@ -129,7 +129,7 @@
         android:paddingTop="3dp"
         android:text="@string/widget_connect"
         android:textColor="#A3ADBB"
-        android:textSize="10sp"
+        android:textSize="11sp"
         android:maxLines="1"
         android:ellipsize="end" />
 </LinearLayout>

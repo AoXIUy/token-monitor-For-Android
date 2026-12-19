@@ -299,9 +299,10 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(labelId, item.optString("label", "配额"));
         int pct = Math.max(0, Math.min(100, item.optInt("percent", 0)));
         boolean warn = item.optBoolean("warn", false);
-        boolean showWarn = warn || pct >= 95;
+        boolean exhausted = WidgetLayoutPolicy.isQuotaExhausted(pct);
+        boolean showWarn = warn || WidgetLayoutPolicy.isQuotaWarning(pct);
         views.setTextViewText(valueId, item.optString("value", pct + "%") + " 已用");
-        int valueColor = pct >= 95 ? Color.rgb(249, 164, 176)
+        int valueColor = exhausted ? Color.rgb(249, 164, 176)
                 : showWarn ? Color.rgb(241, 217, 115)
                 : Color.rgb(115, 189, 245);
         views.setTextColor(valueId, valueColor);
