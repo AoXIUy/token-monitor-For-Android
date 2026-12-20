@@ -111,6 +111,26 @@ public final class StartupTest {
         awaitScript("typeof window.receiveNative === 'function' && document.getElementById('settings') && !document.getElementById('settings').hidden");
     }
 
+    private void awaitClipboardText(String expected) throws Exception {
+        // Android can temporarily deny clipboard reads while the window is regaining focus.
+        long deadline = android.os.SystemClock.elapsedRealtime() + WEBVIEW_TIMEOUT_MS;
+        AtomicReference<String> actual = new AtomicReference<>();
+        do {
+            scenario.onActivity(activity -> {
+                if (!activity.hasWindowFocus()) return;
+                android.content.ClipboardManager cm = activity.getSystemService(android.content.ClipboardManager.class);
+                android.content.ClipData clip = cm.getPrimaryClip();
+                if (clip != null && clip.getItemCount() > 0) {
+                    CharSequence text = clip.getItemAt(0).getText();
+                    if (text != null) actual.set(text.toString());
+                }
+            });
+            if (expected.equals(actual.get())) return;
+            Thread.sleep(100);
+        } while (android.os.SystemClock.elapsedRealtime() < deadline);
+        fail("Android clipboard did not contain the expected copied text");
+    }
+
     @Test public void packagedPageLoadsCssScriptsAndNativeReadyCallback() throws Exception {
         awaitConnectionPage();
         assertEquals("true", evaluate("window.TokenMonitorClientCatalog.CLIENT_LABELS.gemini === 'Gemini CLI' && window.TokenMonitorClientCatalog.CLIENT_LABELS.mistral === 'Mistral Vibe'"));
@@ -1708,24 +1728,15 @@ public final class StartupTest {
                 // Verify email copy button feedback & actual Android ClipboardManager content.
                 scenario.onActivity(activity -> {
                     android.content.ClipboardManager cm = activity.getSystemService(android.content.ClipboardManager.class);
-                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("clear", ""));
+                    if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip();
+                    else cm.setPrimaryClip(android.content.ClipData.newPlainText("clear", ""));
                 });
                 evaluate("document.querySelector('[data-agm-account=\"agm-1\"] button[aria-label*=\"复制邮箱\"]').click()");
                 awaitScript("(() => {"
                         + " const btn = document.querySelector('[data-agm-account=\"agm-1\"] button[aria-label*=\"alice@example.com\"]');"
-                        + " return Boolean(btn) && (btn.innerText.includes('已复制') || btn.innerText.includes('复制失败'));"
+                        + " return Boolean(btn) && btn.innerText.includes('已复制');"
                         + " })()");
-                AtomicReference<String> copyBtnText = new AtomicReference<>(evaluate("document.querySelector('[data-agm-account=\"agm-1\"] button[aria-label*=\"alice@example.com\"]').innerText"));
-                AtomicReference<String> clipboardText = new AtomicReference<>("");
-                scenario.onActivity(activity -> {
-                    android.content.ClipboardManager cm = activity.getSystemService(android.content.ClipboardManager.class);
-                    if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
-                        CharSequence seq = cm.getPrimaryClip().getItemAt(0).getText();
-                        if (seq != null) clipboardText.set(seq.toString());
-                    }
-                });
-                assertTrue("Expected copy button to succeed with 已复制 and write clipboard, but btn=" + copyBtnText.get() + " clipboard=" + clipboardText.get(),
-                        copyBtnText.get().contains("已复制") && "alice@example.com".equals(clipboardText.get()));
+                awaitClipboardText("alice@example.com");
 
                 // Verify status, tier, search, and device filters.
                 evaluate("Array.from(document.querySelectorAll('[aria-label=\"按状态筛选\"] button')).find(b => b.innerText.includes('异常')).click()");
@@ -3173,17 +3184,20 @@ public final class StartupTest {
         awaitScript("document.body.innerText.includes('Custom Icon Service')");
         awaitScript("(() => { const img = document.querySelector('img[src^=\"data:image/png;base64,\"]'); return Boolean(img && img.complete && img.naturalWidth === 64 && img.naturalHeight === 64); })()");
         // Under obsidian (dark app theme) with OS light mode (systemDark:false), monochrome icon must invert.
-        assertEquals("true", evaluate("(() => {"
+        awaitScript("(() => {"
                 + " const img = document.querySelector('img[src^=\"data:image/png;base64,\"]');"
-                + " return Boolean(img && getComputedStyle(img).filter.includes('invert(1)'));"
-                + " })()"));
+                + " return document.documentElement.dataset.colorMode === 'dark'"
+                + " && Boolean(img && getComputedStyle(img).filter.includes('invert(1)'));"
+                + " })()");
         // Switching to daylight (light app theme) with OS dark mode (systemDark:true) must NOT invert.
+        // Keep the native preference in sync in case a configuration event replays it.
+        evaluate("window.HubNative.saveDisplayPrefs(JSON.stringify({theme:'daylight'}))");
         evaluate("window.receiveNative({type:'displayPrefs',theme:'daylight',systemDark:true})");
-        awaitScript("document.documentElement.dataset.colorMode === 'light'");
-        assertEquals("true", evaluate("(() => {"
+        awaitScript("(() => {"
                 + " const img = document.querySelector('img[src^=\"data:image/png;base64,\"]');"
-                + " return Boolean(img && !getComputedStyle(img).filter.includes('invert'));"
-                + " })()"));
+                + " return document.documentElement.dataset.colorMode === 'light'"
+                + " && Boolean(img && !getComputedStyle(img).filter.includes('invert'));"
+                + " })()");
     }
 
     private static String sha256HexText(String value) throws Exception {
