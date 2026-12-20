@@ -307,7 +307,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
   return (
     <div className="space-y-3">
       {/* Compact unified search + status + tool filter toolbar */}
-      <div id="session-search" className="glass-panel rounded-[14px] p-3 space-y-2">
+      <div id="session-search" className="glass-panel rounded-[18px] p-3 space-y-2">
         <SearchField
           id="search"
           value={search}
@@ -493,29 +493,14 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
         <>
           <div className="flex items-center justify-between flex-wrap gap-2 px-1 text-xs">
             <div className="flex items-center gap-2 flex-wrap tabular-nums">
-              <span className="text-[var(--tm-text-secondary)]">
+              <span className="text-sm font-semibold text-[var(--tm-text-secondary)]">
                 <strong className="text-[var(--tm-text-primary)]">{filteredIndices.length}</strong> 条
                 {hasAnyFilter ? '匹配' : ''}会话
               </span>
-              <span className="text-[var(--tm-text-muted)]" aria-hidden="true">
-                ·
-              </span>
-              {unknownCount > 0 && activeCount === 0 && waitingCount === 0 && (!statusHealthy || !foreground || unknownCount === allRows.length) ? (
+              {unknownCount > 0 && activeCount === 0 && waitingCount === 0 && (!statusHealthy || !foreground || unknownCount === allRows.length) && (
                 <span className="text-[var(--tm-warning-text)] font-medium">
                   状态待同步 {unknownCount}
                 </span>
-              ) : (
-                <>
-                  <span className="text-[var(--tm-success-text)] font-medium">
-                    运行中 {activeCount}
-                  </span>
-                  <span className="text-[var(--tm-text-muted)]" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="text-[var(--tm-warning-text)] font-medium">
-                    等待中 {waitingCount}
-                  </span>
-                </>
               )}
             </div>
 
@@ -567,7 +552,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                 <section
                   key={row.key}
                   data-session={encodedKey}
-                  className="session glass-panel rounded-[14px] overflow-hidden transition-colors duration-150"
+                  className="session glass-panel rounded-[18px] overflow-hidden transition-colors duration-150"
                 >
                   <button
                     type="button"
@@ -735,7 +720,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                   </button>
 
                   {!isOpen && (
-                    <div className="px-4 py-1 border-t border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] flex items-center justify-end">
+                    <div className="px-4 border-t border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] flex items-center justify-end">
                       <button
                         type="button"
                         data-session-quick-detail={encodeURIComponent(row.detailKey || row.key)}

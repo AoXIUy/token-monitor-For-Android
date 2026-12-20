@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ChevronDown,
-  Clock,
+  CalendarRange,
+  Gauge,
   Download,
   FileText,
   LayoutGrid,
@@ -833,22 +834,16 @@ function Dashboard({
 
   const eyebrowText =
     page === 'settings'
-      ? '连接、外观主题与系统偏好'
+      ? '连接、外观与系统偏好'
       : page === 'reports'
-        ? '智能分析 · 周期报告专区'
+        ? '周期报告与 AI 分析'
         : page === 'devices'
           ? devicesList.length > 0
-            ? `共 ${devicesList.length} 台主机 · ${activeDevicesCount} 台在线`
-            : '采集主机与上报状态'
+            ? `共 ${devicesList.length} 台设备 · ${activeDevicesCount} 台近期上报`
+            : '采集设备与上报状态'
           : page === 'sessionDetail'
-            ? '会话用量、模型与活动明细'
-            : devicesList.length > 0
-              ? `${activeDevicesCount}/${devicesList.length} 台设备在线 · ${
-                  selectedDeviceObj
-                    ? selectedDeviceObj.hostname || selectedDeviceObj.deviceId
-                    : '全局遥测'
-                }`
-              : 'AI 遥测与额度监控';
+            ? '用量、模型与活动明细'
+            : '';
 
   return (
     <div className="min-h-screen bg-[var(--tm-bg-canvas)] text-[var(--tm-text-primary)] relative overflow-x-clip flex flex-col">
@@ -859,16 +854,16 @@ function Dashboard({
       />
 
       <header className="sticky top-0 z-30 w-full tm-chrome-bar border-b border-[var(--tm-border-subtle)]">
-        <div className={`${containerWidth} mx-auto h-12 px-3.5 sm:px-4 flex items-center justify-between gap-2`}>
+        <div className={`${containerWidth} mx-auto h-14 px-4 flex items-center justify-between gap-2`}>
           <button
             type="button"
             onClick={() => setPage('overview')}
             className="min-w-0 flex items-center gap-2 text-left rounded-[10px] px-1 -ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] min-h-[44px] active:scale-[0.98] transition-transform group"
           >
-            <span aria-hidden="true" className="tm-brand-sigma group-hover:border-[var(--tm-border-strong)] transition-colors">
+            <span aria-hidden="true" className="tm-brand-sigma">
               Σ
             </span>
-            <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-[var(--tm-text-primary)] truncate">
+            <span className="text-base font-bold tracking-[-0.025em] text-[var(--tm-text-primary)] truncate">
               Token Monitor
             </span>
           </button>
@@ -882,9 +877,9 @@ function Dashboard({
                 onClick={() => openReportsZone('daily', false)}
                 className="min-h-[44px] py-1 inline-flex items-center shrink-0 active:scale-[0.97] transition-transform"
               >
-                <span className="h-8 px-2.5 rounded-[9px] glass-pill-bar border-[var(--tm-accent-soft-border)] hover:border-[var(--tm-border-accent)] inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--tm-accent-text)] transition-colors whitespace-nowrap">
-                  <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>报告</span>
+                <span className="h-8 min-w-11 justify-center px-2 rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--tm-text-secondary)] transition-colors whitespace-nowrap">
+                  <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="max-[360px]:sr-only">报告</span>
                 </span>
               </button>
             )}
@@ -896,7 +891,7 @@ function Dashboard({
               aria-label="连接设置"
               className="min-h-[44px] py-1 inline-flex items-center shrink-0 active:scale-[0.97] transition-transform"
             >
-              <span className="h-8 px-2.5 sm:px-3 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--tm-text-secondary)] transition-colors whitespace-nowrap">
+              <span className="h-8 px-3 rounded-full bg-[var(--tm-bg-control)] inline-flex items-center gap-2 text-xs font-medium text-[var(--tm-text-secondary)] transition-colors whitespace-nowrap">
                 <i id="status-dot" className={`w-2 h-2 rounded-full shrink-0 ${statusDotColor}`} />
                 <span id="status-label">{statusLabel}</span>
               </span>
@@ -907,21 +902,99 @@ function Dashboard({
 
       <div className={`w-full mx-auto flex-1 flex flex-col relative z-10 ${containerWidth}`}>
         <main className="flex-1 px-4 pt-3 pb-24">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <div className="min-w-0">
-              <p
-                id="eyebrow"
-                className="tm-section-eyebrow mb-0.5 truncate tabular-nums"
-              >
-                {eyebrowText}
-              </p>
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="shrink-0">
               <h1
                 id="page-title"
-                className="text-[20px] sm:text-[22px] leading-tight font-semibold tracking-[-0.02em] text-[var(--tm-text-primary)]"
+                className="text-[clamp(20px,6.15vw,24px)] leading-tight font-bold tracking-tight"
               >
                 {PAGE_LABELS[page]}
               </h1>
+              {showFilters ? (
+                <span
+                  id="freshness"
+                  title={fetchedAt ? formatShortTime(fetchedAt) : undefined}
+                  className={`block text-xs tabular-nums mt-1 ${
+                    status === 'offline' ? 'text-[var(--tm-warning-text)]' : 'text-[var(--tm-text-muted)]'
+                  }`}
+                >
+                  {updatedTimeShort ? `${updatedTimeShort} 更新` : '等待数据'}
+                </span>
+              ) : eyebrowText && (
+                <p id="eyebrow" className="mt-1 text-xs text-[var(--tm-text-muted)] tabular-nums">
+                  {eyebrowText}
+                </p>
+              )}
             </div>
+
+            {showFilters && (
+              <div id="filters" className="min-w-0 flex-1 flex justify-end">
+                <button
+                  id="device-picker-trigger"
+                  type="button"
+                  aria-label="选择统计设备"
+                  aria-haspopup="dialog"
+                  aria-expanded={devicePickerOpen}
+                  onClick={() => setDevicePickerOpen(true)}
+                  className={`min-h-[44px] px-2 min-[360px]:px-3 py-1.5 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1 min-[360px]:gap-1.5 text-xs min-[360px]:text-[13px] font-medium max-w-full min-w-0 transition-all ${
+                    isSelectedDeviceRemoved
+                      ? 'border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
+                      : 'text-[var(--tm-text-primary)]'
+                  }`}
+                >
+                  {selectedDeviceObj ? (
+                    <>
+                      <DeviceIcon
+                        kind={selectedDeviceObj.deviceKind}
+                        className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0"
+                      />
+                      <i
+                        aria-hidden="true"
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          selectedDeviceObj.stale ? 'bg-[var(--tm-warning)]' : 'bg-[var(--tm-success)]'
+                        }`}
+                      />
+                      <span className="truncate">
+                        {selectedDeviceObj.hostname || selectedDeviceObj.deviceId}
+                      </span>
+                    </>
+                  ) : isSelectedDeviceRemoved ? (
+                    <>
+                      <Laptop className="w-4 h-4 text-[var(--tm-warning)] shrink-0" aria-hidden="true" />
+                      <span className="truncate">所选设备已移除</span>
+                    </>
+                  ) : (
+                    <>
+                      <Server className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
+                      <span className="truncate">全部设备</span>
+                    </>
+                  )}
+                  <ChevronDown className="w-4 h-4 text-[var(--tm-text-muted)] shrink-0" aria-hidden="true" />
+                </button>
+                {/* Retained hidden select for programmatic test/automation compatibility */}
+                <select
+                  id="device"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  value={device}
+                  onChange={(e) => {
+                    setDevice(e.target.value);
+                    setOpenSessions(new Set());
+                  }}
+                  className="sr-only"
+                >
+                  <option value="">全部设备</option>
+                  {devicesList.map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.hostname || d.deviceId} · {d.deviceId}
+                    </option>
+                  ))}
+                  {isSelectedDeviceRemoved && (
+                    <option value={device}>所选设备已移除</option>
+                  )}
+                </select>
+              </div>
+            )}
 
             {showRefresh && (
               <button
@@ -930,10 +1003,10 @@ function Dashboard({
                 disabled={isRefreshing}
                 onClick={handleRefresh}
                 aria-label="刷新数据"
-                className="w-11 h-11 rounded-[10px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-95 flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-all disabled:opacity-45 shrink-0"
+                className="w-11 h-11 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-95 flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-all disabled:opacity-45 shrink-0"
               >
                 <RefreshCw
-                  className={`w-4 h-4 ${
+                  className={`w-[18px] h-[18px] ${
                     isRefreshing ? 'animate-spin text-[var(--tm-accent)]' : ''
                   }`}
                 />
@@ -1009,7 +1082,7 @@ function Dashboard({
               id="quota-tabs"
               ariaLabel="额度视图"
               value={quotaTab}
-              className="mb-3"
+              className="mb-3 [&>button]:px-0.5 min-[360px]:[&>button]:text-[13px]"
               onChange={(qId) => {
                 setQuotaTab(qId);
                 if (qId === 'subscriptions') {
@@ -1024,193 +1097,105 @@ function Dashboard({
             />
           )}
 
-          {showFilters && (
-            <div id="filters" className="mb-3 space-y-2">
-              {showPeriods && (
-                <>
-                  <SegmentedControl<PeriodId>
-                    id="periods"
-                    ariaLabel="统计周期"
-                    value={period}
-                    onChange={(pId) => {
-                      setPeriod(pId);
-                      setOpenSessions(new Set());
-                    }}
-                    options={
-                      hasCustomPeriodTabs
-                        ? customPeriodTabs.map((pId) => ({
-                            value: pId,
-                            label:
-                              customPeriodTabs.length >= 5
-                                ? PERIOD_SHORT_LABELS[pId]
-                                : PERIOD_LABELS[pId],
-                            dataAttrs: { 'data-period': pId },
-                          }))
-                        : (() => {
-                            const middlePeriod: PeriodId = isDerivedPeriodId(period)
-                              ? period
-                              : 'month';
-                            return [
-                              {
-                                value: 'today' as PeriodId,
-                                label: PERIOD_LABELS.today,
-                                dataAttrs: { 'data-period': 'today' },
-                              },
-                              {
-                                value: middlePeriod,
-                                label: PERIOD_LABELS[middlePeriod],
-                                dataAttrs: { 'data-period': middlePeriod },
-                              },
-                              {
-                                value: 'allTime' as PeriodId,
-                                label: PERIOD_LABELS.allTime,
-                                dataAttrs: { 'data-period': 'allTime' },
-                              },
-                            ];
-                          })()
-                    }
-                  />
-
-                  {!hasCustomPeriodTabs && (rangeMenuOpen || isDerivedPeriodId(period)) && (
-                    <div
-                      id="period-range-options"
-                      role="group"
-                      aria-label="选择固定统计范围"
-                      className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
-                    >
-                      {(['yesterday', 'week', 'last7', 'month', 'last30'] as PeriodId[]).map(
-                        (rangeId) => {
-                          const active = period === rangeId;
-                          return (
-                            <button
-                              key={rangeId}
-                              type="button"
-                              data-fixed-period={rangeId}
-                              aria-pressed={active}
-                              onClick={() => {
-                                setPeriod(rangeId);
-                                setOpenSessions(new Set());
-                                if (rangeId === 'month') setRangeMenuOpen(false);
-                              }}
-                              className={`min-h-[40px] shrink-0 px-3 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
-                                active
-                                  ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                                  : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
-                              }`}
-                            >
-                              {PERIOD_LABELS[rangeId]}
-                            </button>
-                          );
-                        },
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          {showFilters && showPeriods && (
+            <div className="mb-3.5 space-y-2">
+              <div className="flex items-stretch gap-2">
+                <SegmentedControl<PeriodId>
+                  id="periods"
+                  className="min-w-0 [&>button]:px-0.5 min-[360px]:[&>button]:text-[13px]"
+                  ariaLabel="统计周期"
+                  value={period}
+                  onChange={(pId) => {
+                    setPeriod(pId);
+                    setOpenSessions(new Set());
+                  }}
+                  options={
+                    hasCustomPeriodTabs
+                      ? customPeriodTabs.map((pId) => ({
+                          value: pId,
+                          label:
+                            customPeriodTabs.length >= 5
+                              ? PERIOD_SHORT_LABELS[pId]
+                              : PERIOD_LABELS[pId],
+                          dataAttrs: { 'data-period': pId },
+                        }))
+                      : (() => {
+                          const middlePeriod: PeriodId = isDerivedPeriodId(period)
+                            ? period
+                            : 'month';
+                          return [
+                            {
+                              value: 'today' as PeriodId,
+                              label: PERIOD_LABELS.today,
+                              dataAttrs: { 'data-period': 'today' },
+                            },
+                            {
+                              value: middlePeriod,
+                              label: PERIOD_LABELS[middlePeriod],
+                              dataAttrs: { 'data-period': middlePeriod },
+                            },
+                            {
+                              value: 'allTime' as PeriodId,
+                              label: PERIOD_LABELS.allTime,
+                              dataAttrs: { 'data-period': 'allTime' },
+                            },
+                          ];
+                        })()
+                  }
+                />
+                {!hasCustomPeriodTabs && (
                   <button
-                    id="device-picker-trigger"
+                    id="period-range-trigger"
                     type="button"
-                    aria-label="选择统计设备"
-                    aria-haspopup="dialog"
-                    aria-expanded={devicePickerOpen}
-                    onClick={() => setDevicePickerOpen(true)}
-                    className={`min-h-[44px] px-3 py-1.5 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-2 text-xs font-medium max-w-full min-w-0 transition-all ${
-                      isSelectedDeviceRemoved
-                        ? 'border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
-                        : 'text-[var(--tm-text-primary)]'
+                    data-period-range-toggle="true"
+                    aria-expanded={rangeMenuOpen || isDerivedPeriodId(period)}
+                    aria-label="切换昨日、本周、近7天或近30天统计范围"
+                    onClick={() => setRangeMenuOpen((prev) => !prev)}
+                    className={`min-h-[44px] px-2.5 py-1.5 rounded-[14px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1 text-xs font-medium shrink-0 transition-all ${
+                      isDerivedPeriodId(period) || rangeMenuOpen
+                        ? 'border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                        : 'text-[var(--tm-text-secondary)]'
                     }`}
                   >
-                    {selectedDeviceObj ? (
-                      <>
-                        <DeviceIcon
-                          kind={selectedDeviceObj.deviceKind}
-                          className="w-3.5 h-3.5 text-[var(--tm-accent-text)] shrink-0"
-                        />
-                        <i
-                          aria-hidden="true"
-                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                            selectedDeviceObj.stale ? 'bg-[var(--tm-warning)]' : 'bg-[var(--tm-success)]'
-                          }`}
-                        />
-                        <span className="truncate">
-                          {selectedDeviceObj.hostname || selectedDeviceObj.deviceId}
-                        </span>
-                      </>
-                    ) : isSelectedDeviceRemoved ? (
-                      <>
-                        <Laptop className="w-3.5 h-3.5 text-[var(--tm-warning)] shrink-0" aria-hidden="true" />
-                        <span className="truncate">所选设备已移除</span>
-                      </>
-                    ) : (
-                      <>
-                        <Server className="w-3.5 h-3.5 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
-                        <span className="truncate">全部设备</span>
-                        {devicesList.length > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[var(--tm-bg-control)] text-[11px] tabular-nums text-[var(--tm-text-secondary)] shrink-0">
-                            {activeDevicesCount}/{devicesList.length}
-                          </span>
-                        )}
-                      </>
-                    )}
-                    <ChevronDown className="w-3.5 h-3.5 text-[var(--tm-text-muted)] shrink-0" aria-hidden="true" />
+                    <CalendarRange className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>范围</span>
                   </button>
-
-                  {showPeriods && !hasCustomPeriodTabs && (
-                    <button
-                      id="period-range-trigger"
-                      type="button"
-                      data-period-range-toggle="true"
-                      aria-expanded={rangeMenuOpen || isDerivedPeriodId(period)}
-                      aria-label="切换昨日、本周、近7天或近30天统计范围"
-                      onClick={() => setRangeMenuOpen((prev) => !prev)}
-                      className={`min-h-[44px] px-2.5 py-1.5 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1 text-xs font-medium shrink-0 transition-all ${
-                        isDerivedPeriodId(period) || rangeMenuOpen
-                          ? 'border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                          : 'text-[var(--tm-text-secondary)]'
-                      }`}
-                    >
-                      <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{isDerivedPeriodId(period) ? PERIOD_LABELS[period] : '范围'}</span>
-                    </button>
-                  )}
-
-                  {/* Retained hidden select for programmatic test/automation compatibility */}
-                  <select
-                    id="device"
-                    aria-hidden="true"
-                    tabIndex={-1}
-                    value={device}
-                    onChange={(e) => {
-                      setDevice(e.target.value);
-                      setOpenSessions(new Set());
-                    }}
-                    className="sr-only"
-                  >
-                    <option value="">全部设备</option>
-                    {devicesList.map((d) => (
-                      <option key={d.deviceId} value={d.deviceId}>
-                        {d.hostname || d.deviceId} · {d.deviceId}
-                      </option>
-                    ))}
-                    {isSelectedDeviceRemoved && (
-                      <option value={device}>所选设备已移除</option>
-                    )}
-                  </select>
-                </div>
-
-                <span
-                  id="freshness"
-                  title={fetchedAt ? formatShortTime(fetchedAt) : undefined}
-                  className={`text-[11.5px] tabular-nums shrink-0 ${
-                    status === 'offline' ? 'text-[var(--tm-warning-text)]' : 'text-[var(--tm-text-muted)]'
-                  }`}
-                >
-                  {updatedTimeShort ? `${updatedTimeShort} 更新` : '等待数据'}
-                </span>
+                )}
               </div>
+              {!hasCustomPeriodTabs && (rangeMenuOpen || isDerivedPeriodId(period)) && (
+                <div
+                  id="period-range-options"
+                  role="group"
+                  aria-label="选择固定统计范围"
+                  className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
+                >
+                  {(['yesterday', 'week', 'last7', 'month', 'last30'] as PeriodId[]).map(
+                    (rangeId) => {
+                      const active = period === rangeId;
+                      return (
+                        <button
+                          key={rangeId}
+                          type="button"
+                          data-fixed-period={rangeId}
+                          aria-pressed={active}
+                          onClick={() => {
+                            setPeriod(rangeId);
+                            setOpenSessions(new Set());
+                            if (rangeId === 'month') setRangeMenuOpen(false);
+                          }}
+                          className={`min-h-[40px] shrink-0 px-3 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
+                            active
+                              ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                              : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
+                          }`}
+                        >
+                          {PERIOD_LABELS[rangeId]}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -1529,12 +1514,12 @@ function Dashboard({
           hideBottomNav ? 'opacity-0 pointer-events-none translate-y-full' : ''
         }`}
       >
-        <div className={`${containerWidth} mx-auto px-2 py-1 grid grid-cols-5 gap-1`}>
+        <div className={`${containerWidth} mx-auto px-2 py-1.5 grid grid-cols-5 gap-1`}>
           {(
             [
               ['overview', '总览', LayoutGrid],
-              ['devices', '设备', Server],
-              ['limits', '额度', Clock],
+              ['devices', '设备', Laptop],
+              ['limits', '额度', Gauge],
               ['sessions', '会话', MessageSquare],
               ['settings', '设置', Settings],
             ] as const
@@ -1551,20 +1536,20 @@ function Dashboard({
                 aria-current={isActive ? 'page' : undefined}
                 tabIndex={hideBottomNav ? -1 : undefined}
                 onClick={() => setPage(tabId)}
-                className="group min-h-[52px] rounded-[10px] flex flex-col items-center justify-center gap-0.5 transition-transform duration-150 active:scale-[0.96]"
+                className="group min-h-[54px] rounded-[10px] flex flex-col items-center justify-center gap-0.5 transition-transform duration-150 active:scale-[0.96]"
               >
                 <span
                   aria-hidden="true"
-                  className={`w-12 h-7 rounded-[8px] border flex items-center justify-center transition-colors duration-150 ${
+                  className={`w-full max-w-14 h-8 rounded-full flex items-center justify-center transition-colors duration-150 ${
                     isActive
-                      ? 'bg-[var(--tm-nav-active-bg)] border-[var(--tm-selection-border)] text-[var(--tm-nav-active-text)]'
-                      : 'border-transparent text-[var(--tm-text-muted)] group-hover:text-[var(--tm-text-primary)]'
+                      ? 'bg-[var(--tm-nav-active-bg)] text-[var(--tm-nav-active-text)]'
+                      : 'text-[var(--tm-text-muted)] group-hover:text-[var(--tm-text-primary)]'
                   }`}
                 >
-                  <Icon className="w-[19px] h-[19px]" />
+                  <Icon size={21} strokeWidth={isActive ? 2.4 : 1.8} />
                 </span>
                 <span
-                  className={`text-[11px] font-semibold tracking-tight whitespace-nowrap transition-colors duration-150 ${
+                  className={`text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
                     isActive
                       ? 'text-[var(--tm-nav-active-text)]'
                       : 'text-[var(--tm-text-muted)] group-hover:text-[var(--tm-text-primary)]'

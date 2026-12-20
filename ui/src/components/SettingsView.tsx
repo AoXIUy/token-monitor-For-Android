@@ -10,6 +10,7 @@ import {
   EyeOff,
   FileUp,
   HelpCircle,
+  Laptop,
   Link2,
   Pencil,
   Play,
@@ -17,6 +18,7 @@ import {
   Server,
   ShieldCheck,
   SlidersHorizontal,
+  Smartphone,
   Trash2,
   X,
 } from 'lucide-react';
@@ -342,7 +344,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           id="disconnect"
           type="button"
           onClick={() => setConfirmDisconnect(true)}
-          className="w-full min-h-[44px] rounded-[10px] border border-[var(--tm-danger-soft-border)] bg-[var(--tm-danger-soft-bg)] hover:brightness-105 active:scale-[0.98] text-xs font-medium text-[var(--tm-danger-text)] transition-all text-center px-3"
+          className="w-full min-h-[44px] rounded-[10px] hover:bg-[var(--tm-danger-soft-bg)] hover:brightness-105 active:scale-[0.98] text-xs font-medium text-[var(--tm-danger-text)] transition-all text-center px-3"
         >
           {hubProfiles.length > 0 ? '断开当前连接（保留已保存列表）' : '断开连接并清除凭据'}
         </button>
@@ -352,7 +354,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <div id="settings" className="space-y-4">
       {connectionUrl ? (
-        <section className="glass-hero rounded-[14px] px-4 py-3.5 space-y-3">
+        <section className="glass-hero rounded-[18px] px-4 py-3.5 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-10 h-10 rounded-[10px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] flex items-center justify-center text-[var(--tm-success)] shrink-0">
@@ -360,7 +362,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] truncate">
+                  <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[var(--tm-text-primary)] truncate">
                     <i aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--tm-success)] shrink-0" />
                     <span className="truncate">{activeProfile?.name || '已连接 Hub'}</span>
                   </span>
@@ -425,51 +427,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           )}
         </section>
       ) : (
-        <div className="text-center py-4 px-2">
-          <div className="w-12 h-12 rounded-[12px] mx-auto mb-3 glass-hero flex items-center justify-center text-[var(--tm-accent-text)]">
-            <Activity className="w-7 h-7" aria-hidden="true" />
-          </div>
-          <h2 className="text-xl font-bold text-[var(--tm-text-primary)] tracking-tight">
-            你的所有设备，一处查看。
-          </h2>
-          <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-1.5">
-            连接已有 Hub，随时了解 AI 用量。
-            <br />
-            手机仅查看数据，不参与采集。
-          </p>
-        </div>
-      )}
-
-      {isBrowserPreview && onLoadDemo && (
-        <section className="glass-panel rounded-[14px] p-4 border-[var(--tm-border-accent)] flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[var(--tm-accent-text)]">Web 交互预览模式</p>
-            <p className="text-[11.5px] text-[var(--tm-text-muted)] mt-0.5 leading-snug">
-              当前在浏览器中运行，可加载完整多设备与子代理演示数据。
+        <section className="glass-hero rounded-[18px] p-4 flex items-center gap-3">
+          <div className="flex-1 min-w-0">
+            <h2 className="text-base font-semibold">集中查看设备用量</h2>
+            <p className="text-xs text-[var(--tm-text-secondary)] leading-relaxed mt-1">
+              连接已有 Hub，查看各设备的用量和额度。手机仅供查看，不参与采集。
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onLoadDemo}
-            className="min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center gap-1.5 shrink-0 transition-all"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-            <span>加载演示数据</span>
-          </button>
+          <div aria-hidden="true" className="flex items-center gap-1 text-[var(--tm-accent-text)]">
+            <Laptop size={32} strokeWidth={1.6} />
+            <span className="w-4 border-t-2 border-dotted border-[var(--tm-border-accent)]" />
+            <Smartphone size={24} strokeWidth={1.6} />
+          </div>
         </section>
       )}
 
-      {/* Theme Studio surfaced near the top for instant discovery */}
-      {onChangeDisplayPrefs && (
-        <ThemeStudioCard
-          themePreference={displayPrefs.theme}
-          systemDark={systemDark}
-          onSelectTheme={(theme) => onChangeDisplayPrefs({ ...displayPrefs, theme })}
-        />
-      )}
-
       {hubProfiles.length > 0 && (
-        <section id="saved-hubs" className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
+        <section id="saved-hubs" className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3.5">
           <SectionHeader
             headingLevel="h2"
             icon={<Server className="w-4 h-4" />}
@@ -619,7 +593,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           ref={formRef}
           id="connection-form"
           onSubmit={handleSubmit}
-          className={`glass-panel rounded-[14px] p-4 sm:p-5 space-y-4 transition-colors ${
+          className={`glass-panel rounded-[18px] p-4 sm:p-5 space-y-4 transition-colors ${
             formMode === 'edit'
               ? 'border-[var(--tm-border-accent)]'
               : formMode === 'add'
@@ -962,7 +936,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             id="connect"
             type="submit"
             disabled={connectPending}
-            className="w-full min-h-[48px] px-5 py-3 rounded-[10px] [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-sm flex items-center justify-between hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+            className="w-full min-h-[48px] px-5 py-3 rounded-[14px] [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-sm flex items-center justify-between hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
           >
             <span>
               {connectPending
@@ -981,7 +955,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {onChangeDisplayPrefs && (
-        <section id="settings-display" className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-4">
+        <ThemeStudioCard
+          themePreference={displayPrefs.theme}
+          systemDark={systemDark}
+          onSelectTheme={(theme) => onChangeDisplayPrefs({ ...displayPrefs, theme })}
+        />
+      )}
+
+      {isBrowserPreview && onLoadDemo && (
+        <section className="glass-panel rounded-[18px] p-4 border-[var(--tm-border-accent)] flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-[var(--tm-accent-text)]">Web 交互预览模式</p>
+            <p className="text-[11.5px] text-[var(--tm-text-muted)] mt-0.5 leading-snug">
+              当前在浏览器中运行，可加载完整多设备与子代理演示数据。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onLoadDemo}
+            className="min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center gap-1.5 shrink-0 transition-all"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+            <span>加载演示数据</span>
+          </button>
+        </section>
+      )}
+
+      {onChangeDisplayPrefs && (
+        <section id="settings-display" className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-4">
           <SectionHeader
             headingLevel="h2"
             icon={<SlidersHorizontal className="w-4 h-4" />}
@@ -1213,7 +1214,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         onSimulateAutoToggle={onSimulateAutoUpdateToggle}
       />
 
-      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-2.5">
+      <section className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-2.5">
         <SectionHeader headingLevel="h2" icon={<HelpCircle className="w-4 h-4" />} title="如何找到 Hub？" />
         <p className="text-xs text-[var(--tm-text-secondary)] leading-relaxed">
           电脑端打开「设置 → 多设备同步 → 在这台设备托管 Hub」，复制显示的地址和共享密钥。也支持已部署的 Node Hub 和 Cloudflare Worker。

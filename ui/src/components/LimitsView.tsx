@@ -1057,19 +1057,19 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
       )}
 
       {/* 1. 额度遥测摘要头 */}
-      <section data-limits-summary="true" className="glass-hero rounded-[14px] p-4 sm:p-5 space-y-3">
+      <section data-limits-summary="true" className="glass-hero rounded-[18px] p-4 sm:p-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--tm-accent-text)]">
+            <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--tm-accent-text)]">
               <Gauge className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>实时额度监控</span>
+              <span>账户采集情况</span>
             </div>
             <div className="mt-1 flex items-baseline gap-2 flex-wrap tabular-nums">
-              <span className="text-2xl font-extrabold text-[var(--tm-text-primary)] font-mono-tabular">
+              <span className="text-[32px] leading-tight font-bold font-display-tabular">
                 {summary.collectedCount}
               </span>
-              <span className="text-xs text-[var(--tm-text-secondary)]">
-                / <span className="font-mono-tabular">{summary.total}</span> 个账户有采集数据
+              <span className="text-sm text-[var(--tm-text-secondary)]">
+                / {summary.total} 个账户
               </span>
             </div>
           </div>
@@ -1090,7 +1090,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         {summary.total > 0 && (
           <div
             aria-label={`健康分布：正常 ${summary.healthySeg}，预警 ${summary.warnSeg}，异常 ${summary.abnormalSeg}，无历史 ${summary.uncollectedSeg}`}
-            className="h-1.5 w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden flex gap-0.5"
+            className="h-2 w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden flex gap-0.5"
           >
             {summary.healthySeg > 0 && (
               <div
@@ -1120,7 +1120,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         )}
 
         {/* Equalized 4-column interactive KPI telemetry strip */}
-        <div className="grid grid-cols-4 gap-1 p-1 rounded-[12px] glass-inset tabular-nums">
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-[14px] bg-[var(--tm-bg-control)] tabular-nums">
           <button
             type="button"
             disabled={summary.collectedCount === 0}
@@ -1137,7 +1137,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             }`}
           >
             <div
-              className={`text-sm font-bold font-mono-tabular leading-tight ${
+              className={`text-lg font-semibold font-display-tabular leading-tight ${
                 summary.collectedCount > 0
                   ? 'text-[var(--tm-accent-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1146,7 +1146,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               {summary.collectedCount}
             </div>
             <div
-              className={`text-[11px] font-medium mt-0.5 ${
+              className={`text-xs font-medium mt-0.5 ${
                 summary.collectedCount > 0
                   ? 'text-[var(--tm-text-secondary)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1172,7 +1172,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             }`}
           >
             <div
-              className={`text-sm font-bold font-mono-tabular leading-tight ${
+              className={`text-lg font-semibold font-display-tabular leading-tight ${
                 summary.healthyCount > 0
                   ? 'text-[var(--tm-success-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1181,7 +1181,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               {summary.healthyCount}
             </div>
             <div
-              className={`text-[11px] font-medium mt-0.5 ${
+              className={`text-xs font-medium mt-0.5 ${
                 summary.healthyCount > 0
                   ? 'text-[var(--tm-success-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1205,7 +1205,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             }`}
           >
             <div
-              className={`text-sm font-bold font-mono-tabular leading-tight ${
+              className={`text-lg font-semibold font-display-tabular leading-tight ${
                 summary.warnCount > 0
                   ? 'text-[var(--tm-warning-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1214,7 +1214,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               {summary.warnCount}
             </div>
             <div
-              className={`text-[11px] font-medium mt-0.5 ${
+              className={`text-xs font-medium mt-0.5 ${
                 summary.warnCount > 0
                   ? 'text-[var(--tm-warning-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1240,7 +1240,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             }`}
           >
             <div
-              className={`text-sm font-bold font-mono-tabular leading-tight ${
+              className={`text-lg font-semibold font-display-tabular leading-tight ${
                 summary.abnormalCount > 0
                   ? 'text-[var(--tm-danger-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1249,7 +1249,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               {summary.abnormalCount}
             </div>
             <div
-              className={`text-[11px] font-medium mt-0.5 ${
+              className={`text-xs font-medium mt-0.5 ${
                 summary.abnormalCount > 0
                   ? 'text-[var(--tm-danger-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1262,10 +1262,10 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
         {/* Next upcoming quota reset spotlight */}
         {nextResetSpotlight && (
-          <div className="flex items-center justify-between gap-2 text-[11px] pt-2 border-t border-[var(--tm-border-subtle)] flex-wrap">
+          <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-[var(--tm-border-subtle)]">
             <span className="inline-flex items-center gap-1.5 text-[var(--tm-text-secondary)] min-w-0">
               <Clock className="w-3.5 h-3.5 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
-              <span className="truncate">
+              <span className="break-words">
                 最近重置 ·{' '}
                 <strong className="text-[var(--tm-text-primary)]">{nextResetSpotlight.title}</strong>{' '}
                 · {nextResetSpotlight.windowLabel}

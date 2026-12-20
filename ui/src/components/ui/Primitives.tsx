@@ -115,7 +115,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
   <div className={`relative flex items-center ${className}`}>
     <Search
       aria-hidden="true"
-      className="w-3.5 h-3.5 text-[var(--tm-text-muted)] absolute left-3 pointer-events-none"
+      className="w-4 h-4 text-[var(--tm-text-muted)] absolute left-3.5 pointer-events-none"
     />
     <input
       {...inputProps}
@@ -126,7 +126,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
       autoComplete="off"
-      className={`w-full min-h-[42px] pl-9 pr-10 py-1.5 rounded-[10px] glass-inset text-[13px] text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors ${inputClassName}`}
+      className={`w-full min-h-[44px] pl-10 pr-10 py-1.5 rounded-[13px] glass-inset text-[13px] text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors ${inputClassName}`}
     />
     {value && (
       <button
@@ -230,7 +230,7 @@ export function SegmentedControl<T extends string>({
       className={`${
         isFullWidth ? 'flex w-full' : 'inline-flex max-w-full overflow-x-auto no-scrollbar'
       } tm-seg-track ${
-        isSm ? 'p-[3px] rounded-[10px] gap-0.5' : 'p-[3px] rounded-[11px] gap-0.5'
+        isSm ? 'p-[3px] rounded-[10px] gap-0.5' : 'p-[3px] rounded-[14px] gap-0.5'
       } ${className}`}
     >
       {indicator.ready && (
@@ -241,7 +241,7 @@ export function SegmentedControl<T extends string>({
             transform: `translateX(${indicator.left}px)`,
           }}
           className={`tm-seg-indicator top-[3px] bottom-[3px] left-0 motion-reduce:transition-none ${
-            isSm ? 'rounded-[7px]' : 'rounded-[8px]'
+            isSm ? 'rounded-[7px]' : 'rounded-[10px]'
           } ${
             tone === 'accent'
               ? '!bg-[var(--tm-accent-soft-bg)] !border-[var(--tm-accent-soft-border)]'
@@ -272,8 +272,8 @@ export function SegmentedControl<T extends string>({
             {...option.dataAttrs}
             className={`relative z-[1] ${isFullWidth ? 'flex-1 min-w-0' : 'shrink-0'} ${
               isSm
-                ? 'min-h-[36px] px-2.5 rounded-[7px] text-[11.5px]'
-                : 'min-h-[40px] px-2.5 rounded-[8px] text-xs'
+                ? `min-h-[36px] rounded-[7px] text-xs ${isFullWidth ? 'px-1' : 'px-2.5'}`
+                : 'min-h-[40px] px-2 rounded-[10px] text-xs'
             } font-semibold border transition-colors duration-150 whitespace-nowrap inline-flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-45 ${
               active
                 ? fallbackActiveClasses
@@ -551,7 +551,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-            <HeadingTag className="text-sm font-semibold text-[var(--tm-text-primary)] tracking-tight min-w-0 break-words">
+            <HeadingTag className="text-[15px] font-semibold text-[var(--tm-text-primary)] tracking-tight min-w-0 break-words">
               {title}
             </HeadingTag>
             {badge}

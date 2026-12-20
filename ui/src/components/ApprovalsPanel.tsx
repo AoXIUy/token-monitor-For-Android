@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Bell, ChevronDown, Monitor, ShieldCheck, Terminal, X } from 'lucide-react';
+import { AlertTriangle, Bell, ChevronDown, ChevronUp, ShieldCheck, Terminal } from 'lucide-react';
 import type { ApprovalsState } from '../types/monitor';
 import { clientName } from '../utils/formatters';
 import { CopyButton } from './ui/Primitives';
@@ -87,7 +87,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
         <section
           id="approval-alerts-collapsed"
           aria-label="已收起的待确认提醒"
-          className="glass-panel rounded-[12px] border-l-2 border-l-[var(--tm-warning)] px-3.5 py-1.5 mb-3 flex items-center justify-between gap-2"
+          className="rounded-[14px] border border-[var(--tm-warning-soft-border)] bg-[var(--tm-warning-soft-bg)] pl-3.5 pr-1 mb-3 flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <Bell className="w-4 h-4 text-[var(--tm-warning-text)] shrink-0" aria-hidden="true" />
@@ -99,7 +99,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
             type="button"
             data-approval-restore="true"
             onClick={() => setDismissedIds({})}
-            className="min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] inline-flex items-center gap-1 shrink-0 active:scale-[0.97] transition-all"
+            className="min-h-[44px] px-3 rounded-[9px] hover:bg-[var(--tm-bg-control-hover)] text-xs font-semibold text-[var(--tm-warning-text)] inline-flex items-center gap-1 shrink-0 active:scale-[0.97] transition-all"
           >
             <span>展开</span>
             <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -165,13 +165,13 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
     <section
       id="approval-alerts-panel"
       aria-label="待电脑端确认提醒"
-      className="space-y-2 mb-3"
+      className="rounded-[16px] border border-[var(--tm-warning-soft-border)] bg-[var(--tm-warning-soft-bg)] px-3.5 py-3 mb-3.5"
     >
-      <div className="flex items-center justify-between gap-2 px-1">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Bell className="w-3.5 h-3.5 text-[var(--tm-warning-text)] shrink-0" aria-hidden="true" />
           <h2 className="text-xs font-bold tracking-wide text-[var(--tm-warning-text)] tabular-nums">
-            待电脑端确认 ({visibleCount})
+            请前往电脑端确认 · {visibleCount}
           </h2>
         </div>
         {dismissedCount > 0 && (
@@ -190,47 +190,33 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
         <article
           key={item.id}
           data-approval-alert-id={item.id}
-          className="glass-panel rounded-[14px] border-l-2 border-l-[var(--tm-warning)] p-3.5 space-y-2.5"
+          className="mt-2 border-t border-[var(--tm-warning-soft-border)] pt-2 space-y-2"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border border-[var(--tm-warning-soft-border)]">
-                  {item.client ? clientName(item.client) : 'Agent'}
-                </span>
-                {item.deviceName && (
-                  <span className="text-xs font-semibold text-[var(--tm-text-primary)] truncate">
-                    {item.deviceName}
-                  </span>
-                )}
-                {item.projectLabel && (
-                  <span className="text-[11px] text-[var(--tm-text-secondary)] truncate">
-                    · {item.projectLabel}
-                  </span>
-                )}
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 text-[13px] font-semibold break-words">
+                <span className="min-w-0 text-[var(--tm-warning-text)]">{item.client ? clientName(item.client) : 'Agent'}</span>
+                {item.deviceName && <span className="truncate">{item.deviceName}</span>}
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-[var(--tm-text-muted)] flex-wrap">
+              <div className="mt-1 flex items-center gap-2 text-xs text-[var(--tm-text-secondary)]">
+                {item.projectLabel && <span className="truncate">{item.projectLabel}</span>}
                 {item.tool && (
-                  <span className="inline-flex items-center gap-1 text-[var(--tm-accent-text)] font-medium">
-                    <Terminal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>{item.tool}</span>
+                  <span className="inline-flex items-center gap-1 min-w-0">
+                    <Terminal size={14} className="shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.tool}</span>
                   </span>
                 )}
-                <span className="tabular-nums text-[var(--tm-warning-text)] font-medium">
-                  {formatElapsed(item.createdAt, now)}
-                </span>
+                <span className="tabular-nums shrink-0">{formatElapsed(item.createdAt, now)}</span>
               </div>
             </div>
-
             <button
               type="button"
               aria-label="收起提醒"
               data-approval-dismiss={item.id}
               onClick={() => setDismissedIds((prev) => ({ ...prev, [item.id]: true }))}
-              className="shrink-0 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-[9px] border border-[var(--tm-border-default)] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.97] text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-all"
+              className="shrink-0 inline-flex items-center justify-center gap-1 min-h-11 px-2 -mr-2 rounded-xl hover:bg-[var(--tm-bg-control-hover)] active:scale-95 text-xs font-medium text-[var(--tm-warning-text)]"
             >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>收起</span>
+              收起 <ChevronUp size={16} aria-hidden="true" />
             </button>
           </div>
 
@@ -241,29 +227,13 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
           )}
 
           {item.command && (
-            <div className="glass-inset rounded-[10px] overflow-hidden">
-              <div className="flex items-center justify-between gap-2 px-3 py-1 border-b border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)]">
-                <span className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate">
-                  待执行命令
-                </span>
-                <CopyButton
-                  text={item.command}
-                  ariaLabel="复制待确认命令"
-                  label="复制"
-                  copiedLabel="已复制"
-                  className="min-h-[44px] px-3 py-1.5 text-xs"
-                />
-              </div>
-              <pre className="p-3 text-xs font-mono-tabular text-[var(--tm-text-primary)] overflow-x-auto max-h-36 whitespace-pre-wrap break-words [overflow-wrap:anywhere] select-text leading-relaxed">
+            <div className="glass-inset rounded-[10px] pl-3 pr-1 py-1 flex items-center gap-2">
+              <pre aria-label="待执行命令" className="flex-1 min-w-0 text-xs font-mono-tabular overflow-auto max-h-36 whitespace-pre-wrap [overflow-wrap:anywhere] select-text leading-relaxed">
                 {item.command}
               </pre>
+              <CopyButton text={item.command} ariaLabel="复制待确认命令" className="min-h-[44px]" />
             </div>
           )}
-
-          <div className="flex items-center gap-1.5 text-[11px] text-[var(--tm-warning-text)] font-medium pt-0.5">
-            <Monitor className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>请前往电脑端确认</span>
-          </div>
         </article>
       ))}
     </section>

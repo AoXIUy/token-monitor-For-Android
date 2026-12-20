@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Database,
   ChevronDown,
   ChevronRight,
   Gauge,
@@ -10,6 +11,7 @@ import {
   Server,
   Sparkles,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import { DeviceIcon } from './DeviceIcon';
 import { HistoryChart } from './HistoryChart';
@@ -848,191 +850,151 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* 1. Hero 核心遥测看板 */}
-      <section className="glass-hero rounded-[14px] p-4 sm:p-5 relative overflow-hidden">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="inline-flex items-center gap-2 flex-wrap min-w-0">
-            <span className="text-xs font-semibold text-[var(--tm-accent-text)] tracking-wide">
-              {PERIOD_LABELS[period]} Token 用量
-            </span>
-            {fixedRangeRange && (
-              <span
-                data-fixed-range-badge
-                className="px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[11px] font-mono-tabular text-[var(--tm-text-secondary)]"
-              >
-                {fixedRangeRange.start === fixedRangeRange.end
-                  ? fixedRangeRange.start
-                  : `${fixedRangeRange.start} ~ ${fixedRangeRange.end}`}
-              </span>
-            )}
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
-            {deviceId ? (
-              <div className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[11px] text-[var(--tm-accent-text)] min-w-0 max-w-full">
-                <i
-                  aria-hidden="true"
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    selected.device?.stale ? 'bg-[var(--tm-warning)]' : 'bg-[var(--tm-success)]'
-                  }`}
-                />
-                <span className="max-w-[130px] truncate font-medium">
-                  {selected.device?.hostname || selected.device?.deviceId}
-                </span>
-                {onSelectDevice && (
-                  <button
-                    type="button"
-                    data-clear-device="true"
-                    onClick={() => onSelectDevice('')}
-                    aria-label="返回全部设备统计"
-                    className="min-h-[44px] px-3 rounded-full bg-[var(--tm-bg-control-hover)] hover:bg-[var(--tm-accent-soft-bg)] active:scale-95 text-[11px] font-semibold text-[var(--tm-text-primary)] transition-all shrink-0"
-                  >
-                    全部
-                  </button>
-                )}
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onNavigate?.('devices')}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-medium tabular-nums text-[var(--tm-accent-text)] active:scale-[0.97] transition-all"
-              >
-                <i
-                  aria-hidden="true"
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    activeDevicesCount > 0 ? 'bg-[var(--tm-success)]' : 'bg-[var(--tm-text-muted)]'
-                  }`}
-                />
-                <span>
-                  {activeDevicesCount} / {devices.length} 台近期上报
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="my-3.5 flex items-baseline gap-2 flex-wrap">
-          <div className="token-total text-[38px] sm:text-[44px] font-medium tracking-[-0.03em] text-[var(--tm-number)] font-display-tabular leading-none break-all">
-            {MonitorModel.compact(p.totalTokens)}
-          </div>
-          <span className="text-xs font-medium text-[var(--tm-text-secondary)] font-mono-tabular">
-            tokens
-          </span>
-        </div>
-
-        {components && heroPartsSum > 0 && (
-          <div className="mb-3.5 space-y-2.5">
-            <div
-              className="h-[5px] w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden flex gap-[2px]"
-              aria-hidden="true"
+      <section className="glass-hero tm-usage rounded-[20px] px-4 pb-4 pt-2 sm:px-5">
+        <div className="flex items-center justify-between gap-x-2 flex-wrap">
+          <h2 className="text-sm font-semibold text-[var(--tm-text-secondary)]">
+            {PERIOD_LABELS[period]} Token 用量
+          </h2>
+          {deviceId ? (
+            <button
+              type="button"
+              data-clear-device="true"
+              onClick={() => onSelectDevice?.('')}
+              aria-label="返回全部设备统计"
+              className="inline-flex items-center gap-1 min-h-11 text-xs text-[var(--tm-accent-text)]"
             >
-              {heroSegments.map((seg) => (
-                <div
-                  key={seg.key}
-                  style={{
-                    width: `${(seg.count / heroPartsSum) * 100}%`,
-                    backgroundColor: seg.colorVar,
-                  }}
-                  className="h-full first:rounded-l-full last:rounded-r-full"
-                />
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-x-5 gap-y-2 pt-0.5">
-              {heroSegments.map((seg) => {
-                const pct = ((seg.count / heroPartsSum) * 100).toFixed(1);
-                return (
-                  <div
-                    key={seg.key}
-                    className="space-y-0.5 min-w-0"
-                  >
-                    <div className="flex items-center gap-1.5 text-[11px] text-[var(--tm-text-secondary)]">
-                      <i
-                        className="w-2 h-2 rounded-[2px] shrink-0"
-                        style={{ backgroundColor: seg.colorVar }}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate">{seg.label}</span>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-1.5 font-mono-tabular">
-                      <span className="text-xs font-semibold text-[var(--tm-text-primary)]">
-                        {MonitorModel.compact(seg.count)}
-                      </span>
-                      <span className={`text-[11px] font-medium ${seg.textClass}`}>{pct}%</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+              全部设备 <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onNavigate?.('devices')}
+              className="inline-flex items-center gap-1.5 min-h-11 text-xs tabular-nums text-[var(--tm-text-secondary)] active:opacity-70"
+            >
+              <i
+                aria-hidden="true"
+                className={`w-1.5 h-1.5 rounded-full ${activeDevicesCount > 0 ? 'bg-[var(--tm-success)]' : 'bg-[var(--tm-text-muted)]'}`}
+              />
+              {activeDevicesCount}/{devices.length} 台近期上报
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {fixedRangeRange && (
+          <p data-fixed-range-badge className="text-xs tabular-nums text-[var(--tm-text-muted)]">
+            {fixedRangeRange.start === fixedRangeRange.end
+              ? fixedRangeRange.start
+              : `${fixedRangeRange.start} ~ ${fixedRangeRange.end}`}
+          </p>
         )}
 
-        <div className="pt-3 mt-1 border-t border-[var(--tm-border-subtle)] flex items-center justify-between gap-2 flex-wrap text-xs text-[var(--tm-text-secondary)] tabular-nums">
-          <span>
-            精确累计:{' '}
-            <span className="font-mono-tabular text-[var(--tm-text-primary)] font-medium">
-              {formatExact(totalTokensCount)}
-            </span>
-          </span>
-          <div className="flex items-center gap-2.5">
+        <div className="flex items-center justify-between gap-2 pb-3">
+          <div className="min-w-0 py-2">
+            <div className="token-total text-[clamp(38px,12vw,52px)] font-semibold tracking-[-0.045em] text-[var(--tm-number)] font-display-tabular leading-none break-all">
+              {MonitorModel.compact(p.totalTokens)}
+            </div>
+            <div className="mt-2 text-[13px] text-[var(--tm-text-muted)] tabular-nums break-words">
+              精确用量 <span className="text-[var(--tm-text-secondary)]">{formatExact(totalTokensCount)}</span>
+            </div>
             {unclassified > 0 && (
-              <span className="text-[11px] text-[var(--tm-text-muted)]">
-                未分类 <span className="font-mono-tabular">{MonitorModel.compact(unclassified)}</span>
-              </span>
+              <p className="mt-1 text-xs text-[var(--tm-text-muted)]">
+                未分类 {MonitorModel.compact(unclassified)}
+              </p>
             )}
             {components && heroPartsSum === 0 && (
-              <span className="text-[var(--tm-violet-text)] text-[11px]">
-                输出 <span className="font-mono-tabular">{MonitorModel.compact(components.output)}</span>
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 2. 统一核心效率胶囊（费用 & 输入缓存命中率） */}
-      <div className="tm-kpi-capsule grid grid-cols-2">
-        <section className="tm-kpi-cell p-4 flex flex-col justify-between min-w-0">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[var(--tm-text-muted)]">
-              {PERIOD_LABELS[period]}费用 · USD
-            </p>
-            <div className="text-xl sm:text-2xl font-semibold text-[var(--tm-text-primary)] font-mono-tabular mt-2 mb-1 tracking-tight truncate">
-              {MonitorModel.money(p.costUsd)}
-            </div>
-            {avgCostPerMillion !== null && (
-              <p className="text-[11px] tabular-nums text-[var(--tm-accent-text)] mb-1 truncate">
-                均价 <span className="font-mono-tabular">{MonitorModel.money(avgCostPerMillion)}</span> / 1M
+              <p className="mt-1 text-xs text-[var(--tm-violet-text)]">
+                输出 {MonitorModel.compact(components.output)}
               </p>
             )}
           </div>
-          <p className="text-[11px] text-[var(--tm-text-muted)] leading-snug mt-1.5">
-            {unpriced
-              ? `${MonitorModel.compact(unpriced)} tokens 暂无定价；费用为已知小计`
-              : '按采集端定价统计'}
+
+          {components && heroPartsSum > 0 && (
+            <div aria-hidden="true" className="relative w-[34%] max-w-[124px] shrink-0">
+              <svg viewBox="0 0 120 120" fill="none" className="w-full">
+                <circle cx="60" cy="60" r="58" stroke="var(--tm-border-strong)" strokeWidth="3" pathLength="60" strokeDasharray="0.22 0.78" />
+                <g transform="rotate(-90 60 60)">
+                  {heroSegments.map((seg, index) => {
+                    // Use the same classified total as the legend. Keep tiny segments visible.
+                    const start = heroSegments.slice(0, index).reduce((sum, part) => sum + part.count, 0);
+                    const share = (seg.count / heroPartsSum) * 100;
+                    const gap = heroSegments.length === 1 ? 0 : Math.min(1, share / 4);
+                    return (
+                      <circle
+                        key={seg.key}
+                        cx="60" cy="60" r="46" pathLength="100"
+                        stroke={seg.colorVar} strokeWidth="13"
+                        strokeDasharray={`${share - gap} 100`}
+                        strokeDashoffset={-(start / heroPartsSum) * 100 - gap / 2}
+                      />
+                    );
+                  })}
+                </g>
+                <circle cx="60" cy="60" r="32" fill="var(--tm-bg-control)" stroke="var(--tm-border-subtle)" />
+              </svg>
+              <Layers className="absolute inset-0 m-auto w-[24%] h-[24%] text-[var(--tm-accent-text)]" strokeWidth={1.7} />
+            </div>
+          )}
+        </div>
+
+        {components && heroPartsSum > 0 && (
+          <dl aria-label="已分类 Token 构成" className="tm-usage-legend grid gap-2 border-t border-[var(--tm-border-default)] pt-3">
+            {heroSegments.map((seg) => (
+              <div key={seg.key} className="min-w-0">
+                <dt className="flex items-center gap-1.5 text-xs text-[var(--tm-text-secondary)]">
+                  <i aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: seg.colorVar }} />
+                  {seg.label}
+                </dt>
+                <dd className="mt-1 tabular-nums break-all">
+                  <span className="block text-base font-semibold leading-tight">{MonitorModel.compact(seg.count)}</span>
+                  <span className={`text-xs ${seg.textClass}`}>{((seg.count / heroPartsSum) * 100).toFixed(1)}%</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+
+      <div className="grid grid-cols-2 gap-3">
+        <section className="tm-kpi-capsule">
+          <h2 className="flex items-center gap-1.5 text-xs font-medium text-[var(--tm-text-secondary)]">
+            <Wallet size={16} className="text-[var(--tm-info)] shrink-0" aria-hidden="true" />
+            费用 · USD
+          </h2>
+          <div className="text-2xl font-semibold font-display-tabular my-2 tracking-tight break-all">
+            {MonitorModel.money(p.costUsd)}
+          </div>
+          {avgCostPerMillion !== null && (
+            <p className="text-xs tabular-nums text-[var(--tm-info-text)] mb-1">
+              均价 {MonitorModel.money(avgCostPerMillion)} / 1M
+            </p>
+          )}
+          <p className="text-xs text-[var(--tm-text-muted)] leading-snug">
+            {unpriced ? (
+              <>
+                {MonitorModel.compact(unpriced)} tokens 暂无定价
+                <br />
+                仅统计已知费用
+              </>
+            ) : '按采集端定价统计'}
           </p>
         </section>
 
-        <section
-          data-cache-hit
-          className="tm-kpi-cell p-4 flex flex-col justify-between min-w-0"
-        >
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[var(--tm-text-muted)]">输入缓存命中率</p>
-            <div className="text-xl sm:text-2xl font-semibold text-[var(--tm-success-text)] font-mono-tabular mt-2 mb-1.5 tracking-tight">
-              {cache ? (
-                <>
-                  {cache.percent.toFixed(1)}
-                  <span className="text-sm font-semibold ml-0.5 opacity-80">%</span>
-                </>
-              ) : (
-                '—'
-              )}
-            </div>
-            {cache && <ProgressMeter percent={cache.percent} tone="emerald" className="mb-1.5" />}
+        <section data-cache-hit className="tm-kpi-capsule">
+          <h2 className="flex items-center gap-1.5 text-xs font-medium text-[var(--tm-text-secondary)]">
+            <Database size={16} className="text-[var(--tm-success)] shrink-0" aria-hidden="true" />
+            输入缓存命中率
+          </h2>
+          <div className="text-2xl font-semibold font-display-tabular my-2 tracking-tight">
+            {cache ? `${cache.percent.toFixed(1)}%` : '—'}
           </div>
-          <p className="text-[11px] text-[var(--tm-text-muted)] leading-snug mt-1 tabular-nums">
-            {cache
-              ? `命中 ${MonitorModel.compact(cache.hit)} · 未命中 ${MonitorModel.compact(cache.miss)}`
-              : '暂无可用的输入缓存读数'}
+          {cache && <ProgressMeter percent={cache.percent} tone="emerald" className="mb-2" />}
+          <p className="text-xs text-[var(--tm-text-muted)] leading-snug tabular-nums">
+            {cache ? (
+              <>
+                <span className="inline-block mr-2">命中 {MonitorModel.compact(cache.hit)}</span>
+                <span className="inline-block">未命中 {MonitorModel.compact(cache.miss)}</span>
+              </>
+            ) : '暂无可用的输入缓存读数'}
           </p>
         </section>
       </div>
@@ -1046,7 +1008,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               会话缓存明细 · {cacheRows.length}
             </span>
           }
-          summaryMeta={<span>展开查看</span>}
+
         >
           <p className="text-[11px] text-[var(--tm-text-muted)] mb-3 leading-relaxed">
             按已观测输入量排序，包含已结束会话；输出与未知用量不计入命中率。
@@ -1092,7 +1054,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           {sessionPulse && (
             <section
               data-overview-sessions="true"
-              className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
+              className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3"
             >
               <SectionHeader
                 icon={<MessageSquare className="w-4 h-4" />}
@@ -1301,7 +1263,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           {limitsPulse && (
             <section
               data-overview-limits="true"
-              className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
+              className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3"
             >
               <SectionHeader
                 icon={<Gauge className="w-4 h-4" />}
@@ -1520,7 +1482,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           {devicesPulse && (
             <section
               data-overview-devices="true"
-              className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
+              className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3"
             >
               <SectionHeader
                 icon={<Server className="w-4 h-4" />}

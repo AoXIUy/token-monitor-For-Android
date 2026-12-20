@@ -116,6 +116,7 @@ public final class StartupTest {
         assertEquals("true", evaluate("window.TokenMonitorClientCatalog.CLIENT_LABELS.gemini === 'Gemini CLI' && window.TokenMonitorClientCatalog.CLIENT_LABELS.mistral === 'Mistral Vibe'"));
         assertEquals("true", evaluate("location.href === '" + LocalContentClient.START_URL + "'"));
         assertEquals("true", evaluate("document.getElementById('page-title').textContent === '连接 Hub'"));
+        assertEquals("true", evaluate("document.getElementById('connection-form').getBoundingClientRect().top < document.getElementById('theme-studio').getBoundingClientRect().top"));
         assertEquals("true", evaluate("getComputedStyle(document.body).backgroundColor === 'rgb(9, 12, 16)'"));
         assertEquals("true", evaluate("typeof window.MonitorModel.quota === 'function' && typeof window.TokenMonitorLimitBalanceDisplay.creditsAmount === 'function' && typeof window.TokenMonitorSessionLive.sessionActivityState === 'function' && typeof window.TokenMonitorSessionGroups.sessionFamilies === 'function'"));
         scenario.onActivity(activity -> {
@@ -418,6 +419,10 @@ public final class StartupTest {
         publishStats(stats);
         evaluate("document.querySelector('[data-page=\"overview\"]').click()");
         awaitScript("document.querySelector('[data-cache-hit]').textContent.includes('75.0') && document.querySelector('[data-cache-sessions]')");
+        assertEquals("true", evaluate("document.querySelectorAll('.tm-usage-legend dt').length === 4"
+                + " && document.querySelector('.tm-usage-legend').textContent.includes('66.7%')"
+                + " && document.querySelectorAll('.tm-usage svg g circle').length === 4"
+                + " && document.querySelector('.tm-usage').textContent.includes('未分类 100')"));
         assertEquals("true", evaluate("document.querySelector('[data-active-days]').textContent.includes('所示日期') && !document.querySelector('[data-active-days]').textContent.includes('999')"));
         evaluate("document.querySelector('[data-cache-sessions] summary').click()");
         awaitScript("document.querySelector('[data-cache-sessions]').open && document.querySelectorAll('[data-cache-sessions] li').length === 2");
@@ -426,6 +431,7 @@ public final class StartupTest {
         awaitScript("document.querySelector('[data-active-days]').textContent.includes('累计活跃') && document.querySelector('[data-active-days]').textContent.includes('999')");
         stats.getJSONObject("periods").put("today", new org.json.JSONObject().put("totalTokens", 1000)); publishStats(stats);
         awaitScript("document.querySelector('[data-cache-hit]').textContent.includes('—') && !document.querySelector('[data-cache-sessions]')");
+        assertEquals("true", evaluate("!document.querySelector('.tm-usage-legend, .tm-usage svg g circle')"));
     }
 
     @Test public void newUsageClientsKeepLabelsAccountingAndToolFilters() throws Exception {

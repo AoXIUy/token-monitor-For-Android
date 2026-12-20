@@ -20,7 +20,7 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
   const resolvedMeta = getThemeMeta(resolvedId);
 
   return (
-    <section id="theme-studio" className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-4">
+    <section id="theme-studio" className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-4">
       <SectionHeader
         headingLevel="h2"
         icon={
@@ -42,7 +42,7 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
         }
       />
 
-      <div className="glass-inset rounded-[10px] px-3.5 py-2.5 flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-xs font-semibold text-[var(--tm-text-primary)]">跟随系统外观</h3>
           <p className="text-[11.5px] text-[var(--tm-text-muted)] mt-0.5 leading-snug">
@@ -77,7 +77,7 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
               data-theme-option={meta.id}
               aria-pressed={isActive}
               onClick={() => onSelectTheme(meta.id)}
-              className={`group relative rounded-[11px] p-2.5 text-left border transition-all active:scale-[0.98] flex flex-col gap-2 min-h-[112px] ${
+              className={`group relative rounded-[14px] p-2.5 text-left border transition-all active:scale-[0.98] flex flex-col gap-2 min-h-[112px] ${
                 isActive
                   ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent)] ring-1 ring-[var(--tm-accent)]'
                   : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)]'
@@ -119,25 +119,15 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
                     backgroundColor: swatches.hero,
                     borderColor: swatches.border,
                   }}
-                  className="rounded-lg border p-1.5 space-y-1"
+                  className="rounded-lg border p-1.5 flex items-center justify-between gap-1"
                 >
-                  <div className="flex items-center justify-between gap-1">
-                    <span
-                      style={{ backgroundColor: swatches.textPrimary, opacity: 0.85 }}
-                      className="w-9 h-2 rounded-full"
-                    />
-                    <span
-                      style={{ backgroundColor: swatches.accentSecondary }}
-                      className="w-4 h-1.5 rounded-full"
-                    />
+                  <div className="space-y-1 min-w-0">
+                    <div style={{ backgroundColor: swatches.textPrimary }} className="w-8 h-2 rounded-full" />
+                    <div style={{ backgroundColor: swatches.textMuted }} className="w-6 h-1 rounded-full" />
                   </div>
                   <div
-                    style={{
-                      backgroundImage:
-                        (swatches as { accentGradient?: string }).accentGradient ??
-                        `linear-gradient(90deg, ${swatches.accent}, ${swatches.accentSecondary})`,
-                    }}
-                    className="w-full h-1 rounded-full"
+                    className="size-6 shrink-0 rounded-full border-[4px]"
+                    style={{ borderColor: swatches.accent, borderTopColor: swatches.accentSecondary }}
                   />
                 </div>
 

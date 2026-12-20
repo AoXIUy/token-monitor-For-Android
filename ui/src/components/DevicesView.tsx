@@ -66,7 +66,6 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
     );
   }
 
-  const activeCount = devices.filter((device) => !device.stale).length;
   const fleetTodayTokens = enrichedDevices.reduce(
     (sum, item) => sum + (item.todayTokens ?? 0),
     0,
@@ -74,15 +73,6 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
 
   return (
     <div className="space-y-3.5">
-      <div className="flex items-center justify-between gap-2 px-1 text-xs text-[var(--tm-text-muted)] tabular-nums">
-        <span>
-          共 <strong className="text-[var(--tm-text-primary)] font-semibold">{devices.length}</strong> 台设备
-          <span className="mx-1.5">·</span>
-          <strong className="text-[var(--tm-success-text)] font-semibold">{activeCount}</strong> 台近期上报
-        </span>
-        <span className="text-[11px] text-[var(--tm-text-muted)]">按设备下钻明细</span>
-      </div>
-
       {enrichedDevices.map(({ device, todayPeriod, todayExpired, monthPeriod, todayTokens }) => {
         const sharePct =
           todayPeriod && devices.length > 1 && fleetTodayTokens > 0
@@ -97,35 +87,26 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
         return (
           <section
             key={device.deviceId}
-            className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3"
+            className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3"
           >
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="flex items-start gap-3 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0">
-                  <DeviceIcon kind={device.deviceKind} className="w-5 h-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-semibold text-[var(--tm-text-primary)] truncate">
-                    {device.hostname || device.deviceId}
-                  </h3>
-                  <div className="flex items-center gap-2 mt-1 flex-nowrap min-w-0">
-                    <span
-                      data-selectable="true"
-                      className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate min-w-0 flex-1"
-                    >
-                      {device.deviceId}
-                    </span>
-                    <CopyButton
-                      text={device.deviceId}
-                      ariaLabel={`复制设备 ID ${device.deviceId}`}
-                      className="min-h-[44px] px-2.5 shrink-0"
-                    />
-                  </div>
-                </div>
+            <div className="flex items-center gap-2.5">
+              <div className="size-11 rounded-[14px] bg-[var(--tm-accent-soft-bg)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0">
+                <DeviceIcon kind={device.deviceKind} className="size-[22px]" />
               </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[15px] font-semibold break-words">
+                  {device.hostname || device.deviceId}
+                </h3>
+                <span data-selectable="true" className="block text-xs font-mono-tabular text-[var(--tm-text-muted)] truncate">
+                  {device.deviceId}
+                </span>
+              </div>
+              <CopyButton text={device.deviceId} ariaLabel={`复制设备 ID ${device.deviceId}`} className="min-h-[44px]" />
+            </div>
 
+            <div className="flex items-center gap-2 flex-wrap">
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 border whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 border whitespace-nowrap ${
                   device.stale
                     ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
                     : 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
@@ -139,25 +120,22 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
                 />
                 <span>{device.stale ? '上报过期' : '近期上报'}</span>
               </span>
+              {metaParts.length > 0 && (
+                <span className="text-xs text-[var(--tm-text-secondary)] break-words">{metaParts.join(' · ')}</span>
+              )}
             </div>
 
-            {metaParts.length > 0 && (
-              <p className="text-xs text-[var(--tm-text-secondary)] leading-snug break-words">
-                {metaParts.join(' · ')}
-              </p>
-            )}
-
-            <div className="glass-inset rounded-[11px] p-3.5 space-y-2.5">
+            <div className="rounded-[14px] bg-[var(--tm-bg-control)] p-3.5 space-y-2.5">
               <div className="grid grid-cols-2 gap-3">
                 <div className="min-w-0">
-                  <div className="text-lg font-bold text-[var(--tm-text-primary)] font-mono-tabular truncate">
+                  <div className="text-xl font-semibold text-[var(--tm-text-primary)] font-display-tabular break-all">
                     {todayPeriod ? (
                       compactDetailTokens ? (
                         <button
                           type="button"
                           data-detail-token-toggle="true"
                           onClick={() => onToggleTransientExact?.()}
-                          className="font-mono-tabular underline decoration-dotted underline-offset-2"
+                          className="font-display-tabular underline decoration-dotted underline-offset-2"
                         >
                           {formatDetailTokens(todayPeriod.totalTokens, compactDetailTokens, transientExactDetail)}
                         </button>
@@ -171,7 +149,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
                   <div className="text-[11px] text-[var(--tm-text-muted)] mt-0.5">今日 Tokens</div>
                 </div>
                 <div className="min-w-0">
-                  <div className="text-lg font-bold text-[var(--tm-success-text)] font-mono-tabular truncate">
+                  <div className="text-xl font-semibold text-[var(--tm-success-text)] font-display-tabular break-all">
                     {todayPeriod ? MonitorModel.money(todayPeriod.costUsd) : '—'}
                   </div>
                   <div className="text-[11px] text-[var(--tm-text-muted)] mt-0.5">今日费用 · USD</div>
@@ -229,7 +207,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
               type="button"
               onClick={() => onSelectDevice(device.deviceId)}
               data-device={device.deviceId}
-              className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] flex items-center justify-between text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.985] transition-all"
+              className="w-full min-h-[44px] px-3.5 rounded-[12px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] flex items-center justify-between text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.985] transition-all"
             >
               <span>查看此设备用量明细</span>
               <ArrowRight className="w-4 h-4 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />

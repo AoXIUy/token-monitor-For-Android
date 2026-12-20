@@ -129,7 +129,7 @@
     --tm-selection-border: rgba(232, 238, 244, 0.15);
     --tm-seg-track-bg: var(--tm-bg-control);
     --tm-seg-indicator-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    --tm-nav-active-bg: rgba(183, 234, 212, 0.11);
+    --tm-nav-active-bg: rgba(183, 234, 212, 0.18);
     --tm-nav-active-text: #B7EAD4;
 
     /* Semantic Status (desktop-aligned) */
@@ -245,7 +245,7 @@
     --tm-selection-border: rgba(24, 28, 36, 0.12);
     --tm-seg-track-bg: rgba(24, 28, 36, 0.065);
     --tm-seg-indicator-shadow: 0 1px 2px rgba(15, 18, 24, 0.09), 0 1px 1px rgba(15, 18, 24, 0.04);
-    --tm-nav-active-bg: rgba(29, 99, 176, 0.09);
+    --tm-nav-active-bg: rgba(29, 99, 176, 0.18);
     --tm-nav-active-text: #1D63B0;
 
     --tm-success: #18794E;
@@ -359,7 +359,7 @@
     --tm-selection-border: rgba(255, 238, 214, 0.16);
     --tm-seg-track-bg: var(--tm-bg-control);
     --tm-seg-indicator-shadow: inset 0 1px 0 rgba(255, 244, 224, 0.06);
-    --tm-nav-active-bg: rgba(245, 158, 11, 0.11);
+    --tm-nav-active-bg: rgba(245, 158, 11, 0.18);
     --tm-nav-active-text: #FCD34D;
 
     --tm-success: #7FE0B8;
@@ -473,7 +473,7 @@
     --tm-selection-border: rgba(204, 251, 241, 0.16);
     --tm-seg-track-bg: var(--tm-bg-control);
     --tm-seg-indicator-shadow: inset 0 1px 0 rgba(236, 253, 245, 0.06);
-    --tm-nav-active-bg: rgba(45, 212, 191, 0.11);
+    --tm-nav-active-bg: rgba(45, 212, 191, 0.18);
     --tm-nav-active-text: #99F6E4;
 
     --tm-success: #7FE0B8;
@@ -587,7 +587,7 @@
     --tm-selection-border: rgba(233, 213, 255, 0.17);
     --tm-seg-track-bg: var(--tm-bg-control);
     --tm-seg-indicator-shadow: inset 0 1px 0 rgba(244, 243, 255, 0.06);
-    --tm-nav-active-bg: rgba(179, 148, 244, 0.13);
+    --tm-nav-active-bg: rgba(179, 148, 244, 0.18);
     --tm-nav-active-text: #CFC0F9;
 
     --tm-success: #7FE0B8;
@@ -701,7 +701,7 @@
     --tm-selection-border: rgba(14, 27, 46, 0.11);
     --tm-seg-track-bg: rgba(14, 27, 46, 0.068);
     --tm-seg-indicator-shadow: 0 1px 2px rgba(14, 27, 46, 0.09), 0 1px 1px rgba(14, 27, 46, 0.04);
-    --tm-nav-active-bg: rgba(79, 70, 229, 0.10);
+    --tm-nav-active-bg: rgba(79, 70, 229, 0.18);
     --tm-nav-active-text: #3730A3;
 
     --tm-success: #18794E;
@@ -880,8 +880,9 @@
       box-shadow 160ms ease;
   }
 
-  /* Whisper-Glass Hairline Surfaces matching Desktop Dashboard */
-  .glass-panel {
+  /* Shared card surfaces */
+  .glass-panel,
+  .tm-kpi-capsule {
     background-color: var(--tm-bg-surface);
     background-image: var(--tm-panel-sheen);
     border: 1px solid var(--tm-border-default);
@@ -911,7 +912,9 @@
 
   .glass-hero {
     background-color: var(--tm-bg-hero);
-    background-image: var(--tm-hero-gradient);
+    background-image:
+      radial-gradient(ellipse at top right, var(--tm-accent-soft-bg), transparent 78%),
+      var(--tm-hero-gradient);
     border: 1px solid var(--tm-border-default);
     box-shadow: var(--tm-shadow-hero);
   }
@@ -943,30 +946,45 @@
     border-radius: 0.625rem;
   }
 
-  /* Desktop monospace Sigma brand glyph */
   .tm-brand-sigma {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 0.4375rem;
-    border: 1px solid var(--tm-border-default);
-    background: var(--tm-bg-control);
-    color: var(--tm-text-primary);
-    font-family: var(--font-mono);
-    font-size: 0.9375rem;
-    font-weight: 700;
-    line-height: 1;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: var(--tm-accent-gradient);
+    color: var(--tm-text-inverse);
+    font: 700 20px/1 var(--font-sans);
     flex-shrink: 0;
   }
 
-  .tm-section-eyebrow {
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--tm-text-muted);
+  .bottom-nav {
+    box-shadow: 0 -6px 24px -12px rgb(0 0 0 / 18%);
+  }
+
+  .tm-usage {
+    container-type: inline-size;
+    border-color: var(--tm-accent-soft-border);
+    background-image:
+      radial-gradient(ellipse 80% 100% at 95% 15%, var(--tm-accent-soft-bg), transparent),
+      linear-gradient(125deg, var(--tm-info-soft-bg), transparent 70%),
+      var(--tm-hero-gradient);
+  }
+
+  .tm-usage-legend {
+    grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+  }
+
+  @container (width < 288px) {
+    .tm-usage-legend {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tm-usage-legend dd {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
   }
 
   /* Feathered horizontal hairline divider (desktop .home-limit-account / .dash-session-row) */
@@ -1003,34 +1021,20 @@
     );
   }
 
-  /* Unified KPI capsule with vertical hairline cell dividers (desktop .dash-cards) */
+  /* Overview metric tiles */
   .tm-kpi-capsule {
-    background-color: var(--tm-bg-surface);
-    background-image: var(--tm-panel-sheen);
-    border: 1px solid var(--tm-border-default);
-    box-shadow: var(--tm-shadow-panel);
-    border-radius: 14px;
-  }
-
-  .tm-kpi-cell {
-    position: relative;
+    border-radius: 18px;
     min-width: 0;
+    padding: clamp(12px, 3.6vw, 16px);
   }
 
-  .tm-kpi-cell + .tm-kpi-cell::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1px;
-    height: 62%;
-    max-height: 64px;
-    background: var(--tm-row-divider);
-    pointer-events: none;
+  /* High-contrast selection for primary navigation within a page. */
+  #periods, #quota-tabs {
+    --tm-selection-bg: var(--tm-accent);
+    --tm-selection-text: var(--tm-text-inverse);
+    --tm-selection-border: transparent;
   }
 
-  /* Desktop segmented track + sliding pill indicator (.seg / .seg-indicator) */
   .tm-seg-track {
     position: relative;
     background-color: var(--tm-seg-track-bg);
