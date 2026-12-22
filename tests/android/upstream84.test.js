@@ -11,7 +11,7 @@ test('Android distinguishes simultaneous Muse Code and web readings and keeps th
   const web = { ...common, source: 'web' };
   assert.notEqual(M.limitAccount(cli).key, M.limitAccount(web).key);
   assert.equal(M.limitAccount(cli).productLabel, 'Muse Code');
-  assert.equal(M.limitAccount(web).productLabel, 'Muse (Meta)');
+  assert.equal(M.limitAccount(web).productLabel, 'Muse');
   assert.equal(M.limitAccount(web).key, M.limitAccount({ ...web, sourceDeviceId: 'laptop' }).key);
   assert.notEqual(M.limitAccount(cli).key, M.limitAccount({ ...cli, sourceDeviceId: 'laptop' }).key);
   assert.equal(M.limitAccount({ ...common, source: undefined }).productLabel, 'Muse Code');
@@ -30,7 +30,7 @@ test('Android retains the Hub Muse CLI/web partition without duplicating or merg
   assert.equal(stats.limits.providers.length, 3);
   assert.equal(new Set(stats.limits.providers.map(row => M.limitAccount(row, stats).key)).size, 3);
   assert.equal(stats.limits.providers.filter(row => M.limitAccount(row, stats).productLabel === 'Muse Code').length, 2);
-  assert.equal(stats.limits.providers.filter(row => M.limitAccount(row, stats).productLabel === 'Muse (Meta)').length, 1);
+  assert.equal(stats.limits.providers.filter(row => M.limitAccount(row, stats).productLabel === 'Muse').length, 1);
 });
 
 test('Android prefers Muse website token allowance text and falls back to the reported dollar balance', () => {

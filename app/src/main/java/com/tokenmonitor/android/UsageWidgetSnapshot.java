@@ -145,18 +145,37 @@ final class UsageWidgetSnapshot {
         int alertAccounts = 0;
         List<JSONObject> windowsOut = new ArrayList<>();
         if (providers != null) {
+            boolean hasLiveMuseWeb = false;
+            for (int i = 0; i < providers.length(); i++) {
+                JSONObject candidate = providers.optJSONObject(i);
+                if (candidate != null
+                        && "muse".equals(candidate.optString("provider"))
+                        && "web".equals(candidate.optString("source"))
+                        && ("ok".equals(candidate.optString("status")) || candidate.optBoolean("stale", false))) {
+                    hasLiveMuseWeb = true;
+                    break;
+                }
+            }
             for (int i = 0; i < providers.length(); i++) {
                 JSONObject prov = providers.optJSONObject(i);
                 if (prov == null) continue;
-                totalAccounts++;
                 String status = prov.optString("status", "");
                 boolean stale = prov.optBoolean("stale", false);
+                JSONArray windows = prov.optJSONArray("windows");
+                if (hasLiveMuseWeb
+                        && "muse".equals(prov.optString("provider"))
+                        && "cli".equals(prov.optString("source"))
+                        && "notConfigured".equals(status)
+                        && !stale
+                        && (windows == null || windows.length() == 0)) {
+                    continue;
+                }
+                totalAccounts++;
                 boolean ok = "ok".equals(status) && !stale;
                 if (ok) healthyAccounts++;
                 boolean hasHighUsage = false;
                 String providerTitle = WidgetLayoutPolicy.providerLabel(prov.optString("provider", ""), prov.optString("source", ""));
                 JSONObject balance = prov.optJSONObject("balance");
-                JSONArray windows = prov.optJSONArray("windows");
                 if (windows != null) {
                     for (int w = 0; w < windows.length(); w++) {
                         JSONObject win = windows.optJSONObject(w);

@@ -55,7 +55,7 @@ export const PROVIDER_LABELS: Record<string, string> = {
   zed: 'Zed',
   commandcode: 'Command Code',
   mimo: 'MiMo',
-  muse: 'Muse Code',
+  muse: 'Muse',
   zai: 'GLM',
   zaiteam: 'GLM Team',
   kiro: 'Kiro',

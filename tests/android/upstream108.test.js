@@ -88,6 +88,7 @@ test('v0.108.0: Antigravity preserves 5-hour note when weekly rounds below 100% 
     assert.equal(q.value, '暂无读数');
   }
 
+  // Updated in v0.111.0 (#2193): a weekly-blocked 5-hour lane converts to exhausted while retaining its own resetsAt.
   const withResetsAt = {
     provider: 'antigravity',
     windows: [
@@ -96,7 +97,11 @@ test('v0.108.0: Antigravity preserves 5-hour note when weekly rounds below 100% 
     ],
   };
   const [sessionWithReset] = MonitorModel.limitWindows(withResetsAt);
-  assert.equal(sessionWithReset.showMeter, false);
+  assert.equal(sessionWithReset.showMeter, true);
+  assert.equal(sessionWithReset.usedPercent, 100);
+  assert.equal(sessionWithReset.remainingPercent, 0);
+  assert.equal(sessionWithReset.resetsAt, '2026-12-08T08:00:00Z');
+  assert.equal(sessionWithReset.resetDescription, '');
 });
 
 test('v0.108.0: Codex top-up Credits windows render positive, zero, and unlimited without meters (#1876)', () => {

@@ -124,7 +124,7 @@ public final class WidgetPolicyChecks {
         check("Hark".equals(WidgetLayoutPolicy.providerLabel("hark", "web")));
         check("Qoder".equals(WidgetLayoutPolicy.providerLabel("qoder", "web")));
         check("Qoder".equals(WidgetLayoutPolicy.providerLabel("qodercn", "web")));
-        check("Muse (Meta)".equals(WidgetLayoutPolicy.providerLabel("muse", "web")));
+        check("Muse".equals(WidgetLayoutPolicy.providerLabel("muse", "web")));
         check("Muse Code".equals(WidgetLayoutPolicy.providerLabel("muse", "cli")));
         check("其他".equals(WidgetLayoutPolicy.providerLabel("user@example.com", null)));
         check("其他".equals(WidgetLayoutPolicy.providerLabel("private-workspace", null)));

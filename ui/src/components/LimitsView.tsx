@@ -1509,7 +1509,10 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 const planOrAccountLabel =
                   account.planLabel ||
                   (provider.provider === 'minimax' ||
-                  (provider.provider === 'mimo' && account.productLabel)
+                  (provider.provider === 'mimo' && account.productLabel) ||
+                  (provider.provider === 'muse' &&
+                    (provider.accountLabel === 'Muse (Meta)' ||
+                      provider.accountLabel === account.productLabel))
                     ? ''
                     : provider.accountLabel);
                 const preferEmailPrimary =

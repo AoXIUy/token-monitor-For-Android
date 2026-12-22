@@ -610,7 +610,7 @@ public final class StartupTest {
         evaluate("document.querySelector('[data-page=\"limits\"]').click()");
         awaitScript("document.querySelectorAll('[data-limit-account]').length === 3");
         assertEquals("true", evaluate("new Set(Array.from(document.querySelectorAll('[data-limit-account]'), row => row.dataset.limitAccount)).size === 3"));
-        assertEquals("true", evaluate("document.body.innerText.includes('Muse Code') && document.body.innerText.includes('Muse (Meta)') && document.body.innerText.includes('Manus')"));
+        assertEquals("true", evaluate("document.body.innerText.includes('Muse Code') && document.body.innerText.includes('Muse') && !document.body.innerText.includes('Muse (Meta)') && document.body.innerText.includes('Manus')"));
         assertEquals("true", evaluate("document.body.innerText.includes('2.8B tokens left') && document.body.innerText.includes('剩余 1.5B Tokens') && document.body.innerText.includes('1180.00 积分') && !document.body.innerText.includes('$60.00')"));
         evaluate("document.querySelector('[data-page=\"sessions\"]').click()");
         awaitScript("document.querySelector('[data-reasoning-effort=\"high\"]')");
@@ -3198,6 +3198,108 @@ public final class StartupTest {
                 + " return document.documentElement.dataset.colorMode === 'light'"
                 + " && Boolean(img && !getComputedStyle(img).filter.includes('invert'));"
                 + " })()");
+    }
+
+    @Test public void v01110AdaptsAntigravityBlockedResetMusePresentationAndHttpsPairing() throws Exception {
+        awaitConnectionPage();
+        // Verify HTTPS reverse-proxy Hub pairing URLs normalize cleanly without requiring allowHttp (#2147).
+        ConnectionSpec httpsProxySpec = new ConnectionSpec("https://hub.example.ts.net/", "proxy-secret-token", false);
+        assertEquals("https://hub.example.ts.net", httpsProxySpec.url);
+        assertEquals("https://hub.example.ts.net/api/stats", httpsProxySpec.endpoint("/api/stats"));
+
+        String nowIso = java.time.Instant.now().toString();
+        String fourHoursLater = java.time.Instant.now().plusSeconds(4 * 3600).toString();
+        String twentyHoursLater = java.time.Instant.now().plusSeconds(20 * 3600).toString();
+
+        org.json.JSONObject session = new org.json.JSONObject()
+                .put("client", "antigravity")
+                .put("sessionId", "v111-sess")
+                .put("totalTokens", 4800)
+                .put("lastUsedAt", nowIso)
+                .put("turnEnded", true)
+                .put("liveActivity", new org.json.JSONObject().put("state", "idle").put("observedAt", nowIso));
+        org.json.JSONObject today = new org.json.JSONObject()
+                .put("totalTokens", 4800)
+                .put("costUsd", 0.125)
+                .put("sessions", new org.json.JSONObject().put("antigravity:v111-sess", session));
+        org.json.JSONObject periods = new org.json.JSONObject().put("today", today);
+
+        org.json.JSONObject limits = new org.json.JSONObject().put("providers", new org.json.JSONArray()
+                .put(new org.json.JSONObject()
+                        .put("provider", "antigravity")
+                        .put("accountKey", "sha256:ag-v111")
+                        .put("source", "cli")
+                        .put("status", "ok")
+                        .put("updatedAt", nowIso)
+                        .put("windows", new org.json.JSONArray()
+                                .put(new org.json.JSONObject().put("kind", "session").put("label", "Gemini 5-hour").put("usedPercent", 10))
+                                .put(new org.json.JSONObject().put("kind", "weekly").put("label", "Gemini weekly").put("usedPercent", 20))
+                                .put(new org.json.JSONObject()
+                                        .put("kind", "session")
+                                        .put("label", "Claude/GPT 5-hour")
+                                        .put("showMeter", false)
+                                        .put("resetsAt", fourHoursLater)
+                                        .put("resetDescription", "You have hit your weekly limit, the 5-hour limit does not currently apply. Your weekly limit will fully refresh in 20 hours."))
+                                .put(new org.json.JSONObject()
+                                        .put("kind", "weekly")
+                                        .put("label", "Claude/GPT weekly")
+                                        .put("usedPercent", 100)
+                                        .put("resetsAt", twentyHoursLater))))
+                .put(new org.json.JSONObject()
+                        .put("provider", "muse")
+                        .put("source", "web")
+                        .put("sourceDeviceId", "v111-pc")
+                        .put("planLabel", "Muse Pro")
+                        .put("status", "ok")
+                        .put("updatedAt", nowIso)
+                        .put("windows", new org.json.JSONArray()
+                                .put(new org.json.JSONObject().put("kind", "weekly").put("label", "Weekly").put("usedPercent", 12))))
+                .put(new org.json.JSONObject()
+                        .put("provider", "muse")
+                        .put("source", "cli")
+                        .put("sourceDeviceId", "v111-pc")
+                        .put("status", "notConfigured")
+                        .put("updatedAt", nowIso)
+                        .put("windows", new org.json.JSONArray())));
+
+        org.json.JSONObject statsObj = new org.json.JSONObject()
+                .put("subscriptionsUpdatedAt", "")
+                .put("periods", periods)
+                .put("limits", limits)
+                .put("devices", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("deviceId", "v111-pc").put("updatedAt", nowIso).put("stale", false).put("periods", periods).put("limits", limits)));
+
+        // Native widget snapshot excludes the empty unconfigured Muse Code placeholder when Muse Web is live (#2182).
+        long nowMs = System.currentTimeMillis();
+        org.json.JSONObject widgetSnap = UsageWidgetSnapshot.project(statsObj, nowMs, nowMs);
+        assertEquals(2, widgetSnap.getInt("quotaAccounts"));
+        assertEquals(2, widgetSnap.getInt("quotaHealthy"));
+        assertEquals(1, widgetSnap.getInt("quotaAlerts"));
+
+        evaluate("window.receiveNative({type:'connection',url:'https://hub.example.ts.net'})");
+        publishStats(statsObj);
+
+        // Overview shows rounded currency precision ($0.13 for 0.125 USD, #2167).
+        awaitScript("document.body.innerText.includes('$0.13')");
+
+        // Limits tab hides the empty unconfigured Muse Code placeholder, shows 'Muse' without 'Muse (Meta)',
+        // and renders the blocked Antigravity 5-hour lane as 100% exhausted with its own reset countdown (#2182, #2193).
+        evaluate("document.querySelector('[data-page=\"limits\"]').click()");
+        awaitScript("document.querySelectorAll('[data-limit-account]').length === 2");
+        assertEquals("true", evaluate("(() => {"
+                + " const cards = Array.from(document.querySelectorAll('[data-limit-account]'));"
+                + " const agCard = cards.find(el => el.innerText.includes('Antigravity'));"
+                + " const museCard = cards.find(el => el.innerText.includes('Muse'));"
+                + " if (!agCard || !museCard) return false;"
+                + " const agText = agCard.innerText;"
+                + " const museText = museCard.innerText;"
+                + " const hundredMatches = (agText.match(/100%\\s*已用/g) || []).length;"
+                + " return hundredMatches === 2"
+                + " && !agText.includes('You have hit your weekly limit')"
+                + " && museText.includes('Pro')"
+                + " && !museText.includes('Muse Code')"
+                + " && !museText.includes('Muse (Meta)');"
+                + " })()"));
     }
 
     private static String sha256HexText(String value) throws Exception {

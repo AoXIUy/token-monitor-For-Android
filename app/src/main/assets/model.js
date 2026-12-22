@@ -63,7 +63,7 @@
     const meta = currencyApi?.CURRENCY_RATES?.[code];
     if (meta) {
       return currencyApi?.formatCurrencyAmount
-        ? currencyApi.formatCurrencyAmount(number, code, meta.fractionDigits)
+        ? currencyApi.formatCurrencyAmount(number, code)
         : `${meta.symbol}${number.toFixed(meta.fractionDigits)}`;
     }
     return balance.formatMoney(number, currency);
@@ -713,6 +713,20 @@
     const status = pendingCount === 0 ? 'ready' : (payload?.loading ? 'loading' : 'partial');
     return { status, projectedStats, pendingCount, recoveredCount };
   }
+  function filterLimitProviders(providers) {
+    if (!Array.isArray(providers) || !providers.length) return [];
+    const hasLiveMuseWeb = providers.some((row) => row?.provider === 'muse'
+      && row?.source === 'web'
+      && (row.status === 'ok' || row.stale === true));
+    if (!hasLiveMuseWeb) return providers;
+    return providers.filter((row) => !(
+      row?.provider === 'muse'
+      && row?.source === 'cli'
+      && row.status === 'notConfigured'
+      && row.stale !== true
+      && !(row.windows || []).length
+    ));
+  }
   function select(stats, deviceId, periodName, now = Date.now()) {
     const device = deviceId ? (stats?.devices || []).find((row) => row.deviceId === deviceId) : null;
     // A removed device is unavailable. Never silently show the fleet's totals.
@@ -720,7 +734,7 @@
     const isExpired = device && expired(device, periodName, now);
     return {
       period: isExpired ? null : (device || stats)?.periods?.[periodName] || null,
-      providers: (device || stats)?.limits?.providers || [],
+      providers: filterLimitProviders((device || stats)?.limits?.providers || []),
       device,
       expired: Boolean(isExpired),
     };
@@ -1131,7 +1145,7 @@
       minimaxSource,
     ]);
     const mimoProduct = provider.provider === 'mimo' ? windowLabels?.mimoProductLabel(provider) : '';
-    const productLabel = museSource ? museSource === 'web' ? 'Muse (Meta)' : 'Muse Code'
+    const productLabel = museSource ? museSource === 'web' ? 'Muse' : 'Muse Code'
       : mimoProduct ? mimoProduct === 'Console' ? 'MiMo Console' : 'MiMo Desktop'
       : provider.provider === 'minimax' ? minimaxSource === 'oauth' ? 'MiniMax Code'
         : provider.accountLabel === 'Pay-as-you-go' ? 'MiniMax API' : provider.accountLabel === 'Token Plan' ? 'MiniMax Token Plan' : 'MiniMax' : '';
@@ -1178,7 +1192,7 @@
     return { key, sourceLabel, ...(displayName ? { displayName } : {}), ...(planLabel ? { planLabel } : {}), ...(productLabel ? { productLabel } : {}), ...(regionLabel ? { regionLabel } : {}) };
   }
   function limitGroups(providers, stats, deviceId = '', presentation = null) {
-    const orderedProviders = applyLimitPresentationOrder(providers, presentation);
+    const orderedProviders = applyLimitPresentationOrder(filterLimitProviders(providers), presentation);
     const groups = new Map();
     const individuals = new Map();
     for (const provider of orderedProviders) {
@@ -1420,7 +1434,7 @@
             ));
             const sessionWindows = weeklyExhausted
               ? group.session.map((window) => (
-                window.showMeter === false && !window.resetsAt
+                window.showMeter === false
                   && typeof window.resetDescription === 'string'
                   && window.resetDescription.startsWith('You have hit your weekly limit, the 5-hour limit does not currently apply.')
                   ? { ...window, showMeter: true, remainingPercent: 0, usedPercent: 100, resetDescription: '' }

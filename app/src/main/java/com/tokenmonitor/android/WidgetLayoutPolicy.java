@@ -75,7 +75,7 @@ final class WidgetLayoutPolicy {
             case "typesafe" -> "TypeSafe";
             case "openrouter" -> "OpenRouter";
             case "volcengine" -> "Volcengine";
-            case "muse" -> "web".equalsIgnoreCase(source) ? "Muse (Meta)" : "Muse Code";
+            case "muse" -> "web".equalsIgnoreCase(source) ? "Muse" : "Muse Code";
             case "ollama" -> "Ollama";
             case "trae" -> "Trae CN";
             case "alibaba" -> "Alibaba Cloud";

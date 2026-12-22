@@ -38,9 +38,9 @@
     },
     {
       "path": "src/shared/currency.js",
-      "sha256": "d9d0c01cbd8bb3eb7ddaddc759c24281f22847ae83482f280b6565a12bd775ff",
+      "sha256": "16a3c2123d7b34d3893d556107d11dd2c1775c00d7d3b5b7f5d320283d118cc7",
       "sourcePath": "src/shared/currency.js",
-      "sourceCommit": "aeb8ff33861825e66ebd694934e7670523794dfc"
+      "sourceCommit": "ad59a707584094aea4733595e6f5f079bc349113"
     },
     {
       "path": "src/shared/limits/historyModel.js",
@@ -75,6 +75,6 @@
       "sourceCommit": "d1ac436f94363596bee083275300732bac5172bc"
     }
   ],
-  "upstreamVersion": "0.110.0",
-  "upstreamCommit": "3a328036ffe32c01ca8d09579b058ad5d0acc9b6"
+  "upstreamVersion": "0.111.0",
+  "upstreamCommit": "b260a6546c6abc75343c4a231e85f17b01216620"
 }

@@ -79,7 +79,7 @@ test('F02 & F07: every clientCatalog entry maps identically in WidgetLayoutPolic
     let resolved = clientMap.get(id);
     if (resolved === undefined) {
       resolved = providerMap.get(id);
-      // muse returns `"web".equalsIgnoreCase(source) ? "Muse (Meta)" : "Muse Code"`, where source="" yields "Muse Code".
+      // muse returns `"web".equalsIgnoreCase(source) ? "Muse" : "Muse Code"`, where source="" yields "Muse Code".
       if (id === 'muse' && typeof resolved === 'string' && resolved.includes('"Muse Code"')) {
         resolved = 'Muse Code';
       }
