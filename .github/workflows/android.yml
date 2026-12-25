@@ -55,6 +55,25 @@ jobs:
           ram-size: 4096M
           heap-size: 512M
           script: bash ./gradlew connectedDebugAndroidTest
+      - name: Annotate failed Android instrumentation tests
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          found = False
+          for path in sorted(glob.glob("app/build/outputs/androidTest-results/**/*.xml", recursive=True)):
+            root = ET.parse(path).getroot()
+            for tc in root.findall("testcase"):
+              fail = tc.find("failure")
+              if fail is not None:
+                found = True
+                first_lines = " | ".join((fail.text or "").strip().splitlines()[:6])
+                msg = f"{tc.attrib.get('classname')}.{tc.attrib.get('name')}: {first_lines}"
+                print("::error::" + msg.replace("%", "%25").replace("\r", "").replace("\n", " "))
+          if not found:
+            print("::error::connectedDebugAndroidTest failed without XML testcase failure records")
+          PY
       - name: Upload Android test reports
         if: always()
         uses: actions/upload-artifact@v4

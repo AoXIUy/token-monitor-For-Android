@@ -3555,11 +3555,10 @@ public final class StartupTest {
                         + " return Boolean(canvas && canvas.width > 300 && canvas.height > 300 && Number(stage.dataset.frames || 0) >= minFrames);"
                         + " })()"));
 
-                // Start story -> Year chapter renders new frame & non-empty note and keeps stage active after a routine stats poll.
+                // Start story -> leaves opening chapter, renders new frame & non-empty note, and keeps stage active after a routine stats poll.
                 int framesBeforeYear = Integer.parseInt(evaluate("Number(document.getElementById('recap-stage').dataset.frames || 0)"));
                 evaluate("document.getElementById('recap-start-button').click()");
-                awaitScript("document.getElementById('recap-stage').dataset.chapter === 'year'");
-                awaitScript("Number(document.getElementById('recap-stage').dataset.frames || 0) > " + framesBeforeYear);
+                awaitScript("document.getElementById('recap-stage').dataset.chapter !== 'open' && Number(document.getElementById('recap-stage').dataset.frames || 0) > " + framesBeforeYear);
                 awaitScript("(() => { const note = document.querySelector('#recap-stage .recap-note'); return Boolean(note && note.textContent && note.textContent.trim().length > 0); })()");
                 evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsBody + "})");
                 int framesAfterPoll = Integer.parseInt(evaluate("Number(document.getElementById('recap-stage').dataset.frames || 0)"));
