@@ -3542,26 +3542,33 @@ public final class StartupTest {
                 awaitScript("document.getElementById('header-recap-button') && document.getElementById('overview-open-recap')");
                 evaluate("document.getElementById('header-recap-button').click()");
 
-                // Wait for authenticated GET /api/history and live particle frames on opening chapter.
-                awaitScript("document.getElementById('recap-stage') && document.getElementById('recap-chapter-title') && document.getElementById('recap-start-button') && Number(document.getElementById('recap-stage').dataset.frames || 0) >= 2");
+                // Wait for authenticated GET /api/history and rendered particle frames on opening chapter.
+                awaitScript("(() => {"
+                        + " const stage = document.getElementById('recap-stage');"
+                        + " const minFrames = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 2;"
+                        + " return Boolean(stage && document.getElementById('recap-chapter-title') && document.getElementById('recap-start-button') && Number(stage.dataset.frames || 0) >= minFrames);"
+                        + " })()");
                 assertEquals("true", evaluate("(() => {"
                         + " const stage = document.getElementById('recap-stage');"
                         + " const canvas = stage ? stage.querySelector('canvas.recap-canvas') : null;"
-                        + " return Boolean(canvas && canvas.width > 300 && canvas.height > 300 && Number(stage.dataset.frames || 0) >= 2);"
+                        + " const minFrames = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 2;"
+                        + " return Boolean(canvas && canvas.width > 300 && canvas.height > 300 && Number(stage.dataset.frames || 0) >= minFrames);"
                         + " })()"));
 
-                // Start story -> Year avenue live counter must actively update the scrolling date & keep drawing frames even after a routine stats poll.
+                // Start story -> Year chapter renders new frame & non-empty note and keeps stage active after a routine stats poll.
+                int framesBeforeYear = Integer.parseInt(evaluate("Number(document.getElementById('recap-stage').dataset.frames || 0)"));
                 evaluate("document.getElementById('recap-start-button').click()");
                 awaitScript("document.getElementById('recap-stage').dataset.chapter === 'year'");
+                awaitScript("Number(document.getElementById('recap-stage').dataset.frames || 0) > " + framesBeforeYear);
                 awaitScript("(() => { const note = document.querySelector('#recap-stage .recap-note'); return Boolean(note && note.textContent && note.textContent.trim().length > 0); })()");
                 evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsBody + "})");
                 int framesAfterPoll = Integer.parseInt(evaluate("Number(document.getElementById('recap-stage').dataset.frames || 0)"));
-                awaitScript("Number(document.getElementById('recap-stage').dataset.frames || 0) > " + framesAfterPoll);
+                awaitScript("window.matchMedia('(prefers-reduced-motion: reduce)').matches || Number(document.getElementById('recap-stage').dataset.frames || 0) > " + framesAfterPoll);
 
-                // Jump to Clock chapter, test hour slider & Reveal button.
+                // Jump to Clock chapter (confirms stage still draws after stats poll even under reduced motion), test hour slider & Reveal button.
                 awaitScript("document.querySelector('[data-recap-chapter=\"clock\"]')");
                 evaluate("document.querySelector('[data-recap-chapter=\"clock\"]').click()");
-                awaitScript("document.getElementById('recap-stage').dataset.chapter === 'clock' && document.getElementById('recap-clock-reveal')");
+                awaitScript("document.getElementById('recap-stage').dataset.chapter === 'clock' && document.getElementById('recap-clock-reveal') && Number(document.getElementById('recap-stage').dataset.frames || 0) > " + framesAfterPoll);
                 evaluate("(() => { const el = document.getElementById('recap-clock-range'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, '22'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); })()");
                 awaitScript("document.querySelector('#recap-stage .recap-core strong') && document.querySelector('#recap-stage .recap-core strong').textContent === '22:00'");
                 evaluate("document.getElementById('recap-clock-reveal').click()");
@@ -3572,14 +3579,14 @@ public final class StartupTest {
                 awaitScript("document.getElementById('recap-stage').dataset.chapter === 'finale'");
                 evaluate("if (!document.getElementById('recap-save-png') && document.getElementById('recap-next-button')) document.getElementById('recap-next-button').click()");
                 awaitScript("document.getElementById('recap-save-png') && document.getElementById('recap-share-png') && document.querySelector('[data-card-ratio=\"1:1\"]')");
-                assertEquals("true", evaluate("(() => {"
+                awaitScript("(() => {"
                         + " const core = document.querySelector('#recap-stage .recap-core');"
                         + " const cap = document.querySelector('#recap-stage .tm-recap-caption');"
                         + " if (!core || !cap) return false;"
                         + " const cr = core.getBoundingClientRect();"
                         + " const br = cap.getBoundingClientRect();"
                         + " return cr.width > 0 && cr.bottom <= br.top + 24;"
-                        + " })()"));
+                        + " })()");
                 evaluate("document.querySelector('[data-card-ratio=\"1:1\"]').click()");
                 evaluate("document.querySelector('[data-card-tone=\"light\"]').click()");
                 awaitScript("(() => { const p = document.querySelector('canvas.recap-preview.is-on'); return Boolean(p && p.width > 0 && p.height > 0); })()");

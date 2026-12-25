@@ -1211,7 +1211,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
         const cur = animRef.current;
         cur.lastView = view;
         cur.frameCount += 1;
-        if (rootRef.current && (cur.frameCount <= 3 || cur.frameCount % 30 === 0)) {
+        if (rootRef.current) {
           rootRef.current.dataset.frames = String(cur.frameCount);
         }
         if (cur.live && cur.shape?.progress && cur.snap && cur.field && cur.fmt) {
