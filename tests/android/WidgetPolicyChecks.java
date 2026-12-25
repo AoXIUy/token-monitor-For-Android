@@ -52,6 +52,8 @@ public final class WidgetPolicyChecks {
         check("LM Studio".equals(WidgetLayoutPolicy.clientLabel("lmstudio")));
         check("Unsloth".equals(WidgetLayoutPolicy.clientLabel("unsloth")));
         check("fx".equals(WidgetLayoutPolicy.clientLabel("fx")));
+        check("Raven".equals(WidgetLayoutPolicy.clientLabel("raven")));
+        check("Augment Code".equals(WidgetLayoutPolicy.clientLabel("augment")));
         check("Factory Droid".equals(WidgetLayoutPolicy.clientLabel(" DROID ")));
         check("其他".equals(WidgetLayoutPolicy.clientLabel(null)));
         check("其他".equals(WidgetLayoutPolicy.clientLabel("arbitrary-user-string")));

@@ -20,13 +20,16 @@ final class LocalContentClient extends WebViewClient {
             "/assets/index.html", "/assets/app.css", "/assets/app.js", "/assets/model.js",
             "/assets/shared/compactTokens.js", "/assets/shared/currency.js",
             "/assets/shared/limits/balanceDisplay.js",
-            "/assets/shared/clientCatalog.js",
+            "/assets/shared/clientCatalog.js", "/assets/shared/vendorPresentation.js",
             "/assets/shared/limits/windowLabels.js", "/assets/shared/limits/historyModel.js",
             "/assets/shared/limits/windowText.js",
             "/assets/shared/deviceKind.js",
             "/assets/shared/sessionActivityProviders.js", "/assets/shared/sessionLive.js",
             "/assets/shared/sessionGroups.js", "/assets/shared/sessionRealtime.js",
-            "/assets/shared/fixedPeriodRanges.js"));
+            "/assets/shared/fixedPeriodRanges.js",
+            "/assets/shared/recap/model.js", "/assets/shared/recap/formations.js",
+            "/assets/shared/recap/engine.js", "/assets/shared/recap/stage.js",
+            "/assets/shared/recap/story.js", "/assets/shared/recap/card.js"));
     private final WebViewAssetLoader loader;
 
     LocalContentClient(Context context) {

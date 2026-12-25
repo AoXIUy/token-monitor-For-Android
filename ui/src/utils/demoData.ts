@@ -6,6 +6,7 @@ import type {
   MonitorStats,
   NotificationState,
   QuotaHistoryPayload,
+  RecapHistoryPayload,
   ReportAiAnalysis,
   ReportGranularity,
   ReportIntegrationsStatus,
@@ -1993,6 +1994,160 @@ export function createDemoAgManager(nowMs: number = Date.now()) {
             },
           },
         ],
+      },
+    ],
+  };
+}
+
+export function createDemoRecapHistory(nowMs: number = Date.now()): RecapHistoryPayload {
+  const today = new Date(nowMs);
+  const year = today.getFullYear();
+  const todayKey = `${year}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const startUtc = Date.UTC(year, 0, 5);
+  const endUtc = Date.UTC(year, today.getMonth(), today.getDate());
+  const totalSpanDays = Math.max(14, Math.floor((endUtc - startUtc) / 86_400_000) + 1);
+
+  const daily: NonNullable<RecapHistoryPayload['daily']> = [];
+  const dailyTotals: NonNullable<RecapHistoryPayload['dailyTotals']> = [];
+  const mbpDaily: NonNullable<RecapHistoryPayload['dailyTotals']> = [];
+  const winDaily: NonNullable<RecapHistoryPayload['dailyTotals']> = [];
+  const byMonth = new Map<
+    string,
+    {
+      month: string;
+      tokens: number;
+      cost: number;
+      unpricedTokens: number;
+      perClient: Record<string, { tokens: number; cost: number }>;
+      perModel: Record<string, { tokens: number; cost: number }>;
+    }
+  >();
+
+  const bumpMap = (
+    map: Record<string, { tokens: number; cost: number }>,
+    key: string,
+    tokens: number,
+    cost: number,
+  ) => {
+    const prev = map[key] || { tokens: 0, cost: 0 };
+    map[key] = { tokens: prev.tokens + tokens, cost: Number((prev.cost + cost).toFixed(4)) };
+  };
+
+  for (let i = 0; i < totalSpanDays; i += 1) {
+    // Realistic cadence: ~5 active days per week with a strong mid-year surge and one clear peak day
+    if (i % 7 === 5 || i % 11 === 4) continue;
+    const dUtc = startUtc + i * 86_400_000;
+    const date = new Date(dUtc).toISOString().slice(0, 10);
+    if (date > todayKey) break;
+    const month = date.slice(0, 7);
+    const monthNum = Number(month.slice(5, 7));
+    const isPeak = i === Math.max(10, Math.floor(totalSpanDays * 0.72));
+    const baseTokens = isPeak
+      ? 24_800_000
+      : Math.round((2_100_000 + ((i * 7919) % 3_400_000)) * (0.85 + (monthNum / 12) * 0.45));
+    const cost = Number((baseTokens * 0.0000036).toFixed(2));
+    const outputTokens = Math.round(baseTokens * 0.11);
+    const cacheReadTokens = Math.round(baseTokens * 0.67);
+    const cacheWriteTokens = Math.round(baseTokens * 0.08);
+    const activeTimeMs = isPeak ? 6.5 * 3_600_000 : Math.round((1.2 + ((i * 37) % 24) / 10) * 3_600_000);
+
+    const claudeShare = monthNum <= 4 ? 0.56 : 0.44;
+    const agShare = monthNum <= 4 ? 0.22 : 0.30;
+    const codexShare = 0.16;
+    const ravenShare = 0.05;
+    const augmentShare = Math.max(0, 1 - claudeShare - agShare - codexShare - ravenShare);
+
+    const perClient: Record<string, { tokens: number; cost: number }> = {
+      claude: { tokens: Math.round(baseTokens * claudeShare), cost: Number((cost * claudeShare * 1.05).toFixed(3)) },
+      antigravity: { tokens: Math.round(baseTokens * agShare), cost: Number((cost * agShare * 0.95).toFixed(3)) },
+      codex: { tokens: Math.round(baseTokens * codexShare), cost: Number((cost * codexShare).toFixed(3)) },
+      raven: { tokens: Math.round(baseTokens * ravenShare), cost: Number((cost * ravenShare * 0.9).toFixed(3)) },
+      augment: { tokens: Math.round(baseTokens * augmentShare), cost: Number((cost * augmentShare).toFixed(3)) },
+    };
+
+    const leadModel = monthNum <= 4
+      ? 'claude-sonnet-4'
+      : monthNum <= 8
+        ? 'gemini-2.5-pro'
+        : 'claude-opus-4-1';
+    const perModel: Record<string, { tokens: number; cost: number }> = {
+      [leadModel]: { tokens: Math.round(baseTokens * 0.52), cost: Number((cost * 0.54).toFixed(3)) },
+      'gpt-5': { tokens: Math.round(baseTokens * 0.24), cost: Number((cost * 0.23).toFixed(3)) },
+      'gemini-2.5-pro': { tokens: Math.round(baseTokens * 0.14), cost: Number((cost * 0.13).toFixed(3)) },
+      'claude-sonnet-4': { tokens: Math.round(baseTokens * 0.10), cost: Number((cost * 0.10).toFixed(3)) },
+    };
+
+    dailyTotals.push({ date, tokens: baseTokens, cost, activeTimeMs });
+    const isRecentWindow = i >= totalSpanDays - 35 || isPeak;
+    if (isRecentWindow) {
+      daily.push({
+        date,
+        tokens: baseTokens,
+        cost,
+        unpricedTokens: 0,
+        activeTimeMs,
+        cacheReadTokens,
+        cacheWriteTokens,
+        outputTokens,
+        unclassifiedTokens: 0,
+        tokenComponentsAvailable: true,
+        perClient,
+        perModel,
+      });
+    }
+
+    const mbpTok = Math.round(baseTokens * 0.64);
+    const winTok = Math.max(0, baseTokens - mbpTok);
+    mbpDaily.push({ date, tokens: mbpTok, cost: Number((cost * 0.64).toFixed(2)), activeTimeMs: Math.round(activeTimeMs * 0.65) });
+    winDaily.push({ date, tokens: winTok, cost: Number((cost * 0.36).toFixed(2)), activeTimeMs: Math.round(activeTimeMs * 0.35) });
+
+    let mRow = byMonth.get(month);
+    if (!mRow) {
+      mRow = { month, tokens: 0, cost: 0, unpricedTokens: 0, perClient: {}, perModel: {} };
+      byMonth.set(month, mRow);
+    }
+    mRow.tokens += baseTokens;
+    mRow.cost = Number((mRow.cost + cost).toFixed(3));
+    for (const [k, v] of Object.entries(perClient)) bumpMap(mRow.perClient, k, v.tokens, v.cost);
+    for (const [k, v] of Object.entries(perModel)) bumpMap(mRow.perModel, k, v.tokens, v.cost);
+  }
+
+  return {
+    daily,
+    dailyTotals,
+    monthly: [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month)),
+    summary: {
+      activeDays: dailyTotals.length,
+      activeDaysComplete: true,
+      timeMetrics: {
+        maxConcurrentSessions: 6,
+        longestContinuousMs: 4 * 3_600_000 + 38 * 60_000,
+      },
+    },
+    deviceHistories: [
+      {
+        deviceId: 'mbp-m4-max',
+        displayName: 'MacBook-Pro-M4',
+        history: {
+          dailyTotals: mbpDaily,
+          summary: {
+            activeDays: mbpDaily.length,
+            activeDaysComplete: true,
+            timeMetrics: { maxConcurrentSessions: 6, longestContinuousMs: 4 * 3_600_000 + 38 * 60_000 },
+          },
+        },
+      },
+      {
+        deviceId: 'win-workstation',
+        displayName: 'Win-Workstation',
+        history: {
+          dailyTotals: winDaily,
+          summary: {
+            activeDays: winDaily.length,
+            activeDaysComplete: true,
+            timeMetrics: { maxConcurrentSessions: 3, longestContinuousMs: 2 * 3_600_000 + 15 * 60_000 },
+          },
+        },
       },
     ],
   };

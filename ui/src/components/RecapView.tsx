@@ -1,0 +1,1799 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Eye,
+  EyeOff,
+  Loader2,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Share2,
+  Sparkles,
+} from 'lucide-react';
+import { MonitorModel } from '../model/monitorModel';
+import {
+  buildRecapSessions,
+  mergeRecapYearNotes,
+  recapNotesScopeKey,
+  selectScopedRecapHistory,
+} from '../recapState.js';
+import type {
+  MonitorStats,
+  RecapHistoryPayload,
+  RecapPrefs,
+  RecapState,
+  SubscriptionsPayload,
+} from '../types/monitor';
+import {
+  formatRecapCost,
+  formatRecapCostInFull,
+  formatRecapDuration,
+  localTodayKey,
+  recapVendorColor,
+  tRecap,
+} from '../utils/recapI18n';
+import { computeRecapYearValues } from '../utils/recapValues';
+
+interface RecapViewProps {
+  stats: MonitorStats | null;
+  subscriptions: SubscriptionsPayload | null;
+  recap: RecapState;
+  deviceId: string;
+  connectionUrl: string;
+  foreground: boolean;
+  resolvedTheme: string;
+  autoPlayFromStart?: boolean;
+  onConsumeAutoPlay?: () => void;
+  onBack: () => void;
+  onQueryHistory: () => void;
+  onCancelHistory: () => void;
+  onSaveRecapPrefs: (next: RecapPrefs) => void;
+  onExportCard: (dataUrl: string, filename: string, mode: 'save' | 'share') => void;
+}
+
+const HOLD_SECONDS: Record<string, number> = {
+  open: 5,
+  year: 6.5,
+  agent: 8,
+  tools: 8,
+  models: 8.5,
+  clock: 6.5,
+  peak: 9,
+  projects: 7.5,
+  output: 7,
+  value: 7,
+};
+const ASK_SECONDS = { clock: 7, output: 3.6 };
+const NAMED_CHAPTERS = new Set(['peak', 'projects']);
+const RATIOS = ['4:5', '1:1', '16:9'] as const;
+type CardRatio = (typeof RATIOS)[number];
+const LINE_PX = 100;
+const CORE_PX = 200;
+
+function clamp(x: number, lo = 0, hi = 1): number {
+  return Math.min(hi, Math.max(lo, x));
+}
+
+function rgbOf(value: string): number[] {
+  const parts = String(value).match(/[\d.]+/g) || [];
+  const scale = String(value).startsWith('color(') ? 1 : 255;
+  return [0, 1, 2].map((i) => clamp(Number(parts[i] || 0) / scale));
+}
+
+function hexRgb(hex: string): number[] {
+  const h = String(hex || '').replace('#', '');
+  const full = h.length === 3 ? [...h].map((c) => c + c).join('') : h.padEnd(6, '0');
+  return [0, 2, 4].map((i) => (parseInt(full.slice(i, i + 2), 16) || 0) / 255);
+}
+
+function luma(c: number[]): number {
+  return c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+}
+
+function legible(rgb: number[], light: boolean, ink: number[]): number[] {
+  const l = luma(rgb);
+  const flat = Math.max(...rgb) - Math.min(...rgb) < 0.08;
+  if (flat) return light ? (l > 0.55 ? ink : rgb) : l < 0.5 ? ink : rgb;
+  if (light && l > 0.42) return rgb.map((v) => v * (0.42 / l));
+  if (!light && l < 0.3) {
+    const k = (0.3 - l) / (1 - l);
+    return rgb.map((v) => v + (1 - v) * k);
+  }
+  return rgb;
+}
+
+function glyphPoints(text: string, font: string): Float32Array {
+  const w = 900;
+  const h = 400;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return new Float32Array(0);
+  ctx.font = `700 330px ${font}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const box = ctx.measureText(text);
+  const scale = Math.min(1, (w - 20) / Math.max(1, box.width));
+  ctx.setTransform(scale, 0, 0, scale, w / 2, h / 2 + (box.actualBoundingBoxAscent * scale) / 2);
+  ctx.fillText(text, 0, 0);
+  const alpha = ctx.getImageData(0, 0, w, h).data;
+  const on = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < w && y < h && alpha[(y * w + x) * 4 + 3] > 127;
+  const fill: number[] = [];
+  const edge: number[] = [];
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      if (!on(x, y)) continue;
+      const rim = !on(x - 2, y) || !on(x + 2, y) || !on(x, y - 2) || !on(x, y + 2);
+      (rim ? edge : fill).push((x / w - 0.5) * 2.5, (0.5 - y / h) * 2.5 * (h / w));
+    }
+  }
+  const copies = edge.length ? Math.max(1, Math.round((fill.length * 0.5) / edge.length)) : 0;
+  const out = new Float32Array(fill.length + edge.length * copies);
+  out.set(fill);
+  for (let i = 0; i < copies; i += 1) out.set(edge, fill.length + i * edge.length);
+  return out;
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+export const RecapView: React.FC<RecapViewProps> = ({
+  stats,
+  subscriptions,
+  recap,
+  deviceId,
+  connectionUrl,
+  foreground,
+  resolvedTheme,
+  autoPlayFromStart = false,
+  onConsumeAutoPlay,
+  onBack,
+  onQueryHistory,
+  onCancelHistory,
+  onSaveRecapPrefs,
+  onExportCard,
+}) => {
+  const [rangeId, setRangeId] = useState('');
+  const [chapterIndex, setChapterIndex] = useState(0);
+  const [beat, setBeat] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [hideNames, setHideNames] = useState(false);
+  const [revealedChapters, setRevealedChapters] = useState<string[]>([]);
+  const [guess, setGuess] = useState<number | null>(null);
+  const [cardRatio, setCardRatio] = useState<CardRatio>('4:5');
+  const [cardLight, setCardLight] = useState<boolean | null>(null);
+  const [cardCost, setCardCost] = useState(true);
+  const [held, setHeld] = useState(false);
+  const [waitSec, setWaitSec] = useState(0);
+  const [themeLight, setThemeLight] = useState(false);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const marksRef = useRef<HTMLDivElement>(null);
+  const coreRef = useRef<HTMLDivElement>(null);
+  const handRef = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
+  const probeRef = useRef<HTMLElement>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const liveTitleRef = useRef<HTMLHeadingElement>(null);
+  const liveCostRef = useRef<HTMLParagraphElement>(null);
+  const liveNoteRef = useRef<HTMLParagraphElement>(null);
+
+  const stageRef = useRef<any>(null);
+  const penRef = useRef<CanvasRenderingContext2D | null>(null);
+  const previewTimerRef = useRef<number | null>(null);
+  const tickerRef = useRef<number | null>(null);
+
+  // Mutable animation-loop refs kept in sync with React state so 60fps frames never re-render React.
+  const animRef = useRef<{
+    snap: any;
+    field: any;
+    fmt: any;
+    shape: any;
+    palette: { ink: number[]; accent: number[]; tools: number[][] } | null;
+    glyph: Float32Array | null;
+    chapter: string;
+    chapterIndex: number;
+    beat: number;
+    beatsCount: number;
+    revealed: boolean;
+    guess: number | null;
+    playing: boolean;
+    dwell: number;
+    lastTime: number;
+    lastView: any;
+    pins: any[];
+    copyBox: { left: number; top: number; right: number; bottom: number } | null;
+    dialAt: { x: number; y: number; r: number } | null;
+    coreTotalNode: HTMLElement | null;
+    coreHourNode: HTMLElement | null;
+    dayNode: HTMLDivElement | null;
+    pointerAt: { x: number; y: number } | null;
+    light: boolean;
+    live: boolean;
+    still: boolean;
+  }>({
+    snap: null,
+    field: null,
+    fmt: null,
+    shape: null,
+    palette: null,
+    glyph: null,
+    chapter: 'open',
+    chapterIndex: 0,
+    beat: 0,
+    beatsCount: 1,
+    revealed: false,
+    guess: null,
+    playing: false,
+    dwell: 0,
+    lastTime: 0,
+    lastView: null,
+    pins: [],
+    copyBox: null,
+    dialAt: null,
+    coreTotalNode: null,
+    coreHourNode: null,
+    dayNode: null,
+    pointerAt: null,
+    light: false,
+    live: false,
+    still: false,
+  });
+
+  // Fetch full `/api/history` on mount or when stats.historyRevision advances.
+  const wantedRevision = stats?.historyRevision || '';
+  useEffect(() => {
+    if (!foreground) {
+      onCancelHistory();
+      return;
+    }
+    const alreadyCurrent =
+      Boolean(recap.history) && (!wantedRevision || recap.historyRevision === wantedRevision);
+    if (!alreadyCurrent && !recap.loading && !recap.error) {
+      onQueryHistory();
+    }
+  }, [
+    foreground,
+    wantedRevision,
+    recap.history,
+    recap.historyRevision,
+    recap.loading,
+    recap.error,
+    onQueryHistory,
+    onCancelHistory,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      onCancelHistory();
+    };
+  }, [onCancelHistory]);
+
+  // Persist lifetime concurrency / longest-run year notes whenever full history arrives.
+  const notedRevisionRef = useRef('');
+  useEffect(() => {
+    const model = window.TokenMonitorRecapModel;
+    if (!recap.history || !model?.noteYear) return;
+    const sig = `${connectionUrl}:${recap.historyRevision || 'loaded'}`;
+    if (notedRevisionRef.current === sig) return;
+    notedRevisionRef.current = sig;
+    const nextPrefs = mergeRecapYearNotes(recap.prefs, recap.history, connectionUrl, model.noteYear);
+    if (nextPrefs !== recap.prefs) {
+      onSaveRecapPrefs(nextPrefs);
+    }
+  }, [recap.history, recap.historyRevision, recap.prefs, connectionUrl, onSaveRecapPrefs]);
+
+  // Effective history: full `/api/history` scoped to device, or graceful `historyPreview` fallback on older Hubs.
+  const { effectiveHistory, usingPreviewFallback } = useMemo(() => {
+    if (recap.history) {
+      return {
+        effectiveHistory: selectScopedRecapHistory(recap.history, deviceId),
+        usingPreviewFallback: false,
+      };
+    }
+    if (recap.error && !deviceId && stats?.historyPreview?.daily?.length) {
+      return {
+        effectiveHistory: {
+          daily: stats.historyPreview.daily.map((row) => ({
+            date: row.date,
+            tokens: row.tokens,
+            cost: row.cost ?? 0,
+          })),
+          summary: stats.historyPreview.summary,
+        } as RecapHistoryPayload,
+        usingPreviewFallback: true,
+      };
+    }
+    return { effectiveHistory: null, usingPreviewFallback: false };
+  }, [recap.history, recap.error, deviceId, stats?.historyPreview]);
+
+  const todayKey = localTodayKey();
+
+  const deviceNames = useMemo(() => {
+    const names: Record<string, string> = {};
+    for (const dev of stats?.devices || []) {
+      const id = String(dev?.deviceId || '').trim();
+      const name = String(dev?.hostname || id).trim();
+      if (id && name) names[id] = name;
+    }
+    return names;
+  }, [stats?.devices]);
+
+  const yearValues = useMemo(
+    () =>
+      computeRecapYearValues(
+        subscriptions?.subscriptions,
+        effectiveHistory,
+        stats,
+        todayKey,
+        deviceId,
+      ),
+    [subscriptions?.subscriptions, effectiveHistory, stats, todayKey, deviceId],
+  );
+
+  const scopeNotesKey = recapNotesScopeKey(connectionUrl, deviceId || 'all');
+  const yearNotes = recap.prefs.yearNotes[scopeNotesKey];
+
+  const { snap, field, fmt } = useMemo(() => {
+    const model = window.TokenMonitorRecapModel;
+    const formations = window.TokenMonitorRecapFormations;
+    const story = window.TokenMonitorRecapStory;
+    if (!model || !formations || !story || !effectiveHistory) {
+      return { snap: null, field: null, fmt: null };
+    }
+    const sessions = buildRecapSessions(stats, deviceId, MonitorModel);
+    const builtSnap = model.buildRecapSnapshot(effectiveHistory, {
+      todayKey,
+      rangeId,
+      sessions,
+      deviceNames,
+      values: yearValues,
+      yearNotes,
+      clientLabel: (id: string) => MonitorModel.clientLabel(id),
+    });
+    const builtFmt = story.createFormat({
+      locale: 'zh-CN',
+      formatTokens: (v: number) => MonitorModel.compact(v),
+      formatDuration: formatRecapDuration,
+      formatMoney: formatRecapCost,
+      formatMoneyInFull: formatRecapCostInFull,
+      clientLabel: (id: string) => MonitorModel.clientLabel(id),
+    });
+    const builtField = builtSnap?.hasData ? formations.dealParticles(builtSnap) : null;
+    return { snap: builtSnap, field: builtField, fmt: builtFmt };
+  }, [effectiveHistory, stats, deviceId, todayKey, rangeId, deviceNames, yearValues, yearNotes]);
+
+  // Reset chapter index safely when range changes.
+  useEffect(() => {
+    if (!snap?.hasData) return;
+    setChapterIndex((prev) => (prev < snap.chapterIds.length ? prev : 0));
+  }, [snap?.rangeId, snap?.chapterIds?.length, snap?.hasData]);
+
+  // If opened from year-end invite banner, start auto-playing from chapter 0.
+  useEffect(() => {
+    if (!autoPlayFromStart || !snap?.hasData) return;
+    setRangeId('');
+    setChapterIndex(0);
+    setBeat(0);
+    setRevealedChapters([]);
+    setGuess(null);
+    setPlaying(true);
+    onConsumeAutoPlay?.();
+  }, [autoPlayFromStart, snap?.hasData, onConsumeAutoPlay]);
+
+  const chapter = snap?.hasData ? snap.chapterIds[chapterIndex] || 'open' : 'open';
+  const formationsApi = window.TokenMonitorRecapFormations;
+  const beatsList = useMemo(() => {
+    if (!formationsApi || !snap?.hasData) return [];
+    return formationsApi.beatsOf(chapter, snap);
+  }, [formationsApi, chapter, snap]);
+  const beatsCount = Math.max(1, beatsList.length);
+  const isRevealed = revealedChapters.includes(chapter);
+  const isEarlyBeat = beat < beatsCount - 1;
+  const isLiveCount = chapter === 'year' && isEarlyBeat;
+  const isFinaleAlone = chapter === 'finale' && isEarlyBeat;
+
+  const namesApi = useMemo(
+    () => ({
+      project: (name: string, i: number) =>
+        hideNames ? tRecap('dashboard.recap.maskedProject', { letter: String.fromCharCode(65 + i) }) : name,
+      session: (title: string, i: number) =>
+        hideNames
+          ? tRecap('dashboard.recap.maskedSession', { letter: String.fromCharCode(65 + i) })
+          : title || tRecap('dashboard.recap.untitledSession'),
+      device: (name: string) =>
+        hideNames ? tRecap('dashboard.recap.maskedDevice', { letter: 'A' }) : name,
+    }),
+    [hideNames],
+  );
+
+  const told = useMemo(() => {
+    const story = window.TokenMonitorRecapStory;
+    if (!story || !snap?.hasData || !field || !fmt) return null;
+    return story.tell(chapter, {
+      t: tRecap,
+      fmt,
+      snap,
+      field,
+      revealed: isRevealed,
+      guess,
+      names: namesApi,
+    });
+  }, [snap, field, fmt, chapter, isRevealed, guess, namesApi]);
+
+  const goChapter = useCallback(
+    (nextIdx: number) => {
+      if (!snap?.hasData) return;
+      const clamped = clamp(nextIdx, 0, snap.chapterIds.length - 1);
+      if (clamped === animRef.current.chapterIndex) return;
+      const nextChapter = snap.chapterIds[clamped];
+      if (clamped === snap.chapterIds.length - 1) setPlaying(false);
+      if (nextChapter === 'output') {
+        setRevealedChapters((prev) => prev.filter((id) => id !== 'output'));
+      }
+      setHeld(false);
+      setBeat(prefersReducedMotion() ? Math.max(0, (formationsApi?.beatsOf(nextChapter, snap)?.length || 1) - 1) : 0);
+      setChapterIndex(clamped);
+    },
+    [snap, formationsApi],
+  );
+
+  const revealChapter = useCallback(() => {
+    const ch = animRef.current.chapter;
+    setRevealedChapters((prev) => (prev.includes(ch) ? prev : [...prev, ch]));
+  }, []);
+
+  const advance = useCallback(() => {
+    const cur = animRef.current;
+    if (!cur.snap?.hasData) return;
+    if (cur.chapter === 'clock' && !cur.revealed) {
+      revealChapter();
+    } else if (cur.beat < cur.beatsCount - 1) {
+      setBeat(cur.beatsCount - 1);
+    } else {
+      goChapter(cur.chapterIndex + 1);
+    }
+  }, [revealChapter, goChapter]);
+
+  const togglePlay = useCallback(
+    (nextOn: boolean) => {
+      if (!snap?.hasData) return;
+      if (nextOn && chapterIndex === snap.chapterIds.length - 1) {
+        setRevealedChapters([]);
+        setGuess(null);
+        setHeld(false);
+        setBeat(0);
+        setChapterIndex(0);
+      }
+      setPlaying(nextOn);
+      animRef.current.dwell = 0;
+      stageRef.current?.wake?.();
+    },
+    [snap, chapterIndex],
+  );
+
+  // Sync mutable refs used by the 60fps animation callback.
+  useEffect(() => {
+    const cur = animRef.current;
+    cur.snap = snap;
+    cur.field = field;
+    cur.fmt = fmt;
+    cur.chapter = chapter;
+    cur.chapterIndex = chapterIndex;
+    cur.beat = beat;
+    cur.beatsCount = beatsCount;
+    cur.revealed = isRevealed;
+    cur.guess = guess;
+    cur.playing = playing;
+    cur.live = isLiveCount;
+    cur.still = prefersReducedMotion();
+  }, [snap, field, fmt, chapter, chapterIndex, beat, beatsCount, isRevealed, guess, playing, isLiveCount]);
+
+  // Measure quiet caption bounding box so particles dim cleanly behind copy.
+  const measureCopyBox = useCallback(() => {
+    const caption = captionRef.current;
+    const root = rootRef.current;
+    const stage = stageRef.current;
+    if (!caption || !root || !stage) return;
+    const rootRect = root.getBoundingClientRect();
+    let box: { left: number; top: number; right: number; bottom: number } | null = null;
+    const range = document.createRange();
+    for (const node of Array.from(caption.children)) {
+      range.selectNodeContents(node);
+      const r = range.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const left = r.left - rootRect.left;
+      const top = r.top - rootRect.top;
+      const right = r.right - rootRect.left;
+      const bottom = r.bottom - rootRect.top;
+      box = box
+        ? {
+            left: Math.min(box.left, left),
+            top: Math.min(box.top, top),
+            right: Math.max(box.right, right),
+            bottom: Math.max(box.bottom, bottom),
+          }
+        : { left, top, right, bottom };
+    }
+    animRef.current.copyBox = box;
+    stage.setQuiet(box);
+  }, []);
+
+  // Build pinned marks DOM directly (matching upstream's exact 60fps placement loop).
+  const rebuildMarksDom = useCallback(
+    (shape: any, labels: Record<string, any>) => {
+      const marks = marksRef.current;
+      const cur = animRef.current;
+      if (!marks) return;
+      marks.replaceChildren();
+      cur.pins = [];
+      cur.dayNode = null;
+      if (!shape || !cur.fmt || !cur.palette) return;
+      for (const anchor of shape.anchors || []) {
+        const label = labels?.[anchor.id];
+        if (!label) continue;
+        const node = document.createElement('div');
+        node.className = `recap-mark${label.strong ? ' is-strong' : ''}`;
+        node.setAttribute('role', 'listitem');
+        node.dataset.side = anchor.side;
+        const text = document.createElement('div');
+        text.className = 'recap-mark-text';
+        if (label.name) {
+          const span = document.createElement('span');
+          span.className = 'recap-mark-name';
+          span.textContent = label.name;
+          text.append(span);
+        }
+        const val = document.createElement('span');
+        val.className = 'recap-mark-value';
+        val.textContent = label.value;
+        text.append(val);
+        if (label.cost) {
+          const cSpan = document.createElement('span');
+          cSpan.className = 'recap-mark-value';
+          cSpan.textContent = label.cost;
+          text.append(cSpan);
+        }
+        const line = document.createElement('i');
+        line.className = 'recap-mark-line';
+        node.append(line, text);
+        marks.append(node);
+        if (label.tool !== undefined && cur.palette.tools[label.tool]) {
+          text.style.setProperty(
+            '--mark',
+            `rgb(${cur.palette.tools[label.tool].map((v) => Math.round(v * 255)).join(' ')})`,
+          );
+          text.classList.add('has-dot');
+        }
+        cur.pins.push({
+          node,
+          text,
+          line,
+          at: anchor.at,
+          to: anchor.to,
+          side: anchor.side,
+          main: Boolean(label.strong) && !cur.pins.some((p) => p.main),
+          after: anchor.after || 0,
+          w: text.offsetWidth,
+          h: text.offsetHeight,
+          rise: 0,
+        });
+      }
+      for (const tick of shape.ticks || []) {
+        const node = document.createElement('span');
+        node.className = 'recap-tick';
+        node.textContent = tick.month
+          ? cur.fmt.shortMonth(tick.month)
+          : tick.day
+            ? cur.fmt.day(tick.day)
+            : String(tick.hour).padStart(2, '0');
+        node.setAttribute('aria-hidden', 'true');
+        marks.append(node);
+        cur.pins.push({
+          node,
+          tick: true,
+          at: tick.at,
+          after: tick.after || 0,
+          w: node.offsetWidth,
+          h: node.offsetHeight,
+        });
+      }
+    },
+    [],
+  );
+
+  // Build central core DOM for Clock dial & Finale eclipse.
+  const rebuildCoreDom = useCallback(() => {
+    const core = coreRef.current;
+    const hand = handRef.current;
+    const root = rootRef.current;
+    const cur = animRef.current;
+    if (!core || !hand || !root || !cur.snap?.hasData || !cur.fmt) return;
+    const ch = cur.chapter;
+    const total = cur.fmt.tokens(cur.snap.totalTokens);
+    const spent = cur.snap.cost ? cur.fmt.money(cur.snap.cost.total) : '';
+    const sameFinale = ch === 'finale' && cur.coreTotalNode && core.dataset.key === `${total} ${spent}`;
+    if (sameFinale) return;
+    if (core.dataset.of !== ch) core.classList.remove('is-on', 'is-lit');
+    core.dataset.of = ch;
+    core.replaceChildren();
+    core.dataset.key = ch === 'finale' ? `${total} ${spent}` : '';
+    cur.coreTotalNode = null;
+    cur.coreHourNode = null;
+    hand.classList.toggle('is-off', ch !== 'clock' || cur.revealed);
+    core.classList.toggle('is-off', ch !== 'clock' && ch !== 'finale');
+
+    if (ch === 'clock') {
+      const strong = document.createElement('strong');
+      strong.textContent = cur.fmt.hour(cur.revealed ? cur.snap.clock.peakHour : cur.guess ?? 12);
+      core.append(strong);
+      cur.coreHourNode = strong;
+    } else if (ch === 'finale') {
+      const strong = document.createElement('strong');
+      strong.textContent = total;
+      if (!penRef.current) {
+        penRef.current = document.createElement('canvas').getContext('2d');
+      }
+      const pen = penRef.current;
+      if (pen) {
+        pen.font = `600 100px ${getComputedStyle(root).fontFamily}`;
+        const measured = Math.max(1, pen.measureText(total).width);
+        strong.style.setProperty('--size', Math.min(0.56, 140 / measured).toFixed(3));
+      } else {
+        strong.style.setProperty('--size', '0.5');
+      }
+      const unit = document.createElement('span');
+      unit.textContent = tRecap('dashboard.recap.stat.tokens');
+      if (spent) {
+        const costNode = document.createElement('span');
+        costNode.className = 'recap-core-cost';
+        costNode.textContent = spent;
+        core.append(unit, strong, costNode);
+      } else {
+        core.append(strong, unit);
+      }
+      cur.coreTotalNode = strong;
+    }
+  }, []);
+
+  // Create WebGL2 / Canvas2D stage once when canvas mounts.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const stageApi = window.TokenMonitorRecapStage;
+    const formations = window.TokenMonitorRecapFormations;
+    const story = window.TokenMonitorRecapStory;
+    const model = window.TokenMonitorRecapModel;
+    if (!canvas || !stageApi || !formations || !story || !model) return;
+
+    const placeCore = (view: any) => {
+      const cur = animRef.current;
+      const core = coreRef.current;
+      const hand = handRef.current;
+      if (!view || !core || !hand || (cur.chapter !== 'clock' && cur.chapter !== 'finale')) return;
+      const c = view.project([0, 0, 0]);
+      const rim = view.project([0, cur.chapter === 'clock' ? formations.DIAL : formations.DISC, 0]);
+      const r = Math.hypot(rim.x - c.x, rim.y - c.y);
+      cur.dialAt = { x: c.x, y: c.y, r };
+      core.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, -50%) scale(${(r / CORE_PX).toFixed(4)})`;
+      if (cur.chapter === 'finale') {
+        const { tally, lit } = cur.shape || {};
+        const last = cur.beat >= cur.beatsCount - 1;
+        core.classList.toggle('is-on', last || Boolean(tally && view.t > 0.35));
+        core.classList.toggle('is-lit', last || Boolean(tally && view.t >= lit));
+        if (cur.coreTotalNode && cur.snap && cur.field && cur.fmt) {
+          const so = tally ? tally(view.t) : 1;
+          const text = cur.fmt.tokens(
+            so < 1 ? story.yearSoFar(cur.snap, cur.field, so).tokens : cur.snap.totalTokens,
+          );
+          if (cur.coreTotalNode.textContent !== text) cur.coreTotalNode.textContent = text;
+        }
+        return;
+      }
+      core.classList.toggle('is-on', view.t - view.late > 0.9);
+      if (!cur.revealed) {
+        hand.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) rotate(${(((cur.guess ?? 12) / 24) * 360).toFixed(1)}deg)`;
+        hand.style.setProperty('--r', `${r.toFixed(1)}px`);
+        hand.classList.toggle('is-on', view.t - view.late > 0.9);
+      }
+    };
+
+    const placeMarks = (view: any) => {
+      const cur = animRef.current;
+      const placed: any[] = [];
+      const pins = cur.pins || [];
+      const copy = cur.copyBox;
+      const room = view.t < 2.5 ? 90 : 14;
+      for (const pin of pins) {
+        const p = view.project(pin.at);
+        pin.x = p.x;
+        pin.y = p.y;
+        pin.on =
+          view.t - view.late > pin.after &&
+          p.depth > 0.1 &&
+          !(
+            pin.tick &&
+            copy &&
+            p.x > copy.left - room &&
+            p.x < copy.right + room &&
+            p.y > copy.top - room &&
+            p.y < copy.bottom + room
+          );
+        if (pin.to) pin.seat = view.project(pin.to);
+      }
+      const top = 56;
+      const meets = (q: any, x: number, y: number, pin: any, slack: number) =>
+        x < q.x + q.w + 10 &&
+        x + pin.w + 10 > q.x &&
+        y < q.y + q.h + 5 + slack &&
+        y + pin.h + 5 + slack > q.y;
+      const drop = (pin: any) => {
+        pin.crowded = view.t > 3;
+        pin.on = false;
+        pin.node.classList.remove('is-on');
+      };
+      const seatFor = (pin: any, side: string, x: number, yInit: number) => {
+        const slack = pin.crowded ? 14 : 0;
+        const down = side === 'bottom';
+        let y = yInit;
+        for (let pass = 0; pass < 9; pass += 1) {
+          if (y < top + slack) return null;
+          if (
+            copy &&
+            x < copy.right + 10 &&
+            x + pin.w + 10 > copy.left &&
+            y < copy.bottom &&
+            y + pin.h + 8 + slack > copy.top
+          ) {
+            return null;
+          }
+          const hit = placed.find((q) => meets(q, x, y, pin, slack));
+          if (!hit) return y;
+          y = down ? hit.y + hit.h + 6 + slack : hit.y - pin.h - 6 - slack;
+        }
+        return null;
+      };
+      const order = pins.filter((pin) => !pin.tick).sort((a, b) => b.y - a.y);
+      for (const pin of order) {
+        const { w, h } = pin;
+        const seat = pin.seat || { x: pin.x + 28, y: pin.y };
+        const x = clamp(pin.side === 'right' ? seat.x : pin.x - w / 2, 10, view.width - w - 10);
+        const away = 18;
+        const lead = (x0: number, y0: number, dx: number, dy: number) => {
+          pin.line.style.transform = `translate(${x0.toFixed(1)}px, ${y0.toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(4)}rad) scale(${(Math.hypot(dx, dy) / LINE_PX).toFixed(4)}, 1)`;
+        };
+        const above = pin.y - away - h;
+        let side = pin.side;
+        let found = seatFor(
+          pin,
+          side,
+          x,
+          side === 'bottom' ? pin.y + away : side === 'top' ? above : seat.y - h / 2,
+        );
+        if (found === null && side === 'bottom') {
+          side = 'top';
+          found = seatFor(pin, side, x, above);
+        }
+        if (found === null && !pin.main) {
+          drop(pin);
+          continue;
+        }
+        pin.crowded = false;
+        let y = found ?? Math.max(side === 'right' ? seat.y - h / 2 : above, top);
+        if (found === null) {
+          for (const q of placed.filter((other) => meets(other, x, y, pin, 0))) {
+            drop(q.pin);
+            placed.splice(placed.indexOf(q), 1);
+          }
+        }
+        pin.rise =
+          view.t - (pin.placedAt ?? -9) < 0.2 && pin.rise
+            ? pin.rise + (y - pin.y - pin.rise) * 0.2
+            : y - pin.y;
+        pin.placedAt = view.t;
+        y = pin.y + pin.rise;
+        placed.push({
+          pin,
+          x,
+          y,
+          w,
+          h,
+          on: pin.on ? clamp((view.t - view.late - pin.after) / 0.42) : 0,
+        });
+        pin.text.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        if (side === 'right') {
+          lead(pin.x + 4, pin.y, x - 10 - pin.x, y + h / 2 - pin.y);
+        } else {
+          const from = side === 'bottom' ? pin.y + 3 : y + h + 2;
+          const length = Math.max(0, side === 'bottom' ? y - pin.y - 5 : pin.y - from - 3);
+          lead(pin.x, from, 0, length);
+          const passed = placed.filter(
+            (q) =>
+              q.pin !== pin &&
+              pin.x > q.x - 5 &&
+              pin.x < q.x + q.w + 5 &&
+              q.y + q.h > from &&
+              q.y < from + length,
+          );
+          const along = (at: number) => `${(clamp((at - from) / Math.max(1, length)) * 100).toFixed(1)}%`;
+          pin.line.style.setProperty(
+            '--gap-from',
+            passed.length ? along(Math.min(...passed.map((q) => q.y)) - 1) : '100%',
+          );
+          pin.line.style.setProperty(
+            '--gap-to',
+            passed.length ? along(Math.max(...passed.map((q) => q.y + q.h)) + 1) : '100%',
+          );
+        }
+        pin.node.classList.toggle('is-on', pin.on);
+      }
+      for (const pin of pins) {
+        if (!pin.tick) continue;
+        pin.node.style.transform = `translate(${(pin.x - pin.w / 2).toFixed(1)}px, ${(pin.y - pin.h / 2).toFixed(1)}px)`;
+        pin.node.classList.toggle('is-on', pin.on);
+      }
+      return placed;
+    };
+
+    const placeDay = (view: any) => {
+      const cur = animRef.current;
+      const towers = cur.shape?.towers;
+      if (!towers || !cur.pointerAt || view.t < 1.5 || !cur.snap || !cur.fmt) {
+        cur.dayNode?.classList.remove('is-on');
+        return;
+      }
+      let best: { tower: any; head: any } | null = null;
+      let near = 18;
+      for (const tower of towers) {
+        const head = view.project(tower.at);
+        const foot = view.project([tower.at[0], 0, tower.at[2]]);
+        const dx = Math.abs(cur.pointerAt.x - (head.x + foot.x) / 2);
+        const dy = Math.max(0, head.y - cur.pointerAt.y, cur.pointerAt.y - foot.y);
+        const d = Math.hypot(dx, dy) + foot.depth * 0.6;
+        if (dx < 12 && d < near) {
+          near = d;
+          best = { tower, head };
+        }
+      }
+      if (!best) {
+        cur.dayNode?.classList.remove('is-on');
+        return;
+      }
+      if (!cur.dayNode && marksRef.current) {
+        const node = document.createElement('div');
+        node.className = 'recap-day';
+        node.setAttribute('aria-hidden', 'true');
+        const s1 = document.createElement('span');
+        s1.className = 'recap-mark-name';
+        const s2 = document.createElement('span');
+        s2.className = 'recap-mark-value';
+        const s3 = document.createElement('span');
+        s3.className = 'recap-mark-value';
+        node.append(s1, s2, s3);
+        marksRef.current.append(node);
+        cur.dayNode = node;
+      }
+      if (!cur.dayNode) return;
+      const row = cur.snap.days[best.tower.day];
+      cur.dayNode.children[0].textContent = cur.fmt.day(row.date);
+      cur.dayNode.children[1].textContent = cur.fmt.tokens(row.tokens);
+      cur.dayNode.children[2].textContent =
+        cur.snap.cost && row.cost >= model.LEAST_MONEY ? cur.fmt.money(row.cost) : '';
+      cur.dayNode.style.transform = `translate(${best.head.x.toFixed(1)}px, ${(best.head.y - 10).toFixed(1)}px) translate(-50%, -100%)`;
+      cur.dayNode.classList.add('is-on');
+    };
+
+    const clockwork = (dt: number) => {
+      const cur = animRef.current;
+      const stage = stageRef.current;
+      if (!cur.snap?.hasData || !stage) return;
+      cur.dwell += dt;
+      const lastBeat = cur.beat >= cur.beatsCount - 1;
+      if (!lastBeat) {
+        if (stage.time - (cur.lastView?.late || 0) >= (cur.shape?.seconds || 5)) {
+          setBeat((b) => Math.min(cur.beatsCount - 1, b + 1));
+        }
+        return;
+      }
+      if (cur.chapter === 'output' && !cur.revealed && cur.dwell > ASK_SECONDS.output) {
+        revealChapter();
+        return;
+      }
+      if (!cur.playing) return;
+      if (cur.chapter === 'clock' && !cur.revealed) {
+        if (cur.dwell > ASK_SECONDS.clock) revealChapter();
+        return;
+      }
+      const hold = HOLD_SECONDS[cur.chapter];
+      if (hold && cur.dwell > hold) {
+        goChapter(cur.chapterIndex + 1);
+      }
+    };
+
+    const stage = stageApi.createStage({
+      canvas,
+      reduceMotion: prefersReducedMotion,
+      busy: () => animRef.current.playing,
+      onFrame(view: any) {
+        const cur = animRef.current;
+        cur.lastView = view;
+        if (cur.live && cur.shape?.progress && cur.snap && cur.field && cur.fmt) {
+          const p = cur.shape.progress(view.t, cur.shape.seconds);
+          const soFar = story.yearSoFar(cur.snap, cur.field, p);
+          if (liveTitleRef.current) liveTitleRef.current.textContent = cur.fmt.int(soFar.tokens);
+          if (liveCostRef.current && cur.snap.cost) {
+            liveCostRef.current.textContent = cur.fmt.moneyInFull(soFar.cost, cur.snap.cost.total);
+          }
+          if (liveNoteRef.current) liveNoteRef.current.textContent = cur.fmt.day(soFar.date);
+        }
+        placeCore(view);
+        placeDay(view);
+        return placeMarks(view);
+      },
+      onDrawn() {
+        const cur = animRef.current;
+        const now = performance.now();
+        const dt = Math.min(0.1, cur.lastTime ? (now - cur.lastTime) / 1000 : 0);
+        cur.lastTime = now;
+        if (!cur.playing || !cur.still) clockwork(dt);
+      },
+    });
+    stageRef.current = stage;
+
+    const resizeStage = () => {
+      const root = rootRef.current;
+      if (!root) return;
+      const rect = root.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        stage.resize(Math.round(rect.width), Math.round(rect.height));
+      }
+    };
+    resizeStage();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resizeStage) : null;
+    if (ro && rootRef.current) ro.observe(rootRef.current);
+    window.addEventListener('resize', resizeStage);
+
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', resizeStage);
+      if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
+      if (tickerRef.current !== null) window.clearInterval(tickerRef.current);
+      stage.setActive(false);
+      stage.clear();
+      stageRef.current = null;
+    };
+  }, [goChapter, revealChapter]);
+
+  // Keep stage active only while foreground & visible.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const active = foreground && !document.hidden;
+    if (active) animRef.current.lastTime = 0;
+    stage.setActive(active);
+    const onVis = () => {
+      const vis = foreground && !document.hidden;
+      if (vis) animRef.current.lastTime = 0;
+      stage.setActive(vis);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [foreground]);
+
+  // Reduced-motion playback timer (when no animation frames tick).
+  useEffect(() => {
+    if (tickerRef.current !== null) {
+      window.clearInterval(tickerRef.current);
+      tickerRef.current = null;
+    }
+    if (!playing || !prefersReducedMotion()) return;
+    tickerRef.current = window.setInterval(() => {
+      if (!foreground || document.hidden) return;
+      animRef.current.dwell += 0.25;
+      const cur = animRef.current;
+      if (cur.chapter === 'output' && !cur.revealed && cur.dwell > ASK_SECONDS.output) {
+        revealChapter();
+        return;
+      }
+      if (cur.chapter === 'clock' && !cur.revealed && cur.dwell > ASK_SECONDS.clock) {
+        revealChapter();
+        return;
+      }
+      const hold = HOLD_SECONDS[cur.chapter];
+      if (hold && cur.dwell > hold) goChapter(cur.chapterIndex + 1);
+    }, 250);
+    return () => {
+      if (tickerRef.current !== null) {
+        window.clearInterval(tickerRef.current);
+        tickerRef.current = null;
+      }
+    };
+  }, [playing, foreground, goChapter, revealChapter]);
+
+  // Feed particle field, glyph points, and palette whenever snapshot/theme updates.
+  useEffect(() => {
+    const stage = stageRef.current;
+    const root = rootRef.current;
+    const probe = probeRef.current;
+    if (!stage || !root || !probe) return;
+    const style = getComputedStyle(probe);
+    const ink = rgbOf(style.color);
+    const light = luma(ink) < 0.5;
+    const accent = rgbOf(style.backgroundColor);
+    setThemeLight(light);
+    animRef.current.light = light;
+    animRef.current.palette = {
+      ink,
+      accent,
+      tools: (field?.toolIds || []).map((id: string) => legible(hexRgb(recapVendorColor(id)), light, ink)),
+    };
+    stage.setLook({ light, ink });
+    if (snap?.hasData && field) {
+      const { fontFamily } = getComputedStyle(root);
+      animRef.current.glyph = glyphPoints(snap.isYear ? snap.rangeId : '365', fontFamily);
+      stage.setField(field);
+    } else {
+      stage.clear();
+    }
+  }, [snap, field, resolvedTheme]);
+
+  // Show current chapter/beat formation on stage.
+  const prevChapterIdxRef = useRef(-1);
+  useEffect(() => {
+    const stage = stageRef.current;
+    const root = rootRef.current;
+    const story = window.TokenMonitorRecapStory;
+    const cur = animRef.current;
+    if (!stage || !root || !story || !snap?.hasData || !field || !fmt || !cur.palette || !beatsList.length) {
+      return;
+    }
+    const rect = root.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    stage.resize(width, height);
+
+    const previewLabels = story.tell(chapter, {
+      t: tRecap,
+      fmt,
+      snap,
+      field,
+      revealed: true,
+      guess: null,
+      names: namesApi,
+    }).labels;
+    if (!penRef.current) {
+      penRef.current = document.createElement('canvas').getContext('2d');
+    }
+    let gutterPx = 44;
+    if (penRef.current) {
+      penRef.current.font = `600 12px ${getComputedStyle(root).fontFamily}`;
+      gutterPx =
+        44 +
+        Math.max(
+          0,
+          ...Object.values(previewLabels || {}).map((lbl: any) =>
+            penRef.current!.measureText(`${lbl.name || ''} ${lbl.value || ''} ${lbl.cost || ''}`).width,
+          ),
+        );
+    }
+
+    const env = {
+      snap,
+      palette: cur.palette,
+      glyph: cur.glyph,
+      width,
+      height,
+      gutter: gutterPx,
+      aspect: width / Math.max(1, height),
+      revealed: isRevealed,
+      still: false,
+    };
+
+    const beatFn = beatsList[Math.min(beat, beatsList.length - 1)];
+    const shape = beatFn(field, env);
+    cur.shape = shape;
+    const onward = prevChapterIdxRef.current >= 0 && chapterIndex > prevChapterIdxRef.current;
+    const sameChapter = prevChapterIdxRef.current === chapterIndex;
+    prevChapterIdxRef.current = chapterIndex;
+
+    const aside = chapter === 'finale' && sameChapter && !held && !prefersReducedMotion() ? 1.1 : 0;
+    const wait = stage.show(shape, held, onward) || aside;
+    if (!held) {
+      cur.dwell = -wait;
+      setWaitSec(wait);
+    }
+    rebuildMarksDom(shape, isLiveCount ? {} : told?.labels || {});
+    rebuildCoreDom();
+    const rafId = window.requestAnimationFrame(measureCopyBox);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [
+    snap,
+    field,
+    fmt,
+    chapter,
+    chapterIndex,
+    beat,
+    beatsList,
+    isRevealed,
+    held,
+    resolvedTheme,
+    isLiveCount,
+    told,
+    namesApi,
+    rebuildMarksDom,
+    rebuildCoreDom,
+    measureCopyBox,
+  ]);
+
+  // Update clock dial text immediately when user drags or slides hour guess.
+  useEffect(() => {
+    if (chapter !== 'clock' || !animRef.current.fmt) return;
+    if (animRef.current.coreHourNode) {
+      animRef.current.coreHourNode.textContent = animRef.current.fmt.hour(
+        isRevealed ? snap?.clock?.peakHour ?? 12 : guess ?? 12,
+      );
+    }
+    if (animRef.current.lastView && handRef.current && !isRevealed && animRef.current.dialAt) {
+      const { x, y } = animRef.current.dialAt;
+      handRef.current.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(((guess ?? 12) / 24) * 360).toFixed(1)}deg)`;
+    }
+  }, [guess, chapter, isRevealed, snap?.clock?.peakHour]);
+
+  // Render Share Card canvas helper (exact upstream TokenMonitorRecapCard.renderCard).
+  const makeCardCanvas = useCallback(
+    (scale: number): HTMLCanvasElement | null => {
+      const cardApi = window.TokenMonitorRecapCard;
+      const story = window.TokenMonitorRecapStory;
+      const stage = stageRef.current;
+      const root = rootRef.current;
+      if (!cardApi || !story || !stage || !root || !snap?.hasData || !field || !fmt) return null;
+      const light = cardLight ?? themeLight;
+      const finaleTold = story.tell('finale', {
+        t: tRecap,
+        fmt,
+        snap,
+        field,
+        revealed: true,
+        guess: null,
+        names: namesApi,
+      });
+      return cardApi.renderCard({
+        ratio: cardRatio,
+        scale,
+        light,
+        stage,
+        field,
+        snap,
+        told: finaleTold,
+        tools: field.toolIds.map((id: string) => hexRgb(recapVendorColor(id))),
+        legible,
+        total: fmt.tokens(snap.totalTokens),
+        unit: tRecap('dashboard.recap.stat.tokens'),
+        cost: snap.cost && cardCost ? fmt.money(snap.cost.total) : '',
+        font: getComputedStyle(root).fontFamily,
+      });
+    },
+    [cardLight, themeLight, cardRatio, cardCost, snap, field, fmt, namesApi],
+  );
+
+  // Paint scaled share card preview on the finale chapter.
+  useEffect(() => {
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+    if (chapter !== 'finale' || isFinaleAlone || !snap?.hasData) return;
+    const paint = () => {
+      const preview = previewCanvasRef.current;
+      if (!preview || !preview.isConnected) return;
+      try {
+        const made = makeCardCanvas(0.35);
+        if (!made) return;
+        preview.width = made.width;
+        preview.height = made.height;
+        preview.getContext('2d')?.drawImage(made, 0, 0);
+        preview.classList.add('is-on');
+      } catch {
+        // Ignore preview error on constrained canvas
+      }
+    };
+    const stageTime = stageRef.current?.time ?? 0;
+    previewTimerRef.current = window.setTimeout(paint, stageTime > 1.5 ? 60 : 800);
+    return () => {
+      if (previewTimerRef.current !== null) {
+        window.clearTimeout(previewTimerRef.current);
+        previewTimerRef.current = null;
+      }
+    };
+  }, [chapter, isFinaleAlone, snap, cardRatio, cardLight, cardCost, themeLight, makeCardCanvas]);
+
+  // Keyboard navigation (ArrowLeft / ArrowRight / Space / Escape).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as Element | null;
+      if (target?.closest?.('input, textarea, select')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onBack();
+      } else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        e.preventDefault();
+        setPlaying(false);
+        advance();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        setPlaying(false);
+        goChapter(chapterIndex - 1);
+      } else if (e.key === ' ' && !target?.closest?.('button, a')) {
+        e.preventDefault();
+        togglePlay(!playing);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onBack, advance, goChapter, chapterIndex, togglePlay, playing]);
+
+  // Pointer & touch interactions on stage (tap to advance, drag to orbit 3D particles, dial turning).
+  const pressRef = useRef<{
+    x: number;
+    y: number;
+    sx: number;
+    sy: number;
+    time: number;
+    moved: boolean;
+    dial: boolean;
+  } | null>(null);
+
+  const isOnControl = (target: EventTarget | null) =>
+    Boolean(
+      (target as Element | null)?.closest?.(
+        'button, input, a, label, .tm-recap-topbar, .tm-recap-bar, .recap-list, .recap-clock-slider, .recap-finale-sheet',
+      ),
+    );
+
+  const turnDialToPoint = useCallback((x: number, y: number) => {
+    const dialAt = animRef.current.dialAt;
+    if (!dialAt) return;
+    const turnBy = Math.atan2(x - dialAt.x, dialAt.y - y) / (Math.PI * 2);
+    const hour = ((Math.round(((turnBy + 1) % 1) * 24) % 24) + 24) % 24;
+    setPlaying(false);
+    setGuess(hour);
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !animRef.current.shape || isOnControl(e.target)) return;
+    const rect = rootRef.current?.getBoundingClientRect();
+    const x = e.clientX - (rect?.left || 0);
+    const y = e.clientY - (rect?.top || 0);
+    const dialAt = animRef.current.dialAt;
+    const dial =
+      chapter === 'clock' &&
+      !isRevealed &&
+      Boolean(dialAt && Math.hypot(x - dialAt.x, y - dialAt.y) < dialAt.r * 1.6);
+    pressRef.current = { x, y, sx: x, sy: y, time: performance.now(), moved: false, dial };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture errors
+    }
+    if (dial) turnDialToPoint(x, y);
+    else stageRef.current?.hold?.();
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    const x = e.clientX - (rect?.left || 0);
+    const y = e.clientY - (rect?.top || 0);
+    animRef.current.pointerAt = isOnControl(e.target) ? null : { x, y };
+    stageRef.current?.point?.(x, y);
+    const press = pressRef.current;
+    if (!press) return;
+    const now = performance.now();
+    if (press.dial) {
+      turnDialToPoint(x, y);
+    } else {
+      if (Math.hypot(x - press.sx, y - press.sy) > 8) press.moved = true;
+      if (press.moved) {
+        stageRef.current?.drag?.(x - press.x, y - press.y, (now - press.time) / 1000);
+      }
+    }
+    press.x = x;
+    press.y = y;
+    press.time = now;
+  };
+
+  const releasePointer = () => {
+    const press = pressRef.current;
+    if (press && !press.dial) stageRef.current?.release?.();
+    pressRef.current = null;
+  };
+
+  const handlePointerUp = () => {
+    const press = pressRef.current;
+    const isTap = Boolean(press && !press.dial && !press.moved);
+    releasePointer();
+    if (isTap) {
+      setPlaying(false);
+      advance();
+    }
+  };
+
+  const handleExport = (mode: 'save' | 'share') => {
+    if (!snap?.hasData || recap.cardExport.busy) return;
+    try {
+      const rendered = makeCardCanvas(1);
+      if (!rendered) return;
+      const dataUrl = rendered.toDataURL('image/png');
+      const filename = `token-monitor-${snap.rangeId}-${cardRatio.replace(':', 'x')}.png`;
+      onExportCard(dataUrl, filename, mode);
+    } catch {
+      // Handled via state
+    }
+  };
+
+  const showPrivacyToggle =
+    Boolean(snap?.hasData) &&
+    (NAMED_CHAPTERS.has(chapter) || (chapter === 'year' && (snap?.devices?.length || 0) > 1));
+  const atEnd = Boolean(snap?.hasData && chapterIndex === snap.chapterIds.length - 1);
+  const currentCardLight = cardLight ?? themeLight;
+
+  return (
+    <div
+      id="recap-stage"
+      ref={rootRef}
+      data-chapter={chapter}
+      className={`tm-recap-root${!snap?.hasData ? ' is-blank' : ''}${isLiveCount ? ' is-live' : ''}${held ? ' is-held' : ''}`}
+      style={{ '--wait': `${waitSec}s` } as React.CSSProperties}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={releasePointer}
+      onPointerLeave={() => {
+        animRef.current.pointerAt = null;
+        stageRef.current?.leave?.();
+      }}
+    >
+      <canvas ref={canvasRef} className="recap-canvas" aria-hidden="true" />
+      <div ref={marksRef} className="recap-marks" role="list" />
+      <div
+        ref={coreRef}
+        className="recap-core is-off"
+        style={{ '--r': `${CORE_PX}px` } as React.CSSProperties}
+      />
+      <div ref={handRef} className="recap-hand is-off" />
+      <i ref={probeRef} className="recap-probe" aria-hidden="true" />
+
+      {/* Top floating bar */}
+      <div className="tm-recap-topbar">
+        <button
+          id="recap-back-button"
+          type="button"
+          onClick={onBack}
+          aria-label="返回总览"
+          className="tm-recap-pill"
+        >
+          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>返回</span>
+        </button>
+
+        <div className="tm-recap-topbar-actions">
+          {snap?.availableRanges?.length > 1 && (
+            <div className="tm-recap-seg" role="group" aria-label={tRecap('dashboard.recap.range')}>
+              {snap.availableRanges.map((r: { id: string; kind: string }) => {
+                const active = r.id === snap.rangeId;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    data-recap-range={r.id}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setRangeId(r.id);
+                      setChapterIndex(0);
+                      setBeat(0);
+                      setRevealedChapters([]);
+                      setGuess(null);
+                      setHeld(false);
+                    }}
+                    className={`tm-recap-seg-btn${active ? ' is-active' : ''}`}
+                  >
+                    {r.kind === 'year' ? r.id : tRecap('dashboard.recap.range.rolling')}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {showPrivacyToggle && (
+            <button
+              id="recap-hide-names"
+              type="button"
+              aria-pressed={hideNames}
+              onClick={() => {
+                setHeld(true);
+                setHideNames((prev) => !prev);
+              }}
+              className={`tm-recap-pill${hideNames ? ' is-active' : ''}`}
+            >
+              {hideNames ? (
+                <EyeOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>{tRecap('dashboard.recap.hideNames')}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Loading / Error / Empty overlays */}
+      {recap.loading && !effectiveHistory && (
+        <div className="tm-recap-empty">
+          <Loader2 className="w-7 h-7 text-[var(--tm-accent)] animate-spin" aria-hidden="true" />
+          <h2 className="recap-title text-lg">正在整理你的年度回顾…</h2>
+          <p className="recap-note">正在从 Hub 读取完整年度历史数据</p>
+        </div>
+      )}
+
+      {!recap.loading && !effectiveHistory && recap.error && (
+        <div className="tm-recap-empty">
+          <Sparkles className="w-7 h-7 text-[var(--tm-accent)]" aria-hidden="true" />
+          <h2 className="recap-title text-lg">暂未能加载完整年度历史</h2>
+          <p className="recap-note">
+            {recap.error === 'unsupported_hub'
+              ? '当前 Hub 尚未提供 /api/history 接口，请更新 Hub 后重试。'
+              : recap.error === 'unauthorized'
+                ? 'Hub 认证失败，请检查连接密钥后重试。'
+                : '网络连接不稳定或读取超时，请稍后重试。'}
+          </p>
+          <div className="recap-actions">
+            <button
+              type="button"
+              onClick={onQueryHistory}
+              className="recap-button is-primary"
+            >
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              <span>重试加载</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!recap.loading && effectiveHistory && !snap?.hasData && (
+        <div className="tm-recap-empty">
+          <Sparkles className="w-7 h-7 text-[var(--tm-accent)]" aria-hidden="true" />
+          <h2 className="recap-title text-lg">{tRecap('dashboard.recap.emptyTitle')}</h2>
+          <p className="recap-note">{tRecap('dashboard.recap.emptyBody')}</p>
+        </div>
+      )}
+
+      {/* Story caption & chapter-specific interactive controls */}
+      {snap?.hasData && told && !isFinaleAlone && (
+        <div
+          ref={captionRef}
+          className="tm-recap-caption"
+          aria-live={isLiveCount ? 'off' : 'polite'}
+        >
+          {usingPreviewFallback && chapter === 'open' && (
+            <p className="text-[11px] font-medium text-[var(--tm-warning-text)] mb-1.5">
+              当前使用近 14 天预览数据（升级 Hub 支持 /api/history 后可查看完整全年）
+            </p>
+          )}
+
+          <h2
+            id="recap-chapter-title"
+            ref={liveTitleRef}
+            className="recap-title"
+          >
+            {isLiveCount ? fmt.int(snap.totalTokens) : told.headline}
+          </h2>
+
+          {told.cost && (
+            <p ref={liveCostRef} className="recap-cost">
+              {isLiveCount ? fmt.moneyInFull(snap.cost.total, snap.cost.total) : told.cost}
+            </p>
+          )}
+
+          <p ref={liveNoteRef} className="recap-note">
+            {isLiveCount
+              ? ' '
+              : (told.notes || []).map((line: string, idx: number) => (
+                  <span key={idx}>{line}</span>
+                ))}
+          </p>
+
+          {/* Peak day sessions list */}
+          {told.list && !isLiveCount && (
+            <div className="recap-list">
+              <h3>{told.list.title}</h3>
+              <ol>
+                {told.list.rows.slice(0, 3).map((row: any, idx: number) => (
+                  <li key={idx}>
+                    <span
+                      className="recap-list-dot"
+                      style={{ backgroundColor: recapVendorColor(row.client) }}
+                      aria-hidden="true"
+                    />
+                    <span className="recap-list-name">{row.name}</span>
+                    <span className="recap-list-value">{row.value}</span>
+                    {row.cost && <span className="recap-list-value">{row.cost}</span>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {/* Opening Start button */}
+          {chapter === 'open' && (
+            <div className="recap-actions">
+              <button
+                id="recap-start-button"
+                type="button"
+                onClick={() => {
+                  setPlaying(true);
+                  goChapter(1);
+                }}
+                className="recap-button is-primary"
+              >
+                <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                <span>{tRecap('dashboard.recap.start')}</span>
+              </button>
+            </div>
+          )}
+
+          {/* Clock chapter interactive hour selector & reveal */}
+          {chapter === 'clock' && !isRevealed && (
+            <>
+              <div className="recap-clock-slider">
+                <span className="text-xs font-mono-tabular font-semibold text-[var(--tm-text-primary)] w-12 shrink-0">
+                  {fmt.hour(guess ?? 12)}
+                </span>
+                <input
+                  id="recap-clock-range"
+                  type="range"
+                  min={0}
+                  max={23}
+                  step={1}
+                  value={guess ?? 12}
+                  aria-label={tRecap('dashboard.recap.clock.hand')}
+                  onChange={(e) => {
+                    setPlaying(false);
+                    setGuess(Number(e.target.value));
+                  }}
+                />
+              </div>
+              <div className="recap-actions">
+                <button
+                  id="recap-clock-reveal"
+                  type="button"
+                  onClick={revealChapter}
+                  className="recap-button is-primary"
+                >
+                  <span>{tRecap('dashboard.recap.clock.reveal')}</span>
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* Finale personality axes & share card studio */}
+          {chapter === 'finale' && (
+            <div className="recap-finale-sheet">
+              {Array.isArray(told.axes) && told.axes.length > 0 && (
+                <dl className="recap-axes">
+                  {told.axes.map((axis: any, idx: number) => (
+                    <div key={idx} className="recap-axis">
+                      <dt>
+                        <span className={axis.leansFirst ? 'is-on' : ''}>{axis.first}</span>
+                        <span className={axis.leansFirst ? '' : 'is-on'}>{axis.second}</span>
+                      </dt>
+                      <i className="recap-axis-line">
+                        <b style={{ left: `${(axis.position * 100).toFixed(1)}%` }} />
+                      </i>
+                      <dd>{axis.basis}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              <div className="recap-export">
+                <canvas
+                  ref={previewCanvasRef}
+                  data-ratio={cardRatio}
+                  className="recap-preview"
+                  aria-hidden="true"
+                />
+                <div className="recap-export-side">
+                  <div className="recap-export-picks">
+                    <div className="tm-recap-seg" role="group" aria-label="卡片比例">
+                      {RATIOS.map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          data-card-ratio={r}
+                          aria-pressed={cardRatio === r}
+                          onClick={() => {
+                            setHeld(true);
+                            setCardRatio(r);
+                          }}
+                          className={`tm-recap-seg-btn${cardRatio === r ? ' is-active' : ''}`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="tm-recap-seg" role="group" aria-label="卡片明暗">
+                      {(
+                        [
+                          ['dark', tRecap('dashboard.recap.card.dark'), false],
+                          ['light', tRecap('dashboard.recap.card.light'), true],
+                        ] as const
+                      ).map(([id, label, isLightVal]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          data-card-tone={id}
+                          aria-pressed={currentCardLight === isLightVal}
+                          onClick={() => {
+                            setHeld(true);
+                            setCardLight(isLightVal);
+                          }}
+                          className={`tm-recap-seg-btn${currentCardLight === isLightVal ? ' is-active' : ''}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {snap.cost && (
+                      <label className="recap-card-cost">
+                        <input
+                          type="checkbox"
+                          checked={cardCost}
+                          onChange={(e) => {
+                            setHeld(true);
+                            setCardCost(e.target.checked);
+                          }}
+                        />
+                        <span>{tRecap('dashboard.recap.card.cost')}</span>
+                      </label>
+                    )}
+                  </div>
+
+                  <div className="recap-actions mt-1">
+                    <button
+                      id="recap-save-png"
+                      type="button"
+                      disabled={recap.cardExport.busy}
+                      onClick={() => handleExport('save')}
+                      className="recap-button is-primary"
+                    >
+                      <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{tRecap('dashboard.recap.exportPng')}</span>
+                    </button>
+                    <button
+                      id="recap-share-png"
+                      type="button"
+                      disabled={recap.cardExport.busy}
+                      onClick={() => handleExport('share')}
+                      className="recap-button"
+                    >
+                      <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{tRecap('dashboard.recap.copyPng')}</span>
+                    </button>
+                  </div>
+
+                  {recap.cardExport.message && (
+                    <p
+                      role="status"
+                      className={`recap-status${recap.cardExport.ok === false ? ' is-error' : ''}`}
+                    >
+                      {recap.cardExport.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Bottom progress track & transport controls */}
+      {snap?.hasData && (
+        <div className="tm-recap-bar">
+          <nav className="tm-recap-track" aria-label={tRecap('dashboard.recap.chapters')}>
+            {snap.chapterIds.map((id: string, idx: number) => (
+              <button
+                key={id}
+                type="button"
+                data-recap-chapter={id}
+                aria-label={tRecap(window.TokenMonitorRecapStory?.CHAPTER_NAMES?.[id] || id)}
+                aria-current={idx === chapterIndex ? 'step' : undefined}
+                onClick={() => {
+                  setPlaying(false);
+                  if (idx === chapterIndex) {
+                    setHeld(false);
+                    setBeat(0);
+                  } else {
+                    goChapter(idx);
+                  }
+                }}
+                className={`tm-recap-stop${idx === chapterIndex ? ' is-on' : ''}${idx < chapterIndex ? ' is-past' : ''}`}
+              />
+            ))}
+          </nav>
+
+          <div className="tm-recap-controls">
+            <span className="tm-recap-chapter-badge">
+              {tRecap(window.TokenMonitorRecapStory?.CHAPTER_NAMES?.[chapter] || chapter)} ·{' '}
+              {chapterIndex + 1}/{snap.chapterIds.length}
+            </span>
+
+            <div className="tm-recap-transport">
+              <button
+                id="recap-prev-button"
+                type="button"
+                disabled={chapterIndex === 0}
+                aria-label={tRecap('dashboard.recap.prev')}
+                onClick={() => {
+                  setPlaying(false);
+                  goChapter(chapterIndex - 1);
+                }}
+                className="tm-recap-tool"
+              >
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+
+              <button
+                id="recap-play-button"
+                type="button"
+                aria-label={
+                  playing
+                    ? tRecap('dashboard.recap.pause')
+                    : atEnd
+                      ? tRecap('dashboard.recap.replay')
+                      : tRecap('dashboard.recap.play')
+                }
+                onClick={() => togglePlay(!playing)}
+                className="tm-recap-tool"
+              >
+                {playing ? (
+                  <Pause className="w-4 h-4" aria-hidden="true" />
+                ) : atEnd ? (
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                )}
+              </button>
+
+              <button
+                id="recap-next-button"
+                type="button"
+                disabled={atEnd && !isEarlyBeat}
+                aria-label={tRecap('dashboard.recap.next')}
+                onClick={() => {
+                  setPlaying(false);
+                  advance();
+                }}
+                className="tm-recap-tool"
+              >
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -17,6 +17,13 @@ import {
   pauseAllTimeProjectsLoading,
   receiveAllTimeProjectsResult,
 } from './allTimeProjectsState.js';
+import {
+  createInitialRecapState,
+  pauseRecapHistoryLoading,
+  receiveRecapCardExportResult,
+  receiveRecapHistoryResult,
+  sanitizeRecapPrefs,
+} from './recapState.js';
 
 /** @type {readonly import('./types/monitor').ThemeId[]} */
 export const THEME_IDS = Object.freeze(['obsidian', 'daylight', 'amber', 'emerald', 'nebula', 'frost']);
@@ -231,6 +238,7 @@ export function createInitialState() {
     agManager: createInitialAgManagerState(),
     fixedRange: createInitialFixedRangeState(),
     allTimeProjects: createInitialAllTimeProjectsState(),
+    recap: createInitialRecapState(),
   };
 }
 
@@ -290,6 +298,12 @@ export function receiveNativeMessage(state, message) {
       return { ...state, fixedRange: receiveFixedRangeResult(state.fixedRange, message) };
     case 'allTimeProjectsResult':
       return { ...state, allTimeProjects: receiveAllTimeProjectsResult(state.allTimeProjects, message) };
+    case 'recapHistoryResult':
+      return { ...state, recap: receiveRecapHistoryResult(state.recap, message) };
+    case 'recapCardExportResult':
+      return { ...state, recap: receiveRecapCardExportResult(state.recap, message) };
+    case 'recapPrefs':
+      return { ...state, recap: { ...state.recap, prefs: sanitizeRecapPrefs(message) } };
     case 'appUpdate': {
       /** @param {string} key @param {number} limit */
       const text = (key, limit) => typeof message[key] === 'string' ? String(message[key]).slice(0, limit) : '';
@@ -339,6 +353,7 @@ export function receiveNativeMessage(state, message) {
         appUpdate: state.appUpdate, dismissedUpdateVersion: state.dismissedUpdateVersion, dismissedUpdatePrompt: state.dismissedUpdatePrompt,
         limitsPrefs: state.limitsPrefs,
         displayPrefs: state.displayPrefs,
+        recap: createInitialRecapState(state.recap.prefs),
         systemDark: state.systemDark,
         imeVisible: state.imeVisible,
         foreground: state.foreground, message: String(message.error || ''),
@@ -494,6 +509,9 @@ export function receiveNativeMessage(state, message) {
       allTimeProjects: message.foreground
         ? state.allTimeProjects
         : pauseAllTimeProjectsLoading(state.allTimeProjects),
+      recap: message.foreground
+        ? state.recap
+        : pauseRecapHistoryLoading(state.recap),
     };
     case 'notifications':
       return {

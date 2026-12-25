@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Server,
   Settings,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { ApprovalsPanel } from './components/ApprovalsPanel';
@@ -24,6 +25,7 @@ import { DevicesView } from './components/DevicesView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LimitsView } from './components/LimitsView';
 import { OverviewView } from './components/OverviewView';
+import { RecapView } from './components/RecapView';
 import { ReportWindowDialog, type ReportWindowTab } from './components/ReportWindowDialog';
 import { ReportsView } from './components/ReportsView';
 import { SessionDetailView } from './components/SessionDetailView';
@@ -32,7 +34,9 @@ import { SettingsView } from './components/SettingsView';
 import { EmptyState, InlineAlert, SegmentedControl } from './components/ui/Primitives';
 import { fixedRangeStatsSignature, isDerivedPeriodId, needsPagedSessions } from './fixedRangeState';
 import { allTimeProjectsStatsSignature } from './allTimeProjectsState.js';
+import { computeRecapInvite } from './recapState.js';
 import { useNativeMonitor } from './hooks/useNativeMonitor';
+import { resolveThemeId } from './utils/themes';
 import { MonitorModel } from './model/monitorModel';
 import { receiveNativeMessage } from './nativeState';
 import type {
@@ -93,6 +97,10 @@ function Dashboard({
   cancelFixedRange,
   queryAllTimeProjects,
   cancelAllTimeProjects,
+  queryRecapHistory,
+  cancelRecapHistory,
+  saveRecapPrefs,
+  exportRecapCard,
   saveLimitsPrefs,
   saveDisplayPrefs,
   pickCaCertificate,
@@ -138,6 +146,7 @@ function Dashboard({
   const [rangeMenuOpen, setRangeMenuOpen] = useState(false);
   const [reportWindowOpen, setReportWindowOpen] = useState(false);
   const [reportWindowTab, setReportWindowTab] = useState<ReportWindowTab>('ai');
+  const [recapAutoPlay, setRecapAutoPlay] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
   const [previewViewportKeyboard, setPreviewViewportKeyboard] = useState(false);
   const [transientExactDetail, setTransientExactDetail] = useState(false);
@@ -405,6 +414,32 @@ function Dashboard({
     setSessionTool('');
     setSessionLimit(40);
   };
+  const resolvedTheme = resolveThemeId(state.displayPrefs.theme, state.systemDark);
+  const recapInvite = stats
+    ? computeRecapInvite({
+        history: state.recap.history,
+        historyPreview: stats.historyPreview,
+        prefs: state.recap.prefs,
+        buildRecapSnapshot: window.TokenMonitorRecapModel?.buildRecapSnapshot,
+      })
+    : null;
+
+  const openRecap = (fromInvite = false) => {
+    setDevicePickerOpen(false);
+    setReportWindowOpen(false);
+    setRecapAutoPlay(fromInvite);
+    if (recapInvite?.year && state.recap.prefs.seenYear !== recapInvite.year) {
+      saveRecapPrefs({ ...state.recap.prefs, seenYear: recapInvite.year });
+    }
+    update((previous) => ({ ...previous, page: 'recap' }));
+    window.scrollTo(0, 0);
+  };
+
+  const dismissRecapInvite = (year: string) => {
+    if (!year) return;
+    saveRecapPrefs({ ...state.recap.prefs, seenYear: year });
+  };
+
   const openSession = (key: string) => {
     setDevicePickerOpen(false);
     update((previous) => ({ ...previous, page: 'sessionDetail', detailKey: key }));
@@ -845,6 +880,27 @@ function Dashboard({
             ? '用量、模型与活动明细'
             : '';
 
+  if (page === 'recap') {
+    return (
+      <RecapView
+        stats={effectiveStats}
+        subscriptions={subscriptions}
+        recap={state.recap}
+        deviceId={device}
+        connectionUrl={connection}
+        foreground={foreground}
+        resolvedTheme={resolvedTheme}
+        autoPlayFromStart={recapAutoPlay}
+        onConsumeAutoPlay={() => setRecapAutoPlay(false)}
+        onBack={() => setPage('overview')}
+        onQueryHistory={queryRecapHistory}
+        onCancelHistory={cancelRecapHistory}
+        onSaveRecapPrefs={saveRecapPrefs}
+        onExportCard={exportRecapCard}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--tm-bg-canvas)] text-[var(--tm-text-primary)] relative overflow-x-clip flex flex-col">
       <div
@@ -869,6 +925,20 @@ function Dashboard({
           </button>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {connection && stats && (
+              <button
+                id="header-recap-button"
+                type="button"
+                aria-label="打开年度回顾"
+                onClick={() => openRecap(false)}
+                className="min-h-[44px] py-1 inline-flex items-center shrink-0 active:scale-[0.97] transition-transform"
+              >
+                <span className="h-8 min-w-10 justify-center px-2 rounded-full inline-flex items-center gap-1 text-[13px] font-medium text-[var(--tm-accent-text)] transition-colors whitespace-nowrap">
+                  <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="max-[430px]:sr-only">回顾</span>
+                </span>
+              </button>
+            )}
             {connection && page !== 'reports' && (
               <button
                 id="header-reports-button"
@@ -1386,6 +1456,9 @@ function Dashboard({
                     onOpenReportWindow={(granularity: ReportGranularity = 'daily') => {
                       openReportsZone(granularity, true, 'ai');
                     }}
+                    recapInviteYear={recapInvite?.year || ''}
+                    onOpenRecap={openRecap}
+                    onDismissRecapInvite={dismissRecapInvite}
                   />
                 </>
               )}

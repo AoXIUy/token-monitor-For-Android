@@ -63,7 +63,7 @@ dependencies {
 
 tasks.register('syncDisplayAssets', Sync) {
     from('../src/shared') {
-        include 'compactTokens.js', 'clientCatalog.js', 'currency.js', 'limits/balanceDisplay.js', 'limits/windowLabels.js', 'limits/windowText.js', 'limits/historyModel.js', 'sessionLive.js', 'sessionActivityProviders.js', 'sessionGroups.js', 'deviceKind.js', 'sessionRealtime.js', 'fixedPeriodRanges.js'
+        include 'compactTokens.js', 'clientCatalog.js', 'vendorPresentation.js', 'currency.js', 'limits/balanceDisplay.js', 'limits/windowLabels.js', 'limits/windowText.js', 'limits/historyModel.js', 'sessionLive.js', 'sessionActivityProviders.js', 'sessionGroups.js', 'deviceKind.js', 'sessionRealtime.js', 'fixedPeriodRanges.js', 'recap/model.js', 'recap/formations.js', 'recap/engine.js', 'recap/stage.js', 'recap/story.js', 'recap/card.js'
     }
     into layout.buildDirectory.dir('generated/assets/shared')
 }

@@ -1515,6 +1515,16 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       provider.accountLabel === account.productLabel))
                     ? ''
                     : provider.accountLabel);
+                const soleThirdparty =
+                  visibleGroups.reduce(
+                    (count, g) =>
+                      count + g.items.filter((entry) => entry.provider.provider === 'thirdparty').length,
+                    0,
+                  ) === 1;
+                const soleTitle = soleThirdparty
+                  ? MonitorModel.soleAccountTitle(provider, account)
+                  : '';
+                const cardTitle = soleTitle || displayTitle;
                 const preferEmailPrimary =
                   provider.provider === 'devin' &&
                   !account.displayName &&
@@ -1531,7 +1541,11 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       provider.accountName !== account.displayName
                     ? provider.accountName
                     : '';
-                const subMeta = [accountTitle, secondaryAccountName, planOrAccountLabel].filter(
+                const subMeta = [
+                  soleTitle && accountTitle === soleTitle ? '' : accountTitle,
+                  secondaryAccountName,
+                  planOrAccountLabel,
+                ].filter(
                   Boolean,
                 );
                 const isHistoryOpen = openHistory === itemKey;
@@ -1558,7 +1572,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                             <span className={`w-2.5 h-2.5 rounded-full ${tone.dot}`} />
                           </span>
                           <h3 className="text-[15px] font-bold text-[var(--tm-text-primary)] leading-snug break-words min-w-0">
-                            {displayTitle}
+                            {cardTitle}
                           </h3>
                         </div>
 

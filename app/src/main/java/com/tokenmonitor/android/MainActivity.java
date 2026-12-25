@@ -72,6 +72,17 @@ public final class MainActivity extends Activity {
             return size() > 16;
         }
     };
+    private final java.util.concurrent.ThreadPoolExecutor recapHistoryNetwork = new java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.ArrayBlockingQueue<>(1),
+            new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
+    private HubClient recapHistoryClient;
+    private int recapHistoryGeneration;
+    private final Object recapHistoryCacheLock = new Object();
+    private String cachedRecapHistoryKey = "";
+    private JSONObject cachedRecapHistory;
+    private final java.util.concurrent.ThreadPoolExecutor recapExportNetwork = new java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.ArrayBlockingQueue<>(1),
+            new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
     private final Runnable poll = () -> refresh(false);
     private FrameLayout viewport;
     private WebView web;
@@ -356,6 +367,7 @@ public final class MainActivity extends Activity {
         pendingHistoryKey = null;
         clearFixedRangeCaches();
         clearAllTimeProjectsCache();
+        clearRecapHistoryCache();
         try {
             JSONObject payload = event("connection")
                     .put("url", spec == null ? "" : spec.url)
@@ -405,6 +417,12 @@ public final class MainActivity extends Activity {
     private void displayPrefsChanged(boolean systemDark) {
         try {
             emit(displayPrefsPayload(systemDark).put("type", "displayPrefs"));
+        } catch (Exception ignored) { }
+    }
+
+    private void recapPrefsChanged() {
+        try {
+            emit(RecapPrefs.load(this).put("type", "recapPrefs"));
         } catch (Exception ignored) { }
     }
 
@@ -605,6 +623,7 @@ public final class MainActivity extends Activity {
         cancelAntigravityManager();
         cancelFixedRange();
         cancelAllTimeProjects();
+        cancelRecapHistory();
         generation++;
         historyBusy = false;
         pendingHistoryKey = null;
@@ -800,9 +819,24 @@ public final class MainActivity extends Activity {
                 return "{\"separateQoderClients\":false,\"exactTrendTokens\":false,\"compactDetailTokens\":false,\"theme\":\"obsidian\",\"periodTabOrder\":[],\"systemDark\":false}";
             }
         }
+        @JavascriptInterface public String initialRecapPrefs() {
+            try {
+                return RecapPrefs.load(MainActivity.this).toString();
+            } catch (Exception ignored) {
+                return "{\"seenYear\":\"\",\"laterYear\":\"\",\"yearNotes\":{}}";
+            }
+        }
+        @JavascriptInterface public void saveRecapPrefs(String serialized) {
+            if (serialized == null || serialized.length() > 16384) return;
+            main.post(() -> {
+                if (!isDestroyed() && !RecapPrefs.save(MainActivity.this, serialized)) {
+                    recapPrefsChanged();
+                }
+            });
+        }
         @JavascriptInterface public void ready() {
             main.post(() -> {
-                ready = true; foregroundChanged(); limitsPrefsChanged(); displayPrefsChanged(); connectionChanged();
+                ready = true; foregroundChanged(); limitsPrefsChanged(); displayPrefsChanged(); recapPrefsChanged(); connectionChanged();
                 if (lastImeVisible) {
                     try { emit(event("imeVisibility").put("visible", true)); } catch (Exception ignored) { }
                 }
@@ -995,6 +1029,15 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void cancelAllTimeProjects() {
             main.post(() -> MainActivity.this.cancelAllTimeProjects());
+        }
+        @JavascriptInterface public void queryRecapHistory(String requestId) {
+            main.post(() -> MainActivity.this.readRecapHistory(requestId));
+        }
+        @JavascriptInterface public void cancelRecapHistory() {
+            main.post(() -> MainActivity.this.cancelRecapHistory());
+        }
+        @JavascriptInterface public void exportRecapCard(String dataUrl, String filename, String mode, String requestId) {
+            main.post(() -> MainActivity.this.exportRecapCardImage(dataUrl, filename, mode, requestId));
         }
         @JavascriptInterface public boolean copyText(String text) {
             if (text == null || text.isEmpty() || text.length() > 256 * 1024) return false;
@@ -1356,6 +1399,203 @@ public final class MainActivity extends Activity {
         allTimeProjectsNetwork.getQueue().clear();
         if (allTimeProjectsClient != null) allTimeProjectsClient.cancel();
         allTimeProjectsClient = null;
+    }
+
+    private void clearRecapHistoryCache() {
+        synchronized (recapHistoryCacheLock) {
+            cachedRecapHistoryKey = "";
+            cachedRecapHistory = null;
+        }
+    }
+
+    private void cancelRecapHistory() {
+        recapHistoryGeneration++;
+        recapHistoryNetwork.getQueue().clear();
+        if (recapHistoryClient != null) recapHistoryClient.cancel();
+        recapHistoryClient = null;
+    }
+
+    private void readRecapHistory(String requestId) {
+        cancelRecapHistory();
+        if (!foreground || spec == null || requestId == null || !requestId.matches("[a-zA-Z0-9-]{1,80}")) {
+            return;
+        }
+        int epoch = generation;
+        int queryEpoch = recapHistoryGeneration;
+        ConnectionSpec destination = spec;
+        String historyRev = latestStats != null ? latestStats.optString("historyRevision", "").trim() : "";
+        String cacheKey = historyRev.isEmpty() ? "" : (epoch + "\u0000" + historyRev);
+        if (!cacheKey.isEmpty()) {
+            JSONObject cached = null;
+            synchronized (recapHistoryCacheLock) {
+                if (cacheKey.equals(cachedRecapHistoryKey) && cachedRecapHistory != null) {
+                    try { cached = new JSONObject(cachedRecapHistory.toString()); } catch (Exception ignored) { }
+                }
+            }
+            if (cached != null) {
+                try {
+                    emit(event("recapHistoryResult")
+                            .put("requestId", requestId)
+                            .put("historyRevision", historyRev)
+                            .put("data", cached));
+                } catch (Exception ignored) { }
+                return;
+            }
+        }
+        HubClient request = new HubClient();
+        recapHistoryClient = request;
+        recapHistoryNetwork.execute(() -> {
+            JSONObject payload = event("recapHistoryResult");
+            try {
+                payload.put("requestId", requestId);
+                payload.put("historyRevision", historyRev);
+                JSONObject history = request.history(destination);
+                if (!cacheKey.isEmpty()) {
+                    synchronized (recapHistoryCacheLock) {
+                        cachedRecapHistoryKey = cacheKey;
+                        cachedRecapHistory = new JSONObject(history.toString());
+                    }
+                }
+                payload.put("data", history);
+            } catch (Exception error) {
+                try {
+                    payload.put("requestId", requestId);
+                    payload.put("historyRevision", historyRev);
+                    payload.put("error", mapReportHubError(error));
+                } catch (Exception ignored) { }
+            }
+            main.post(() -> {
+                if (epoch != generation || queryEpoch != recapHistoryGeneration || !foreground) return;
+                recapHistoryClient = null;
+                emit(payload);
+            });
+        });
+    }
+
+    private static final String PNG_DATA_URL_PREFIX = "data:image/png;base64,";
+    private static final int MAX_RECAP_PNG_BASE64_CHARS = 12 * 1024 * 1024;
+    private static final int MAX_RECAP_PNG_BYTES = 8 * 1024 * 1024;
+
+    private static String sanitizeRecapFilename(String raw) {
+        String base = raw == null ? "" : raw.trim().replaceAll("[^A-Za-z0-9._-]", "-").replaceAll("\\.{2,}", ".");
+        while (base.startsWith(".") || base.startsWith("-")) base = base.substring(1);
+        if (base.isEmpty()) base = "token-monitor-recap.png";
+        if (!base.toLowerCase(java.util.Locale.ROOT).endsWith(".png")) base = base + ".png";
+        if (base.length() > 64) base = base.substring(0, 60) + ".png";
+        return base;
+    }
+
+    private static boolean hasPngMagic(byte[] bytes) {
+        return bytes != null && bytes.length >= 8
+                && bytes[0] == (byte) 0x89 && bytes[1] == (byte) 0x50 && bytes[2] == (byte) 0x4E && bytes[3] == (byte) 0x47
+                && bytes[4] == (byte) 0x0D && bytes[5] == (byte) 0x0A && bytes[6] == (byte) 0x1A && bytes[7] == (byte) 0x0A;
+    }
+
+    private java.io.File writeRecapShareFile(byte[] pngBytes, String safeName) throws Exception {
+        java.io.File dir = new java.io.File(getCacheDir(), "recap-share");
+        if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("无法创建缓存目录");
+        java.io.File[] existing = dir.listFiles();
+        if (existing != null && existing.length > 4) {
+            java.util.Arrays.sort(existing, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+            for (int i = 4; i < existing.length; i++) {
+                //noinspection ResultOfMethodCallIgnored
+                existing[i].delete();
+            }
+        }
+        java.io.File out = new java.io.File(dir, safeName);
+        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+            fos.write(pngBytes);
+            fos.flush();
+        }
+        return out;
+    }
+
+    private void exportRecapCardImage(String dataUrl, String filename, String mode, String requestId) {
+        if (!foreground || isDestroyed() || requestId == null || !requestId.matches("[a-zA-Z0-9-]{1,80}")) {
+            return;
+        }
+        String cleanMode = "share".equals(mode) ? "share" : "save";
+        if (dataUrl == null || !dataUrl.startsWith(PNG_DATA_URL_PREFIX) || dataUrl.length() > MAX_RECAP_PNG_BASE64_CHARS) {
+            try {
+                emit(event("recapCardExportResult")
+                        .put("requestId", requestId).put("mode", cleanMode).put("ok", false).put("message", "卡片图像数据无效"));
+            } catch (Exception ignored) { }
+            return;
+        }
+        String safeName = sanitizeRecapFilename(filename);
+        String encoded = dataUrl.substring(PNG_DATA_URL_PREFIX.length());
+        recapExportNetwork.execute(() -> {
+            try {
+                byte[] bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT);
+                if (bytes.length > MAX_RECAP_PNG_BYTES || !hasPngMagic(bytes)) {
+                    throw new IllegalArgumentException("无效的 PNG 图像");
+                }
+                if ("save".equals(cleanMode) && android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues values = new android.content.ContentValues();
+                    values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                    values.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,
+                            android.os.Environment.DIRECTORY_PICTURES + "/TokenMonitor");
+                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
+                    android.content.ContentResolver resolver = getContentResolver();
+                    android.net.Uri uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) throw new java.io.IOException("无法写入系统相册");
+                    try (java.io.OutputStream os = resolver.openOutputStream(uri)) {
+                        if (os == null) throw new java.io.IOException("无法打开相册输出流");
+                        os.write(bytes);
+                        os.flush();
+                    } catch (Exception writeError) {
+                        resolver.delete(uri, null, null);
+                        throw writeError;
+                    }
+                    values.clear();
+                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
+                    resolver.update(uri, values, null, null);
+                    main.post(() -> {
+                        if (isDestroyed()) return;
+                        try {
+                            emit(event("recapCardExportResult")
+                                    .put("requestId", requestId).put("mode", "save").put("ok", true)
+                                    .put("message", "已保存到相册 Pictures/TokenMonitor"));
+                        } catch (Exception ignored) { }
+                    });
+                    return;
+                }
+                java.io.File file = writeRecapShareFile(bytes, safeName);
+                android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                        MainActivity.this, getPackageName() + ".updates", file);
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType("image/png");
+                share.putExtra(Intent.EXTRA_STREAM, uri);
+                share.setClipData(android.content.ClipData.newRawUri(safeName, uri));
+                share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent chooser = Intent.createChooser(share, "save".equals(cleanMode) ? "保存或分享年度回顾卡片" : "分享年度回顾卡片");
+                main.post(() -> {
+                    if (isDestroyed() || !foreground) return;
+                    try {
+                        startActivity(chooser);
+                        emit(event("recapCardExportResult")
+                                .put("requestId", requestId).put("mode", cleanMode).put("ok", true)
+                                .put("message", "save".equals(cleanMode) ? "请选择保存或分享位置" : "已打开系统分享"));
+                    } catch (Exception launchError) {
+                        try {
+                            emit(event("recapCardExportResult")
+                                    .put("requestId", requestId).put("mode", cleanMode).put("ok", false)
+                                    .put("message", "无法打开分享面板"));
+                        } catch (Exception ignored) { }
+                    }
+                });
+            } catch (Exception error) {
+                main.post(() -> {
+                    if (isDestroyed()) return;
+                    try {
+                        emit(event("recapCardExportResult")
+                                .put("requestId", requestId).put("mode", cleanMode).put("ok", false)
+                                .put("message", "导出 PNG 失败"));
+                    } catch (Exception ignored) { }
+                });
+            }
+        });
     }
 
     private void readAllTimeProjects(String requestId) {
@@ -2273,6 +2513,7 @@ public final class MainActivity extends Activity {
         pendingCaDraftPayload = null;
         clearFixedRangeCaches();
         clearAllTimeProjectsCache();
+        clearRecapHistoryCache();
         cancel();
         network.shutdownNow();
         certImportNetwork.shutdownNow();
@@ -2282,6 +2523,8 @@ public final class MainActivity extends Activity {
         agManagerNetwork.shutdownNow();
         fixedRangeNetwork.shutdownNow();
         allTimeProjectsNetwork.shutdownNow();
+        recapHistoryNetwork.shutdownNow();
+        recapExportNetwork.shutdownNow();
         if (updates != null) updates.close();
         if (downloads != null) downloads.close();
         if (web != null) {

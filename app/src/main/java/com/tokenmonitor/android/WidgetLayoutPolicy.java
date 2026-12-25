@@ -144,6 +144,8 @@ final class WidgetLayoutPolicy {
             case "lmstudio" -> "LM Studio";
             case "unsloth" -> "Unsloth";
             case "fx" -> "fx";
+            case "raven" -> "Raven";
+            case "augment" -> "Augment Code";
             default -> providerLabel(client, "");
         };
     }

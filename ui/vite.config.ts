@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 const sharedScripts = [
   'shared/compactTokens.js',
   'shared/clientCatalog.js',
+  'shared/vendorPresentation.js',
   'shared/currency.js',
   'shared/limits/balanceDisplay.js',
   'shared/limits/windowText.js',
@@ -17,6 +18,12 @@ const sharedScripts = [
   'shared/sessionRealtime.js',
   'shared/sessionGroups.js',
   'shared/fixedPeriodRanges.js',
+  'shared/recap/model.js',
+  'shared/recap/formations.js',
+  'shared/recap/engine.js',
+  'shared/recap/stage.js',
+  'shared/recap/story.js',
+  'shared/recap/card.js',
   'model.js',
 ];
 

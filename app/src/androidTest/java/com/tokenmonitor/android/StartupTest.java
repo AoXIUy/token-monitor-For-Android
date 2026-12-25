@@ -64,6 +64,7 @@ public final class StartupTest {
         context.getSharedPreferences("hub-connection", 0).edit().clear().commit();
         context.getSharedPreferences("limits-prefs", 0).edit().clear().commit();
         context.getSharedPreferences("display-prefs", 0).edit().clear().commit();
+        context.getSharedPreferences("recap-prefs", 0).edit().clear().commit();
     }
 
     private static WebView web(View view) {
@@ -3300,6 +3301,288 @@ public final class StartupTest {
                 + " && !museText.includes('Muse Code')"
                 + " && !museText.includes('Muse (Meta)');"
                 + " })()"));
+    }
+
+    @Test public void v01140YearlyRecapSoleThirdPartyTitleAndNewClientsRenderInWebView() throws Exception {
+        awaitConnectionPage();
+
+        // Verify RecapPrefs native sanitization & persistence (no WebView localStorage dependency).
+        android.content.Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        assertTrue(RecapPrefs.save(ctx,
+                "{\"seenYear\":\"2026\",\"laterYear\":\"bad\",\"yearNotes\":{\"https://hub.example|all\":{\"2026\":{\"lastDay\":\"2026-12-25\",\"maxConcurrent\":4,\"longestMs\":7200000}},\"__proto__\":{\"2026\":{\"lastDay\":\"2026-12-25\"}}}}"));
+        org.json.JSONObject parsedPrefs = RecapPrefs.load(ctx);
+        assertEquals("2026", parsedPrefs.getString("seenYear"));
+        assertEquals("", parsedPrefs.getString("laterYear"));
+        assertTrue(parsedPrefs.getJSONObject("yearNotes").has("https://hub.example|all"));
+        assertFalse(parsedPrefs.getJSONObject("yearNotes").has("__proto__"));
+        ctx.getSharedPreferences("recap-prefs", 0).edit().clear().commit();
+
+        // Verify all 7 new v0.114.0 shared scripts are served by LocalContentClient and loaded in WebView.
+        assertEquals("true", evaluate("Boolean("
+                + "window.TokenMonitorVendorPresentation"
+                + " && window.TokenMonitorRecapModel"
+                + " && window.TokenMonitorRecapFormations"
+                + " && window.TokenMonitorRecapEngine"
+                + " && window.TokenMonitorRecapStage"
+                + " && window.TokenMonitorRecapStory"
+                + " && window.TokenMonitorRecapCard"
+                + ")"));
+
+        List<String> requests = Collections.synchronizedList(new ArrayList<>());
+        List<String> authorizations = Collections.synchronizedList(new ArrayList<>());
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.ZoneId localZone = java.time.ZoneId.systemDefault();
+        String nowIso = java.time.Instant.now().toString();
+        int[] dayOffsets = new int[] { 0, 1, 2, 5, 11, 23, 41, 68, 97, 134, 172, 211 };
+        org.json.JSONArray historyDaily = new org.json.JSONArray();
+        org.json.JSONArray previewDaily = new org.json.JSONArray();
+        org.json.JSONObject allTimeSessions = new org.json.JSONObject();
+        long sumTokens = 0L;
+        double sumCost = 0.0;
+        for (int i = 0; i < dayOffsets.length; i++) {
+            java.time.LocalDate d = today.minusDays(dayOffsets[i]);
+            String dayKey = d.toString();
+            long dayTokens = 280_000L + (i == 2 ? 950_000L : i * 35_000L);
+            double dayCost = Math.round((dayTokens / 100_000.0) * 1.45 * 100.0) / 100.0;
+            sumTokens += dayTokens;
+            sumCost += dayCost;
+            long outputTok = Math.round(dayTokens * 0.18);
+            long cacheReadTok = Math.round(dayTokens * 0.56);
+            long cacheWriteTok = 12_000L;
+            org.json.JSONObject row = new org.json.JSONObject()
+                    .put("date", dayKey)
+                    .put("tokens", dayTokens)
+                    .put("cost", dayCost)
+                    .put("unpricedTokens", 0)
+                    .put("activeTimeMs", 7_200_000L)
+                    .put("outputTokens", outputTok)
+                    .put("cacheReadTokens", cacheReadTok)
+                    .put("cacheWriteTokens", cacheWriteTok)
+                    .put("unclassifiedTokens", 0)
+                    .put("tokenComponentsAvailable", true)
+                    .put("perClient", new org.json.JSONObject()
+                            .put("claude", new org.json.JSONObject().put("tokens", Math.round(dayTokens * 0.45)).put("cost", dayCost * 0.45))
+                            .put("codex", new org.json.JSONObject().put("tokens", Math.round(dayTokens * 0.25)).put("cost", dayCost * 0.25))
+                            .put("raven", new org.json.JSONObject().put("tokens", Math.round(dayTokens * 0.18)).put("cost", dayCost * 0.18))
+                            .put("augment", new org.json.JSONObject().put("tokens", Math.round(dayTokens * 0.12)).put("cost", dayCost * 0.12)))
+                    .put("perModel", new org.json.JSONObject()
+                            .put("claude-sonnet-4-5", new org.json.JSONObject().put("tokens", Math.round(dayTokens * 0.45)).put("cost", dayCost * 0.45))
+                            .put("gpt-5.4", new org.json.JSONObject().put("tokens", Math.round(dayTokens * 0.35)).put("cost", dayCost * 0.35))
+                            .put("longcat-flash-chat", new org.json.JSONObject().put("tokens", Math.round(dayTokens * 0.20)).put("cost", dayCost * 0.20)));
+            historyDaily.put(row);
+            if (i < 10) {
+                previewDaily.put(new org.json.JSONObject()
+                        .put("date", dayKey)
+                        .put("tokens", dayTokens)
+                        .put("cost", dayCost));
+            }
+            for (int s = 0; s < 2; s++) {
+                int hour = (s == 0) ? 22 : (i % 2 == 0 ? 22 : 10);
+                String startedAt = d.atTime(hour, 15).atZone(localZone).toInstant().toString();
+                String sId = "recap-s-" + i + "-" + s;
+                allTimeSessions.put("claude:" + sId, new org.json.JSONObject()
+                        .put("client", s == 0 ? "claude" : "raven")
+                        .put("sessionId", sId)
+                        .put("title", "Recap Session " + i + "-" + s)
+                        .put("projectLabel", s == 0 ? "token-monitor" : "android-client")
+                        .put("latestModel", "claude-sonnet-4-5")
+                        .put("totalTokens", Math.round(dayTokens * 0.4))
+                        .put("costUsd", Math.round(dayCost * 40.0) / 100.0)
+                        .put("startedAt", startedAt)
+                        .put("lastUsedAt", startedAt));
+            }
+        }
+        org.json.JSONObject historySummary = new org.json.JSONObject()
+                .put("activeDays", dayOffsets.length)
+                .put("activeDaysComplete", true)
+                .put("totalTokens", sumTokens)
+                .put("totalCost", Math.round(sumCost * 100.0) / 100.0)
+                .put("timeMetrics", new org.json.JSONObject()
+                        .put("maxConcurrentSessions", 5)
+                        .put("longestContinuousMs", 14_400_000L));
+        String historyBody = new org.json.JSONObject()
+                .put("daily", historyDaily)
+                .put("dailyTotals", previewDaily)
+                .put("monthly", new org.json.JSONArray())
+                .put("summary", historySummary)
+                .put("deviceHistories", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("deviceId", "v114-pc")
+                        .put("displayName", "Studio-Linux")
+                        .put("history", new org.json.JSONObject()
+                                .put("daily", historyDaily)
+                                .put("summary", historySummary))))
+                .toString();
+
+        org.json.JSONObject session = new org.json.JSONObject()
+                .put("client", "raven")
+                .put("sessionId", "rv-1")
+                .put("title", "Recap Stage Review")
+                .put("projectLabel", "token-monitor")
+                .put("latestModel", "claude-sonnet-4-5")
+                .put("totalTokens", 120_000)
+                .put("costUsd", 1.80)
+                .put("lastUsedAt", nowIso);
+        org.json.JSONObject todayPeriod = new org.json.JSONObject()
+                .put("totalTokens", 200_000)
+                .put("costUsd", 3.20)
+                .put("clients", new org.json.JSONObject().put("raven", 120_000).put("augment", 80_000))
+                .put("clientCosts", new org.json.JSONObject().put("raven", 1.80).put("augment", 1.40))
+                .put("sessions", new org.json.JSONObject().put("raven:rv-1", session));
+        org.json.JSONObject allTimePeriod = new org.json.JSONObject()
+                .put("totalTokens", sumTokens)
+                .put("costUsd", Math.round(sumCost * 100.0) / 100.0)
+                .put("sessions", allTimeSessions);
+        org.json.JSONObject periods = new org.json.JSONObject()
+                .put("today", todayPeriod)
+                .put("allTime", allTimePeriod);
+        org.json.JSONObject limits = new org.json.JSONObject().put("providers", new org.json.JSONArray()
+                .put(new org.json.JSONObject()
+                        .put("provider", "thirdparty")
+                        .put("adapterId", "custom")
+                        .put("accountKey", "sha256:tp-sole-custom")
+                        .put("accountName", "My Relay Gateway")
+                        .put("source", "api")
+                        .put("status", "ok")
+                        .put("updatedAt", nowIso)
+                        .put("windows", new org.json.JSONArray().put(new org.json.JSONObject()
+                                .put("kind", "billing").put("metric", "credits").put("label", "Balance")
+                                .put("remaining", 88.5).put("currency", "USD").put("showMeter", false)))
+                        .put("balance", new org.json.JSONObject().put("amount", 88.5).put("currency", "USD"))));
+        org.json.JSONObject statsObj = new org.json.JSONObject()
+                .put("historyRevision", "rev-v114-recap")
+                .put("subscriptionsUpdatedAt", nowIso)
+                .put("periods", periods)
+                .put("limits", limits)
+                .put("historyPreview", new org.json.JSONObject()
+                        .put("daily", previewDaily)
+                        .put("summary", new org.json.JSONObject()
+                                .put("activeDays", dayOffsets.length)
+                                .put("activeDaysComplete", true)))
+                .put("devices", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("deviceId", "v114-pc")
+                        .put("hostname", "Studio-Linux")
+                        .put("updatedAt", nowIso)
+                        .put("stale", false)
+                        .put("periods", periods)
+                        .put("limits", limits)));
+
+        // Verify native widget snapshot recognizes Raven & Augment Code instead of collapsing to Other.
+        long nowMs = System.currentTimeMillis();
+        org.json.JSONObject widgetSnap = UsageWidgetSnapshot.project(statsObj, nowMs, nowMs);
+        assertEquals("Raven", widgetSnap.getJSONArray("topClients").getJSONObject(0).getString("label"));
+        assertEquals("Augment Code", widgetSnap.getJSONArray("topClients").getJSONObject(1).getString("label"));
+
+        String subsBody = new org.json.JSONObject()
+                .put("updatedAt", nowIso)
+                .put("subscriptions", new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("id", "sub-recap-claude")
+                        .put("provider", "claude")
+                        .put("kind", "subscription")
+                        .put("planName", "Claude Pro")
+                        .put("amountMinor", 2000)
+                        .put("currency", "USD")
+                        .put("interval", "month")
+                        .put("intervalCount", 1)
+                        .put("startDate", today.getYear() + "-01-01")
+                        .put("autoRenew", true)))
+                .toString();
+        String statsBody = statsObj.toString();
+
+        try (ServerSocket server = new ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))) {
+            Thread responder = new Thread(() -> {
+                while (!server.isClosed()) {
+                    try (Socket socket = server.accept()) {
+                        socket.setSoTimeout(5000);
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                        String first = reader.readLine();
+                        if (first == null) continue;
+                        requests.add(first);
+                        String header;
+                        while ((header = reader.readLine()) != null && !header.isEmpty()) {
+                            if (header.startsWith("Authorization: ")) authorizations.add(header);
+                        }
+                        String body;
+                        if (first.contains("/api/history")) {
+                            body = historyBody;
+                        } else if (first.contains("/api/subscriptions")) {
+                            body = subsBody;
+                        } else {
+                            body = statsBody;
+                        }
+                        byte[] payload = body.getBytes(StandardCharsets.UTF_8);
+                        socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                                + payload.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                        socket.getOutputStream().write(payload);
+                    } catch (java.net.SocketException ignored) {
+                    } catch (Exception error) {
+                        if (!server.isClosed()) throw new RuntimeException(error);
+                    }
+                }
+            }, "test-v114-recap-hub");
+            responder.setDaemon(true);
+            responder.start();
+            try {
+                evaluate("window.HubNative.connect('http://127.0.0.1:" + server.getLocalPort() + "', 'recap-test-secret', true)");
+                awaitScript("document.getElementById('header-recap-button') && document.body.innerText.includes('Raven') && document.body.innerText.includes('Augment Code') && document.body.innerText.includes('My Relay Gateway')");
+
+                // Verify sole third-party Custom profile name replaces generic Third-party APIs without duplicating subtitle (#2215).
+                evaluate("document.querySelector('[data-page=\"limits\"]').click()");
+                awaitScript("document.querySelectorAll('[data-limit-account]').length === 1 && document.body.innerText.includes('My Relay Gateway')");
+                assertEquals("true", evaluate("(() => {"
+                        + " const card = document.querySelector('[data-limit-account]');"
+                        + " if (!card) return false;"
+                        + " const text = card.innerText;"
+                        + " return (text.split('My Relay Gateway').length - 1) === 1 && !text.includes('Third-party APIs');"
+                        + " })()"));
+
+                // Return to Overview and open Yearly Usage Recap from header button.
+                evaluate("document.querySelector('[data-page=\"overview\"]').click()");
+                awaitScript("document.getElementById('header-recap-button') && document.getElementById('overview-open-recap')");
+                evaluate("document.getElementById('header-recap-button').click()");
+
+                // Wait for authenticated GET /api/history and particle stage render on opening chapter.
+                awaitScript("document.getElementById('recap-stage') && document.getElementById('recap-chapter-title') && document.getElementById('recap-start-button')");
+                assertEquals("true", evaluate("(() => {"
+                        + " const canvas = document.querySelector('#recap-stage canvas.recap-canvas');"
+                        + " return Boolean(canvas && canvas.width > 0 && canvas.height > 0);"
+                        + " })()"));
+
+                // Start story -> leaves opening chapter.
+                evaluate("document.getElementById('recap-start-button').click()");
+                awaitScript("document.getElementById('recap-stage').dataset.chapter !== 'open'");
+
+                // Jump to Clock chapter, test hour slider & Reveal button.
+                awaitScript("document.querySelector('[data-recap-chapter=\"clock\"]')");
+                evaluate("document.querySelector('[data-recap-chapter=\"clock\"]').click()");
+                awaitScript("document.getElementById('recap-stage').dataset.chapter === 'clock' && document.getElementById('recap-clock-reveal')");
+                evaluate("document.getElementById('recap-clock-reveal').click()");
+                awaitScript("!document.getElementById('recap-clock-reveal')");
+
+                // Jump to Finale chapter, finish tally beat if needed, verify Share Card Studio & preview render.
+                evaluate("document.querySelector('[data-recap-chapter=\"finale\"]').click()");
+                awaitScript("document.getElementById('recap-stage').dataset.chapter === 'finale'");
+                evaluate("if (!document.getElementById('recap-save-png') && document.getElementById('recap-next-button')) document.getElementById('recap-next-button').click()");
+                awaitScript("document.getElementById('recap-save-png') && document.getElementById('recap-share-png') && document.querySelector('[data-card-ratio=\"1:1\"]')");
+                evaluate("document.querySelector('[data-card-ratio=\"1:1\"]').click()");
+                evaluate("document.querySelector('[data-card-tone=\"light\"]').click()");
+                awaitScript("(() => { const p = document.querySelector('canvas.recap-preview.is-on'); return Boolean(p && p.width > 0 && p.height > 0); })()");
+
+                // Android Back navigation exits Recap cleanly back to Overview.
+                assertEquals("true", evaluate("window.handleBackNavigation()"));
+                awaitScript("!document.getElementById('recap-stage') && document.getElementById('page-title').textContent === '用量总览'");
+
+                // Verify strict read-only GET + Bearer auth for /api/history.
+                assertTrue(requests.stream().anyMatch(line -> line.startsWith("GET /api/history ")));
+                assertTrue(requests.stream().allMatch(line -> line.startsWith("GET ")));
+                assertFalse(authorizations.isEmpty());
+                assertTrue(authorizations.stream().allMatch(value -> value.equals("Authorization: Bearer recap-test-secret")));
+            } finally {
+                scenario.close();
+                scenario = null;
+                server.close();
+                responder.join(5000);
+            }
+        }
     }
 
     private static String sha256HexText(String value) throws Exception {

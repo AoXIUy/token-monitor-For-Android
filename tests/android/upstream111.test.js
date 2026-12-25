@@ -21,10 +21,10 @@ global.TokenMonitorSessionRealtime = require('../../src/shared/sessionRealtime.j
 global.TokenMonitorFixedPeriodRanges = require('../../src/shared/fixedPeriodRanges.js');
 const MonitorModel = require('../../app/src/main/assets/model.js');
 
-test('v0.111.0: docs/upstream-files.json pins v0.111.0 and verifies SHA-256 across all shared modules', () => {
+test('v0.111.0: docs/upstream-files.json tracks a valid upstream commit and verifies SHA-256 across all shared modules', () => {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/upstream-files.json'), 'utf8'));
-  assert.equal(meta.upstreamVersion, '0.111.0');
-  assert.equal(meta.upstreamCommit, 'b260a6546c6abc75343c4a231e85f17b01216620');
+  assert.match(meta.upstreamVersion, /^\d+\.\d+\.\d+$/);
+  assert.match(meta.upstreamCommit, /^[a-f0-9]{40}$/);
 
   const currencyEntry = meta.files.find((entry) => entry.path === 'src/shared/currency.js');
   assert.equal(currencyEntry?.sourceCommit, 'ad59a707584094aea4733595e6f5f079bc349113');

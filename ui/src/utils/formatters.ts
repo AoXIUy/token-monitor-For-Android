@@ -8,6 +8,7 @@ export const PAGE_LABELS: Record<PageId, string> = {
   sessions: '会话与状态',
   sessionDetail: '会话详情',
   reports: '分析报告',
+  recap: '年度回顾',
   settings: '连接 Hub',
 };
 
@@ -138,6 +139,7 @@ export function clientTone(client?: string): {
     case 'ollama':
     case 'senpi':
     case 'unsloth':
+    case 'augment':
       return {
         text: 'tm-tone-emerald',
         dot: 'bg-[#47e054]',
@@ -204,6 +206,7 @@ export function clientTone(client?: string): {
     case 'amp':
     case 'kilo':
     case 'prime-agent':
+    case 'raven':
       return {
         text: 'tm-tone-amber',
         dot: 'bg-[#d4af37]',

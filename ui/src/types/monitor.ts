@@ -1,4 +1,4 @@
-export type PageId = 'overview' | 'devices' | 'limits' | 'sessions' | 'sessionDetail' | 'reports' | 'settings';
+export type PageId = 'overview' | 'devices' | 'limits' | 'sessions' | 'sessionDetail' | 'reports' | 'recap' | 'settings';
 export type DerivedPeriodId = 'yesterday' | 'week' | 'last7' | 'last30';
 export type PeriodId = 'today' | DerivedPeriodId | 'month' | 'allTime';
 export type ReportGranularity = 'daily' | 'weekly' | 'monthly';
@@ -227,6 +227,7 @@ export interface MonitorStats {
   periods?: Partial<Record<PeriodId, PeriodData | null>>;
   nativeRangeWindows?: Partial<Record<DerivedPeriodId, { start: string; end: string }>>;
   fixedRangeRevisions?: Record<string, string>;
+  historyRevision?: string;
   deviceHistoryRevision?: string;
   devices?: DeviceData[];
   limits?: {
@@ -408,6 +409,11 @@ export interface HubNativeBridge {
   cancelFixedRange?: () => void;
   queryAllTimeProjects?: (requestId: string) => void;
   cancelAllTimeProjects?: () => void;
+  queryRecapHistory?: (requestId: string) => void;
+  cancelRecapHistory?: () => void;
+  initialRecapPrefs?: () => string;
+  saveRecapPrefs?: (serialized: string) => void;
+  exportRecapCard?: (dataUrl: string, filename: string, mode: 'save' | 'share', requestId: string) => void;
   setBackInterceptEnabled?: (enabled: boolean) => void;
   copyText?: (text: string) => boolean;
 }
@@ -459,7 +465,134 @@ declare global {
     handleBackNavigation?: () => boolean;
     MonitorModel?: unknown;
     TokenMonitorFixedPeriodRanges?: unknown;
+    TokenMonitorCompactTokens?: {
+      compactTokenUnitThreshold?: (units: string, locale?: string) => number;
+      formatCompactTokens?: (value: number, units?: string, locale?: string) => string;
+    };
+    TokenMonitorCurrency?: {
+      CURRENCY_RATES?: Record<string, { rate: number; symbol: string; fractionDigits: number }>;
+      convertUsd?: (usd: number, currency?: string) => number;
+      toUsd?: (amount: number, currency?: string) => number;
+      formatCurrencyAmount?: (amount: number, currency?: string, fractionDigits?: number) => string;
+    };
+    TokenMonitorVendorPresentation?: {
+      DEFAULT_VENDOR_COLOR?: string;
+      vendorColors?: () => Record<string, string>;
+    };
+    TokenMonitorRecapModel?: {
+      CLOCK_BINS: number;
+      LEAST_MONEY: number;
+      shortModelLabel: (rawId: string) => string;
+      addDays: (key: string, delta: number) => string;
+      daysBetween: (from: string, to: string) => number;
+      weekdayOf: (key: string) => number;
+      noteYear: (history: unknown, kept?: Record<string, RecapYearNote>) => Record<string, RecapYearNote>;
+      weighSessions: (stats: unknown, deviceId: string, isBot?: (session: unknown, key: string) => boolean) => [number, number];
+      buildRecapSnapshot: (history: unknown, options?: Record<string, unknown>) => any;
+    };
+    TokenMonitorRecapFormations?: {
+      DIAL: number;
+      DISC: number;
+      BEATS: Record<string, Array<(...args: any[]) => any>>;
+      beatsOf: (chapter: string, snap: any) => Array<(...args: any[]) => any>;
+      clamp: (x: number, lo?: number, hi?: number) => number;
+      dealParticles: (snap: any) => any;
+    };
+    TokenMonitorRecapEngine?: any;
+    TokenMonitorRecapStage?: {
+      createStage: (options: {
+        canvas: HTMLCanvasElement;
+        reduceMotion: () => boolean;
+        onFrame: (view: any) => any[];
+        onDrawn: () => void;
+        busy?: () => boolean;
+      }) => any;
+    };
+    TokenMonitorRecapStory?: {
+      CHAPTER_NAMES: Record<string, string>;
+      createFormat: (deps: Record<string, unknown>) => any;
+      tell: (id: string, ctx: Record<string, unknown>) => any;
+      yearSoFar: (snap: any, field: any, p: number) => { tokens: number; cost: number; date: string };
+    };
+    TokenMonitorRecapCard?: {
+      SIZES: Record<string, { w: number; h: number }>;
+      renderCard: (options: Record<string, unknown>) => HTMLCanvasElement;
+    };
   }
+}
+
+export interface RecapYearNote {
+  lastDay: string;
+  maxConcurrent: number;
+  longestMs: number;
+}
+
+export interface RecapPrefs {
+  seenYear: string;
+  laterYear: string;
+  yearNotes: Record<string, Record<string, RecapYearNote>>;
+}
+
+export interface RecapHistoryDayRow {
+  date: string;
+  tokens: number;
+  cost?: number;
+  unpricedTokens?: number;
+  activeTimeMs?: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  outputTokens?: number;
+  unclassifiedTokens?: number;
+  tokenComponentsAvailable?: boolean;
+  perClient?: Record<string, { tokens?: number; cost?: number }>;
+  perModel?: Record<string, { tokens?: number; cost?: number }>;
+}
+
+export interface RecapHistoryPayload {
+  daily?: RecapHistoryDayRow[];
+  dailyTotals?: Array<{ date: string; tokens: number; cost?: number; activeTimeMs?: number }>;
+  monthly?: Array<{
+    month: string;
+    tokens: number;
+    cost?: number;
+    unpricedTokens?: number;
+    perClient?: Record<string, { tokens?: number; cost?: number }>;
+    perModel?: Record<string, { tokens?: number; cost?: number }>;
+  }>;
+  summary?: {
+    activeDays?: number;
+    activeDaysComplete?: boolean;
+    timeMetrics?: {
+      maxConcurrentSessions?: number;
+      longestContinuousMs?: number;
+    };
+  };
+  deviceHistories?: Array<{
+    deviceId?: string;
+    id?: string;
+    displayName?: string;
+    deviceName?: string;
+    name?: string;
+    history?: RecapHistoryPayload;
+  }>;
+}
+
+export interface RecapCardExportState {
+  requestId: string;
+  busy: boolean;
+  mode: '' | 'save' | 'share';
+  ok: boolean | null;
+  message: string;
+}
+
+export interface RecapState {
+  loading: boolean;
+  requestId: string;
+  historyRevision: string;
+  history: RecapHistoryPayload | null;
+  error: string;
+  prefs: RecapPrefs;
+  cardExport: RecapCardExportState;
 }
 
 export interface FixedRangeSlice {
@@ -535,6 +668,7 @@ export interface MonitorState {
   agManager: AgManagerState;
   fixedRange: FixedRangeState;
   allTimeProjects: AllTimeProjectsState;
+  recap: RecapState;
 }
 
 export interface AgManagerQuotaBucket {

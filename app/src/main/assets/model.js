@@ -1191,6 +1191,13 @@
     }
     return { key, sourceLabel, ...(displayName ? { displayName } : {}), ...(planLabel ? { planLabel } : {}), ...(productLabel ? { productLabel } : {}), ...(regionLabel ? { regionLabel } : {}) };
   }
+  function soleAccountTitle(provider, account = null) {
+    if (provider?.provider !== 'thirdparty') return '';
+    const chosen = String(account?.displayName ?? provider.accountDisplayName ?? '').trim();
+    if (chosen) return chosen;
+    const name = String(provider.accountName || '').trim();
+    return provider.adapterId === 'custom' && name.toLowerCase() !== 'environment' ? name : '';
+  }
   function limitGroups(providers, stats, deviceId = '', presentation = null) {
     const orderedProviders = applyLimitPresentationOrder(filterLimitProviders(providers), presentation);
     const groups = new Map();
@@ -1665,5 +1672,5 @@
     const minor = latestMinor !== null ? latestMinor : numeric(row.amountMinor);
     return minor === null ? null : minor / 100;
   }
-  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, resolveAllTimeProjects, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, sessionToolSubtotal, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, limitWarning, quotaTrendBounds, daily, activityDays, widgetHistory, components, subscriptionAmount, subscriptionPresentation };
+  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, resolveAllTimeProjects, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, sessionToolSubtotal, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, soleAccountTitle, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, limitWarning, quotaTrendBounds, daily, activityDays, widgetHistory, components, subscriptionAmount, subscriptionPresentation };
 });

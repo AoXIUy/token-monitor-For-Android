@@ -21,7 +21,7 @@
 
 `LocalContentClient` 使用 AndroidX `WebViewAssetLoader`，仅在固定 HTTPS 源上映射明确允许的 APK 资源。未知地址必须返回阻止响应，不能回退到网络。网页禁用直接联网及文件访问；Hub 请求通过原生层执行。
 
-`ConnectionSpec` 限制 Hub 地址，所有请求均为只读 GET（包括 `/api/stats`、`/api/subscriptions`、`/api/sync/settings/limitAccountPresentation`、`/api/devices`、固定统计区间 `fixedRangesIndexEndpoint()` / `fixedRangesPageEndpoint()`、累计项目明细恢复 `allTimeProjectsIndexEndpoint()` / `allTimeProjectsPageEndpoint()`、在线对话 `conversationEndpoint()`、项目分析报告 `reportsListEndpoint()` / `reportDetailEndpoint()`、Antigravity 账号池快照 `antigravityManagerEndpoint()` 以及可选的 `GET /api/approval-alerts`）。所有请求使用 `Authorization: Bearer`，拒绝重定向，默认使用系统证书校验并允许按 HTTPS 连接配置独立的自定义 CA / 自签名证书。凭据与自定义 CA PEM 由 Android Keystore AES-256-GCM 加密保存，网页只能提交新值或查看脱敏摘要，不能读取已保存 secret 或原始 PEM。连接变化需要清空旧页面、通知和微件状态，并拒绝旧请求的迟到响应；只读审批提醒边界详见 [APPROVAL_ALERTS.md](APPROVAL_ALERTS.md)。
+`ConnectionSpec` 限制 Hub 地址，所有请求均为只读 GET（包括 `/api/stats`、`/api/subscriptions`、`/api/sync/settings/limitAccountPresentation`、`/api/devices`、完整历史 `/api/history`（`historyEndpoint()`）、固定统计区间 `fixedRangesIndexEndpoint()` / `fixedRangesPageEndpoint()`、累计项目明细恢复 `allTimeProjectsIndexEndpoint()` / `allTimeProjectsPageEndpoint()`、在线对话 `conversationEndpoint()`、项目分析报告 `reportsListEndpoint()` / `reportDetailEndpoint()`、Antigravity 账号池快照 `antigravityManagerEndpoint()` 以及可选的 `GET /api/approval-alerts`）。所有请求使用 `Authorization: Bearer`，拒绝重定向，默认使用系统证书校验并允许按 HTTPS 连接配置独立的自定义 CA / 自签名证书。凭据与自定义 CA PEM 由 Android Keystore AES-256-GCM 加密保存，网页只能提交新值或查看脱敏摘要，不能读取已保存 secret 或原始 PEM。连接变化需要清空旧页面、通知和微件状态，并拒绝旧请求的迟到响应；只读审批提醒边界详见 [APPROVAL_ALERTS.md](APPROVAL_ALERTS.md)。
 
 自定义 CA / TLS 加固边界由 `CertificateTrustPolicy`（纯 Java 17，无 `android.*` 依赖）与 `res/xml/network_security_config.xml` 共同维护：
 - **证书导入与校验**：通过系统 SAF（`ACTION_OPEN_DOCUMENT`，不修改 Activity 启动 Intent）或设置页粘贴 PEM 导入 `.pem` / `.crt` / `.der`，限制 ≤ 24 KiB、最多 4 张证书、拒绝私钥块（`PRIVATE KEY`）、要求 RSA ≥ 2048 / EC ≥ 256 / EdDSA 并在导入时校验有效期。原生层返回短期 `draftToken` 与脱敏元数据（SHA-256 指纹、Subject、Issuer、有效期），不在 WebView、微件或日志中暴露原始 PEM；编辑配置时新增、替换或清除自定义 CA 均改变信任边界，必须重新输入 `secret`。
@@ -30,6 +30,8 @@
 分析报告（按天 / 按周 / 按月）使用两个独立的有界队列 `reportsListNetwork` 和 `reportsDetailNetwork`，通过 `ConnectionSpec.reportsListEndpoint()` 与 `ConnectionSpec.reportDetailEndpoint()` 严格校验周期类型（`daily` / `weekly` / `monthly`）、期次键与格式（`both`），不提供向 Hub 写入配置或触发 `POST /api/reports/generate` 的突变能力；切换连接或进入后台时取消在途请求并清空缓存，使用连接代次与请求标识拒绝迟到响应。
 
 Antigravity 账号池只读视图（额度页内 `AG 账号池` 分段）使用独立的有界单线程队列 `agManagerNetwork` 通过 `ConnectionSpec.antigravityManagerEndpoint()` 查询 `GET /api/antigravity-manager`（响应上限 512 KiB，HTTP 404 降级提示 `unsupported_hub`），并复用 `MainActivity` 连接代次与请求标识拒绝迟到响应。桌面端凭据、设备指纹及账号切换/导入操作均不经过 Hub，Android 端仅做脱敏只读展示。
+
+年度回顾（Yearly Usage Recap）使用独立的有界单线程队列 `recapHistoryNetwork` 通过 `ConnectionSpec.historyEndpoint()` 查询 `GET /api/history`（Node Hub 与 Cloudflare Worker 均支持，响应上限 16 MiB），在同连接与同 `historyRevision` 内复用内存缓存，切换连接或进入后台时取消在途请求并清空缓存；旧版 Hub 不支持或拉取失败时自动回退至 `stats.historyPreview`。年度回顾的已读年份、稍后提醒年份与年度补充记录由 `RecapPrefs` 清洗后持久化在应用私有 `SharedPreferences("recap-prefs")`（不依赖被禁用的 WebView `localStorage`，也不包含任何 Hub 凭据）。分享卡片导出通过独立队列 `recapExportNetwork` 校验 Base64 PNG 数据（8 字节 PNG 签名且 ≤ 8 MiB），在 API 29+ 写入 `MediaStore.Images`（`Pictures/TokenMonitor`），或写入应用私有 `cache/recap-share/` 并经 `FileProvider` 临时只读 URI 调起系统分享。
 
 固定统计区间（`yesterday` / `week` / `last7` / `last30`）与大历史上传下的当日/本月裁剪会话恢复（`today` / `month` 存在 `sessionDetailsOmitted > 0` 时）共用独立的有界单线程队列 `fixedRangeNetwork`：当 `stats.fixedRangeRevisions` 提供设备修订号时，通过 `ConnectionSpec.fixedRangesIndexEndpoint(deviceId)`（附带 `daily=1`，上限 512 KiB）与 `fixedRangesPageEndpoint(deviceId, revision, page)`（上限 1 MiB，按日明细分页允许 `0 <= page < 64`，旧版命名区间分页保持 `0 <= page < 32`）按设备时区的预期日历窗口（其中同步 `week` 固定以周一为起点）拉取并缓存区间扫描结果；在派生固定区间中，若有设备尚未上报固定区间扫描，则按需请求一次 `GET /api/devices`（上限 16 MiB，仅保留 `deviceId`、`updatedAt`、`historyAvailable` 与 `history.daily` 数值行，剥离会话/项目明细；且必须与当前 `stats.devices[].updatedAt` 一致才允许合并），由共享 `fixedPeriodRanges.js` 与 `model.js` 组合生成多设备汇总。当未扫描设备的历史记录确认为 0 Token、0 费用时，继续完整展示其他已扫描设备的会话与项目明细；仅当存在非零历史回退用量时才标记全局 `detailsAvailable = false`（不伪造会话或项目明细），而已完成扫描的单台设备即使在其他设备缺少历史记录时仍可单独查看其区间总量与会话明细。刷新期间保留同日历窗口的上一份明细快照并在修订变更时剥离未重新验证的会话标题；切换连接或退入后台时立即取消在途请求，从固定区间或分页补齐中打开的 Codex / Antigravity 会话也会将其已验证的 `(deviceId, sessionKey)` 纳入当前在线对话白名单。
 
@@ -49,7 +51,7 @@ Antigravity 账号池只读视图（额度页内 `AG 账号池` 分段）使用�
 
 `HubNative.downloadUpdate()`、`installUpdate()` 与取消接口不接收 URL 或文件路径。`AppUpdateDownloads` 在独立有界队列内下载、校验与恢复安装包；`UpdateDownloadClient` 仅从已验证的固定附件地址开始，最多允许 4 次重定向到明确列出的 GitHub HTTPS 资产主机，无 Hub 认证头，限制响应大小、读写时间和 APK 上限。部分文件不进入分享目录，取消或失败后清理；完成包与最小校验记录保存在应用私有目录，恢复与每次交给安装器前重新校验。
 
-`UpdateManifest` 绑定版本、文件名、正整数版本代码、SHA-256、源码 SHA 与签名指纹；存在 GitHub APK 摘要时也必须匹配。`UpdateApkVerifier` 核对文件完整性，并通过 `PackageManager` 获取 APK 身份与签名，拒绝错误包名、版本代码未增加、调试包、多个签名、非原正式签名及当前安装包签名不兼容的情况。Gradle 从公开 `release-signing.sha256` 生成 BuildConfig 校验常量。FileProvider 只映射 `files/updates/verified/`，以临时只读 URI 授权交给系统安装器，不开放其他文件。
+`UpdateManifest` 绑定版本、文件名、正整数版本代码、SHA-256、源码 SHA 与签名指纹；存在 GitHub APK 摘要时也必须匹配。`UpdateApkVerifier` 核对文件完整性，并通过 `PackageManager` 获取 APK 身份与签名，拒绝错误包名、版本代码未增加、调试包、多个签名、非原正式签名及当前安装包签名不兼容的情况。Gradle 从公开 `release-signing.sha256` 生成 BuildConfig 校验常量。FileProvider 仅映射 `files/updates/verified/`（已校验 APK 安装）与 `cache/recap-share/`（年度回顾卡片 PNG 分享），均以临时只读 URI 授权交给系统安装器或分享目标，不开放其他文件。
 
 应用声明 `REQUEST_INSTALL_PACKAGES`，仅在用户主动选择下载安装且包已校验后检查来源安装授权；需要时打开本 App 的系统授权页，返回后复核文件再继续。系统安装器仍需要用户确认，应用不会宣称仅打开安装器就已安装成功。安装版本从 `PackageManager` 获取。
 

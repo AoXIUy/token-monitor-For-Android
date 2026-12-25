@@ -51,9 +51,9 @@
     },
     {
       "path": "src/shared/clientCatalog.js",
-      "sha256": "a51da7c011e77f06c998957f1733230aab513bf324de159a72a054e9418b9e35",
+      "sha256": "c5249b79ded7a1ea9c06e156c34a6656e39259ef9ed5caff640aa0a9e34b148b",
       "sourcePath": "src/shared/clientCatalog.js",
-      "sourceCommit": "046b02de6b2f9d4bde8189949fb5735575e3679c"
+      "sourceCommit": "bf4a4c47edf8992b4b8b47c4278b67772d541fca"
     },
     {
       "path": "src/shared/limits/windowText.js",
@@ -73,8 +73,51 @@
       "sha256": "cd145ef4122e5e645b0a85ac636530329bf9b12ac9d06e441a6f3570c9a0ab5e",
       "sourcePath": "src/electron/renderer/fixedPeriodRanges.js",
       "sourceCommit": "d1ac436f94363596bee083275300732bac5172bc"
+    },
+    {
+      "path": "src/shared/vendorPresentation.js",
+      "sha256": "52e16abd4409c9c2918d6d8661789b264d17edab10acdac765a7b78a932c5895",
+      "sourcePath": "src/shared/vendorPresentation.js",
+      "sourceCommit": "abdce5cd1d50901a33e6ab59f86920f4b850c9c4"
+    },
+    {
+      "path": "src/shared/recap/model.js",
+      "sha256": "a0696e4c60e7ca558f65b01ebbf20403cc14483fa7679bc732c826f2f40f0558",
+      "sourcePath": "src/electron/renderer/dashboard/recap/model.js",
+      "sourceCommit": "432fab29eb2635c38f1abeed89b027b1618e9095",
+      "transformation": "Provide inline localDayKey fallback instead of require(\"../../usageCharts\") when TokenMonitorUsageCharts is absent; browser and CommonJS API unchanged"
+    },
+    {
+      "path": "src/shared/recap/formations.js",
+      "sha256": "b8464d8e581dba1014056cb8b95de9b041a32a26f39d649a3456dd5b551f6f3d",
+      "sourcePath": "src/electron/renderer/dashboard/recap/formations.js",
+      "sourceCommit": "9ea0bbbdc088dca33fb6a55a772289786079fd90"
+    },
+    {
+      "path": "src/shared/recap/engine.js",
+      "sha256": "1b7765a06982bd24326c0871ef9e9c4f0ea068f732b3258e45d2fdd1e5f90209",
+      "sourcePath": "src/electron/renderer/dashboard/recap/engine.js",
+      "sourceCommit": "9ea0bbbdc088dca33fb6a55a772289786079fd90"
+    },
+    {
+      "path": "src/shared/recap/stage.js",
+      "sha256": "7982bb7c83a449a8a57760ef08594d3ded5b95e5138fd15e40d49ce9643202aa",
+      "sourcePath": "src/electron/renderer/dashboard/recap/stage.js",
+      "sourceCommit": "9ea0bbbdc088dca33fb6a55a772289786079fd90"
+    },
+    {
+      "path": "src/shared/recap/story.js",
+      "sha256": "5bc3b778c66c119a327834fb5c978965d08d816ed2fd437611c7a6dad700b048",
+      "sourcePath": "src/electron/renderer/dashboard/recap/story.js",
+      "sourceCommit": "432fab29eb2635c38f1abeed89b027b1618e9095"
+    },
+    {
+      "path": "src/shared/recap/card.js",
+      "sha256": "531dd03bba4e0ddea77342509835998553ed0aaa188611119a348b0ef06bbaf8",
+      "sourcePath": "src/electron/renderer/dashboard/recap/card.js",
+      "sourceCommit": "9ea0bbbdc088dca33fb6a55a772289786079fd90"
     }
   ],
-  "upstreamVersion": "0.111.0",
-  "upstreamCommit": "b260a6546c6abc75343c4a231e85f17b01216620"
+  "upstreamVersion": "0.114.0",
+  "upstreamCommit": "cac270ee22f9eb05eaf0a7a5612773624da51dd7"
 }

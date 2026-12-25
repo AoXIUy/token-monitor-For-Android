@@ -1,12 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createInitialState, receiveNativeMessage } from '../nativeState';
-import type { DisplayPrefs, LimitsPrefs, MonitorState, PeriodId, ReportGranularity } from '../types/monitor';
-import { createDemoAgManager, createDemoPayload, createDemoReports } from '../utils/demoData';
+import type { DisplayPrefs, LimitsPrefs, MonitorState, PeriodId, RecapPrefs, ReportGranularity } from '../types/monitor';
+import {
+  createDemoAgManager,
+  createDemoPayload,
+  createDemoRecapHistory,
+  createDemoReports,
+} from '../utils/demoData';
 import { beginConversation } from '../conversationState';
 import { beginReportDetail, beginReportsList } from '../reportsState';
 import { beginAgManagerQuery, setAgManagerFilter } from '../agManagerState.js';
 import { beginFixedRangeQuery, pauseFixedRangeLoading } from '../fixedRangeState.js';
 import { beginAllTimeProjectsQuery, pauseAllTimeProjectsLoading } from '../allTimeProjectsState.js';
+import {
+  beginRecapCardExport,
+  beginRecapHistoryQuery,
+  loadBrowserRecapPrefs,
+  pauseRecapHistoryLoading,
+  readInitialNativeRecapPrefs,
+  sanitizeRecapPrefs,
+  saveBrowserRecapPrefs,
+} from '../recapState.js';
 import { loadBrowserLimitsPrefs, saveBrowserLimitsPrefs, sanitizeLimitsPrefs } from '../utils/limitsPrefs';
 import {
   loadBrowserDisplayPrefs,
@@ -22,11 +36,13 @@ const BACK_DIALOG_SELECTOR =
 function buildInitialMonitorState(): MonitorState {
   const base = createInitialState();
   const nativeBootstrap = readInitialNativeDisplayPrefs();
+  const nativeRecapPrefs = readInitialNativeRecapPrefs();
   if (nativeBootstrap) {
     return {
       ...base,
       displayPrefs: nativeBootstrap.prefs,
       systemDark: nativeBootstrap.systemDark,
+      recap: nativeRecapPrefs ? { ...base.recap, prefs: nativeRecapPrefs } : base.recap,
     };
   }
   if (typeof window !== 'undefined' && !window.HubNative) {
@@ -34,6 +50,7 @@ function buildInitialMonitorState(): MonitorState {
       ...base,
       displayPrefs: loadBrowserDisplayPrefs(),
       systemDark: detectBrowserSystemDark(),
+      recap: { ...base.recap, prefs: loadBrowserRecapPrefs() },
     };
   }
   return base;
@@ -47,6 +64,8 @@ export function useNativeMonitor() {
   const agManagerSequence = useRef(0);
   const fixedRangeSequence = useRef(0);
   const allTimeProjectsSequence = useRef(0);
+  const recapHistorySequence = useRef(0);
+  const recapExportSequence = useRef(0);
   const caCertSequence = useRef(0);
   const lastBackInterceptRef = useRef<boolean | null>(null);
   const isBrowserPreview = typeof window !== 'undefined' && !window.HubNative;
@@ -54,6 +73,7 @@ export function useNativeMonitor() {
   const syncBackIntercept = useCallback(() => {
     const canHandleBack =
       current.current.page === 'reports' ||
+      current.current.page === 'recap' ||
       current.current.page === 'sessionDetail' ||
       Boolean(typeof document !== 'undefined' && document.querySelector(BACK_DIALOG_SELECTOR));
     if (lastBackInterceptRef.current === canHandleBack) return;
@@ -206,6 +226,98 @@ export function useNativeMonitor() {
       return paused === previous.allTimeProjects ? previous : { ...previous, allTimeProjects: paused };
     });
   }, [update]);
+
+  const queryRecapHistory = useCallback(() => {
+    const requestId = `rh-${Date.now()}-${++recapHistorySequence.current}`;
+    update((previous) => ({
+      ...previous,
+      recap: beginRecapHistoryQuery(previous.recap, { requestId }),
+    }));
+    if (window.HubNative?.queryRecapHistory) {
+      window.HubNative.queryRecapHistory(requestId);
+    } else if (isBrowserPreview) {
+      update((previous) =>
+        receiveNativeMessage(previous, {
+          type: 'recapHistoryResult',
+          requestId,
+          historyRevision: previous.stats?.historyRevision || 'demo-recap',
+          data: createDemoRecapHistory(),
+        }),
+      );
+    } else {
+      update((previous) =>
+        receiveNativeMessage(previous, {
+          type: 'recapHistoryResult',
+          requestId,
+          error: 'unsupported_hub',
+        }),
+      );
+    }
+  }, [update, isBrowserPreview]);
+
+  const cancelRecapHistory = useCallback(() => {
+    window.HubNative?.cancelRecapHistory?.();
+    update((previous) => {
+      const paused = pauseRecapHistoryLoading(previous.recap);
+      return paused === previous.recap ? previous : { ...previous, recap: paused };
+    });
+  }, [update]);
+
+  const saveRecapPrefs = useCallback(
+    (prefs: RecapPrefs) => {
+      const clean = sanitizeRecapPrefs(prefs);
+      update((previous) => ({ ...previous, recap: { ...previous.recap, prefs: clean } }));
+      if (window.HubNative?.saveRecapPrefs) {
+        window.HubNative.saveRecapPrefs(JSON.stringify(clean));
+      } else {
+        saveBrowserRecapPrefs(clean);
+      }
+    },
+    [update],
+  );
+
+  const exportRecapCard = useCallback(
+    (dataUrl: string, filename: string, mode: 'save' | 'share') => {
+      const requestId = `rc-${Date.now()}-${++recapExportSequence.current}`;
+      update((previous) => ({
+        ...previous,
+        recap: beginRecapCardExport(previous.recap, { requestId, mode }),
+      }));
+      if (window.HubNative?.exportRecapCard) {
+        window.HubNative.exportRecapCard(dataUrl, filename, mode, requestId);
+        return;
+      }
+      // Browser preview fallback: download PNG directly or open Web Share API.
+      try {
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        update((previous) =>
+          receiveNativeMessage(previous, {
+            type: 'recapCardExportResult',
+            requestId,
+            mode,
+            ok: true,
+            message: mode === 'share' ? '已导出卡片 PNG（浏览器预览）' : '已保存卡片 PNG',
+          }),
+        );
+      } catch {
+        update((previous) =>
+          receiveNativeMessage(previous, {
+            type: 'recapCardExportResult',
+            requestId,
+            mode,
+            ok: false,
+            message: '无法导出 PNG',
+          }),
+        );
+      }
+    },
+    [update],
+  );
 
   const updateAgManagerFilter = useCallback(
     (patch: {
@@ -419,6 +531,11 @@ export function useNativeMonitor() {
           type: 'antigravityManagerResult',
           payload: createDemoAgManager(now),
         });
+        next = receiveNativeMessage(next, {
+          type: 'recapHistoryResult',
+          historyRevision: 'demo-recap',
+          data: createDemoRecapHistory(now),
+        });
         return next;
       });
     },
@@ -457,7 +574,7 @@ export function useNativeMonitor() {
         window.dispatchEvent(new CustomEvent('tm-close-report-window'));
         return true;
       }
-      if (current.current.page === 'reports') {
+      if (current.current.page === 'reports' || current.current.page === 'recap') {
         update((previous) => ({ ...previous, page: 'overview' }));
         window.scrollTo(0, 0);
         return true;
@@ -632,6 +749,10 @@ export function useNativeMonitor() {
     cancelFixedRange,
     queryAllTimeProjects,
     cancelAllTimeProjects,
+    queryRecapHistory,
+    cancelRecapHistory,
+    saveRecapPrefs,
+    exportRecapCard,
     saveLimitsPrefs,
     saveDisplayPrefs,
     pickCaCertificate,
