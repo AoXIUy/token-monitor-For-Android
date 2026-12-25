@@ -4,7 +4,7 @@
 
 [![Android CI](https://github.com/AoXIUy/token-monitor-For-Android/actions/workflows/android.yml/badge.svg)](https://github.com/AoXIUy/token-monitor-For-Android/actions/workflows/android.yml)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-34D399?logo=android&logoColor=white)
-![Version 1.41.0](https://img.shields.io/badge/version-1.41.0-38BDF8)
+![Version 1.42.0](https://img.shields.io/badge/version-1.42.0-38BDF8)
 [![Release Android](https://github.com/AoXIUy/token-monitor-For-Android/actions/workflows/release.yml/badge.svg)](https://github.com/AoXIUy/token-monitor-For-Android/actions/workflows/release.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![AI Assisted](https://img.shields.io/badge/AI--Assisted-AI%20%E8%BE%85%E5%8A%A9%E5%BC%80%E5%8F%91-8B5CF6)
@@ -20,6 +20,7 @@
 | 功能 | 说明 |
 | --- | --- |
 | 用量总览 | 查看全部设备或单设备的今日、本月、累计及四类固定统计区间（昨日 / 本周 / 近 7 天 / 近 30 天）Token、费用、缓存与构成分布（按工具、设备、模型、项目），支持自定义顶栏周期顺序与累计项目 SHA-256 分页恢复 |
+| 年度回顾 | 全屏交互式年度用量回顾（WebGL2 / Canvas 2D 粒子动画叙事、24 小时作息时钟、年度订阅回报、性格象限终章及可定制 PNG 分享卡保存与系统分享），支持岁末自动邀约与常驻入口 |
 | 历史趋势 | 展示 Hub 提供的每日记录，支持折线 / 柱状与每日 / 区间累计切换及单日数值查看 |
 | 会话与状态 | 搜索并按工具筛选，按最近、用量或费用排序，查看状态及所有来源设备；工作区与子代理保留完整层级分组和用量 |
 | 会话详情与在线对话 | 查看最近使用模型、完整模型组成、输入缓存命中率、推理强度、实时速率（Antigravity / Codex tok/s 与五分钟趋势），并按需分页查看在线对话流 |
