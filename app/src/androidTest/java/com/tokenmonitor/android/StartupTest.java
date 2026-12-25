@@ -3503,6 +3503,8 @@ public final class StartupTest {
                         }
                         String body;
                         if (first.contains("/api/history")) {
+                            // Deliberate async latency ensures Recap stage stays active after history loads.
+                            Thread.sleep(250);
                             body = historyBody;
                         } else if (first.contains("/api/subscriptions")) {
                             body = subsBody;
@@ -3540,29 +3542,44 @@ public final class StartupTest {
                 awaitScript("document.getElementById('header-recap-button') && document.getElementById('overview-open-recap')");
                 evaluate("document.getElementById('header-recap-button').click()");
 
-                // Wait for authenticated GET /api/history and particle stage render on opening chapter.
-                awaitScript("document.getElementById('recap-stage') && document.getElementById('recap-chapter-title') && document.getElementById('recap-start-button')");
+                // Wait for authenticated GET /api/history and live particle frames on opening chapter.
+                awaitScript("document.getElementById('recap-stage') && document.getElementById('recap-chapter-title') && document.getElementById('recap-start-button') && Number(document.getElementById('recap-stage').dataset.frames || 0) >= 2");
                 assertEquals("true", evaluate("(() => {"
-                        + " const canvas = document.querySelector('#recap-stage canvas.recap-canvas');"
-                        + " return Boolean(canvas && canvas.width > 0 && canvas.height > 0);"
+                        + " const stage = document.getElementById('recap-stage');"
+                        + " const canvas = stage ? stage.querySelector('canvas.recap-canvas') : null;"
+                        + " return Boolean(canvas && canvas.width > 300 && canvas.height > 300 && Number(stage.dataset.frames || 0) >= 2);"
                         + " })()"));
 
-                // Start story -> leaves opening chapter.
+                // Start story -> Year avenue live counter must actively update the scrolling date & keep drawing frames even after a routine stats poll.
                 evaluate("document.getElementById('recap-start-button').click()");
-                awaitScript("document.getElementById('recap-stage').dataset.chapter !== 'open'");
+                awaitScript("document.getElementById('recap-stage').dataset.chapter === 'year'");
+                awaitScript("(() => { const note = document.querySelector('#recap-stage .recap-note'); return Boolean(note && note.textContent && note.textContent.trim().length > 0); })()");
+                evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsBody + "})");
+                int framesAfterPoll = Integer.parseInt(evaluate("Number(document.getElementById('recap-stage').dataset.frames || 0)"));
+                awaitScript("Number(document.getElementById('recap-stage').dataset.frames || 0) > " + framesAfterPoll);
 
                 // Jump to Clock chapter, test hour slider & Reveal button.
                 awaitScript("document.querySelector('[data-recap-chapter=\"clock\"]')");
                 evaluate("document.querySelector('[data-recap-chapter=\"clock\"]').click()");
                 awaitScript("document.getElementById('recap-stage').dataset.chapter === 'clock' && document.getElementById('recap-clock-reveal')");
+                evaluate("(() => { const el = document.getElementById('recap-clock-range'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, '22'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); })()");
+                awaitScript("document.querySelector('#recap-stage .recap-core strong') && document.querySelector('#recap-stage .recap-core strong').textContent === '22:00'");
                 evaluate("document.getElementById('recap-clock-reveal').click()");
                 awaitScript("!document.getElementById('recap-clock-reveal')");
 
-                // Jump to Finale chapter, finish tally beat if needed, verify Share Card Studio & preview render.
+                // Jump to Finale chapter, finish tally beat if needed, verify Share Card Studio & non-overlapping eclipse core.
                 evaluate("document.querySelector('[data-recap-chapter=\"finale\"]').click()");
                 awaitScript("document.getElementById('recap-stage').dataset.chapter === 'finale'");
                 evaluate("if (!document.getElementById('recap-save-png') && document.getElementById('recap-next-button')) document.getElementById('recap-next-button').click()");
                 awaitScript("document.getElementById('recap-save-png') && document.getElementById('recap-share-png') && document.querySelector('[data-card-ratio=\"1:1\"]')");
+                assertEquals("true", evaluate("(() => {"
+                        + " const core = document.querySelector('#recap-stage .recap-core');"
+                        + " const cap = document.querySelector('#recap-stage .tm-recap-caption');"
+                        + " if (!core || !cap) return false;"
+                        + " const cr = core.getBoundingClientRect();"
+                        + " const br = cap.getBoundingClientRect();"
+                        + " return cr.width > 0 && cr.bottom <= br.top + 24;"
+                        + " })()"));
                 evaluate("document.querySelector('[data-card-ratio=\"1:1\"]').click()");
                 evaluate("document.querySelector('[data-card-tone=\"light\"]').click()");
                 awaitScript("(() => { const p = document.querySelector('canvas.recap-preview.is-on'); return Boolean(p && p.width > 0 && p.height > 0); })()");

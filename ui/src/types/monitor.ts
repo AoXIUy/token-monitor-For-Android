@@ -496,7 +496,7 @@ declare global {
       BEATS: Record<string, Array<(...args: any[]) => any>>;
       beatsOf: (chapter: string, snap: any) => Array<(...args: any[]) => any>;
       clamp: (x: number, lo?: number, hi?: number) => number;
-      dealParticles: (snap: any) => any;
+      dealParticles: (snap: any, budget?: number) => any;
     };
     TokenMonitorRecapEngine?: any;
     TokenMonitorRecapStage?: {

@@ -7,12 +7,14 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Maximize2,
   Pause,
   Play,
   RefreshCw,
   RotateCcw,
   Share2,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { MonitorModel } from '../model/monitorModel';
 import {
@@ -148,6 +150,171 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+/**
+ * Preflight check for mobile WebGL2 drivers (Adreno/Mali/PowerVR/SwiftShader).
+ * Verifies that RGBA16F floating-point framebuffers with additive blending actually
+ * complete before handing WebGL2 to upstream `engine.js`; if a driver advertises
+ * `EXT_color_buffer_float` yet fails FBO completeness, we cleanly steer `engine.js`
+ * onto its built-in Canvas 2D fallback instead of rendering a blank stage.
+ */
+function supportsRecapWebGL2(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const probe = document.createElement('canvas');
+    probe.width = 4;
+    probe.height = 4;
+    const gl = probe.getContext('webgl2', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      failIfMajorPerformanceCaveat: true,
+      powerPreference: 'default',
+    });
+    if (!gl || !gl.getExtension('EXT_color_buffer_float')) return false;
+    const tex = gl.createTexture();
+    const fb = gl.createFramebuffer();
+    if (!tex || !fb) return false;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, 4, 4);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(fb);
+    gl.deleteTexture(tex);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return complete;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Lightweight numeric fingerprint of recap inputs, matching upstream `weigh()` + `outgrown()`.
+ * Prevents 5-second foreground `/api/stats` polling from resetting active animations or rebuilding 40k+ particles.
+ */
+function weighRecapData(
+  history: RecapHistoryPayload | null,
+  stats: MonitorStats | null,
+  deviceId: string,
+  values: Record<string, { multiple?: number }> | null,
+): number[] {
+  const sum = (rows: any[] | undefined, pick: (row: any) => unknown) =>
+    (rows || []).reduce((acc, row) => acc + (Number(pick(row)) || 0), 0);
+  const target = String(deviceId || '').trim();
+  const device = target ? (stats?.devices || []).find((d) => d.deviceId === target) : null;
+  const sessions = (device || stats)?.periods?.allTime?.sessions || {};
+  let sessionCount = 0;
+  let sessionTokens = 0;
+  for (const s of Object.values(sessions)) {
+    sessionCount += 1;
+    sessionTokens += Number((s as any)?.totalTokens) || 0;
+  }
+  return [
+    sum(history?.daily, (row) => row.tokens) + sum(history?.dailyTotals, (row) => row.tokens),
+    sum(history?.daily, (row) => row.cost) + sum(history?.dailyTotals, (row) => row.cost),
+    history?.deviceHistories?.length || 0,
+    sessionCount,
+    sessionTokens,
+    sum(Object.values(values || {}), (row) => row?.multiple),
+  ];
+}
+
+function weightsOutgrown(next: number[], prev: number[] | null): boolean {
+  if (!prev || next.length !== prev.length) return true;
+  return next.some((v, i) => {
+    const p = prev[i];
+    if (v === p) return false;
+    if (i === 2) return true; // device count change
+    return Math.abs(v - p) > 0.05 * Math.max(Math.abs(v), Math.abs(p), 1);
+  });
+}
+
+/**
+ * Mobile portrait camera framing adapter.
+ * Upstream `formations.js` targets desktop narrow panes (aspect ~0.85); tall smartphones
+ * (9:18 – 9:21, aspect ~0.44–0.56) need higher vertical framing so 3D sculptures stay crisp
+ * above the bottom caption & finale sheet without modifying upstream-synced `src/shared/recap/*.js`.
+ */
+function adaptShapeForMobile(
+  chapter: string,
+  beat: number,
+  beatsCount: number,
+  shape: any,
+  env: { aspect: number; width: number; height: number; revealed: boolean; hasPeakList: boolean },
+): any {
+  if (!shape || typeof shape.camera !== 'function' || env.aspect >= 0.85) return shape;
+  const tall = env.aspect < 0.65;
+  const origCamera = shape.camera;
+  const isFinalBeat = beat >= beatsCount - 1;
+
+  let shiftYTarget: number | null = null;
+  let shiftXClamp: [number, number] | null = null;
+  let distScale = 1;
+
+  if (chapter === 'open') {
+    shiftYTarget = tall ? 0.31 : 0.28;
+  } else if (chapter === 'year' && !isFinalBeat) {
+    // Avenue flythrough: lift slightly so towers shine cleanly above the giant running counter.
+    shiftYTarget = tall ? 0.16 : 0.10;
+  } else if (chapter === 'year' && isFinalBeat) {
+    // 3D calendar skyline: lift into upper 55% so front edge + month ticks clear the multi-line summary.
+    shiftYTarget = tall ? 0.24 : 0.16;
+    distScale = tall ? 0.98 : 1;
+  } else if (chapter === 'agent') {
+    shiftYTarget = tall ? 0.20 : 0.15;
+  } else if (chapter === 'tools') {
+    shiftYTarget = tall ? 0.28 : 0.25;
+  } else if (chapter === 'models') {
+    shiftYTarget = tall ? 0.26 : 0.20;
+  } else if (chapter === 'clock') {
+    // Keep 24h dial + glowing hand well above the touch hour slider & Reveal button.
+    shiftYTarget = !env.revealed ? (tall ? 0.35 : 0.31) : (tall ? 0.30 : 0.28);
+    distScale = !env.revealed && tall ? 1.05 : 1;
+  } else if (chapter === 'peak') {
+    shiftYTarget = env.hasPeakList ? (tall ? 0.35 : 0.32) : (tall ? 0.30 : 0.28);
+    distScale = env.hasPeakList && tall ? 1.06 : 1;
+  } else if (chapter === 'projects') {
+    shiftYTarget = tall ? 0.32 : 0.28;
+  } else if (chapter === 'value') {
+    shiftYTarget = tall ? 0.31 : 0.28;
+    shiftXClamp = [-0.36, 0.04];
+  } else if (chapter === 'finale' && isFinalBeat) {
+    // Lift Solar Eclipse Corona into upper ~42% so the Finale bottom sheet never overlaps it.
+    shiftYTarget = tall ? 0.39 : 0.33;
+    distScale = tall ? 1.12 : 1.05;
+  } else if (chapter === 'finale' && !isFinalBeat) {
+    // Early limb / eclipse tally beats stay centered slightly above the bottom bar.
+    shiftYTarget = 0.08;
+  }
+
+  if (shiftYTarget === null && shiftXClamp === null && distScale === 1) return shape;
+
+  return {
+    ...shape,
+    camera: (t: number, rush?: number) => {
+      const cam = origCamera(t, rush);
+      if (!cam) return cam;
+      let [sx, sy] = Array.isArray(cam.shift) ? cam.shift : [0, 0];
+      if (shiftYTarget !== null) sy = Math.max(sy, shiftYTarget);
+      if (shiftXClamp !== null) sx = clamp(sx, shiftXClamp[0], shiftXClamp[1]);
+      let eye = cam.eye;
+      if (distScale !== 1 && Array.isArray(cam.eye) && Array.isArray(cam.look)) {
+        eye = [
+          cam.look[0] + (cam.eye[0] - cam.look[0]) * distScale,
+          cam.look[1] + (cam.eye[1] - cam.look[1]) * distScale,
+          cam.look[2] + (cam.eye[2] - cam.look[2]) * distScale,
+        ];
+      }
+      return { ...cam, eye, shift: [sx, sy] };
+    },
+  };
+}
+
 export const RecapView: React.FC<RecapViewProps> = ({
   stats,
   subscriptions,
@@ -174,12 +341,15 @@ export const RecapView: React.FC<RecapViewProps> = ({
   const [cardRatio, setCardRatio] = useState<CardRatio>('4:5');
   const [cardLight, setCardLight] = useState<boolean | null>(null);
   const [cardCost, setCardCost] = useState(true);
+  const [cardPreviewOpen, setCardPreviewOpen] = useState(false);
+  const [cardModalDataUrl, setCardModalDataUrl] = useState('');
   const [held, setHeld] = useState(false);
   const [waitSec, setWaitSec] = useState(0);
   const [themeLight, setThemeLight] = useState(false);
+  const [viewportTick, setViewportTick] = useState(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasHostRef = useRef<HTMLDivElement>(null);
   const marksRef = useRef<HTMLDivElement>(null);
   const coreRef = useRef<HTMLDivElement>(null);
   const handRef = useRef<HTMLDivElement>(null);
@@ -194,6 +364,8 @@ export const RecapView: React.FC<RecapViewProps> = ({
   const penRef = useRef<CanvasRenderingContext2D | null>(null);
   const previewTimerRef = useRef<number | null>(null);
   const tickerRef = useRef<number | null>(null);
+  const foregroundRef = useRef(foreground);
+  foregroundRef.current = foreground;
 
   // Mutable animation-loop refs kept in sync with React state so 60fps frames never re-render React.
   const animRef = useRef<{
@@ -223,6 +395,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
     light: boolean;
     live: boolean;
     still: boolean;
+    frameCount: number;
   }>({
     snap: null,
     field: null,
@@ -250,6 +423,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
     light: false,
     live: false,
     still: false,
+    frameCount: 0,
   });
 
   // Fetch full `/api/history` on mount or when stats.historyRevision advances.
@@ -346,13 +520,38 @@ export const RecapView: React.FC<RecapViewProps> = ({
   const scopeNotesKey = recapNotesScopeKey(connectionUrl, deviceId || 'all');
   const yearNotes = recap.prefs.yearNotes[scopeNotesKey];
 
+  // Stabilized snapshot & particle field: ignores routine 5-second `/api/stats` heartbeats
+  // unless history, scope, range, yearNotes, or data weight meaningfully changes (>5%).
+  const stableDataRef = useRef<{
+    scopeSig: string;
+    weight: number[] | null;
+    snap: any;
+    field: any;
+    fmt: any;
+  }>({
+    scopeSig: '',
+    weight: null,
+    snap: null,
+    field: null,
+    fmt: null,
+  });
+
   const { snap, field, fmt } = useMemo(() => {
     const model = window.TokenMonitorRecapModel;
     const formations = window.TokenMonitorRecapFormations;
     const story = window.TokenMonitorRecapStory;
     if (!model || !formations || !story || !effectiveHistory) {
+      stableDataRef.current = { scopeSig: '', weight: null, snap: null, field: null, fmt: null };
       return { snap: null, field: null, fmt: null };
     }
+    const notesSig = yearNotes ? JSON.stringify(yearNotes) : '';
+    const scopeSig = `${connectionUrl}|${deviceId}|${rangeId}|${todayKey}|${recap.historyRevision}|${usingPreviewFallback ? 'preview' : 'full'}|${notesSig}`;
+    const nextWeight = weighRecapData(effectiveHistory, stats, deviceId, yearValues);
+    const prev = stableDataRef.current;
+    if (prev.snap && prev.scopeSig === scopeSig && !weightsOutgrown(nextWeight, prev.weight)) {
+      return { snap: prev.snap, field: prev.field, fmt: prev.fmt };
+    }
+
     const sessions = buildRecapSessions(stats, deviceId, MonitorModel);
     const builtSnap = model.buildRecapSnapshot(effectiveHistory, {
       todayKey,
@@ -371,9 +570,32 @@ export const RecapView: React.FC<RecapViewProps> = ({
       formatMoneyInFull: formatRecapCostInFull,
       clientLabel: (id: string) => MonitorModel.clientLabel(id),
     });
-    const builtField = builtSnap?.hasData ? formations.dealParticles(builtSnap) : null;
+    // Mobile-tuned particle budget: 42k on smartphones gives identical visual density
+    // at >2x faster chapter transitions and lower mobile GPU fill-rate & memory pressure.
+    const minDim = typeof window !== 'undefined' ? Math.min(window.innerWidth || 400, window.innerHeight || 800) : 400;
+    const particleBudget = minDim < 520 ? 42_000 : 68_000;
+    const builtField = builtSnap?.hasData ? formations.dealParticles(builtSnap, particleBudget) : null;
+    stableDataRef.current = {
+      scopeSig,
+      weight: nextWeight,
+      snap: builtSnap,
+      field: builtField,
+      fmt: builtFmt,
+    };
     return { snap: builtSnap, field: builtField, fmt: builtFmt };
-  }, [effectiveHistory, stats, deviceId, todayKey, rangeId, deviceNames, yearValues, yearNotes]);
+  }, [
+    effectiveHistory,
+    stats,
+    deviceId,
+    connectionUrl,
+    recap.historyRevision,
+    usingPreviewFallback,
+    todayKey,
+    rangeId,
+    deviceNames,
+    yearValues,
+    yearNotes,
+  ]);
 
   // Reset chapter index safely when range changes.
   useEffect(() => {
@@ -389,6 +611,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
     setBeat(0);
     setRevealedChapters([]);
     setGuess(null);
+    setHeld(false);
     setPlaying(true);
     onConsumeAutoPlay?.();
   }, [autoPlayFromStart, snap?.hasData, onConsumeAutoPlay]);
@@ -433,25 +656,33 @@ export const RecapView: React.FC<RecapViewProps> = ({
     });
   }, [snap, field, fmt, chapter, isRevealed, guess, namesApi]);
 
-  const goChapter = useCallback(
-    (nextIdx: number) => {
-      if (!snap?.hasData) return;
-      const clamped = clamp(nextIdx, 0, snap.chapterIds.length - 1);
-      if (clamped === animRef.current.chapterIndex) return;
-      const nextChapter = snap.chapterIds[clamped];
-      if (clamped === snap.chapterIds.length - 1) setPlaying(false);
-      if (nextChapter === 'output') {
-        setRevealedChapters((prev) => prev.filter((id) => id !== 'output'));
-      }
-      setHeld(false);
-      setBeat(prefersReducedMotion() ? Math.max(0, (formationsApi?.beatsOf(nextChapter, snap)?.length || 1) - 1) : 0);
-      setChapterIndex(clamped);
-    },
-    [snap, formationsApi],
-  );
+  const toldRef = useRef<any>(null);
+  toldRef.current = told;
+  const namesApiRef = useRef(namesApi);
+  namesApiRef.current = namesApi;
+  const heldRef = useRef(held);
+  heldRef.current = held;
+
+  const goChapter = useCallback((nextIdx: number) => {
+    const curSnap = animRef.current.snap;
+    const formations = window.TokenMonitorRecapFormations;
+    if (!curSnap?.hasData) return;
+    const clamped = clamp(nextIdx, 0, curSnap.chapterIds.length - 1);
+    if (clamped === animRef.current.chapterIndex) return;
+    const nextChapter = curSnap.chapterIds[clamped];
+    if (clamped === curSnap.chapterIds.length - 1) setPlaying(false);
+    if (nextChapter === 'output') {
+      setRevealedChapters((prev) => prev.filter((id) => id !== 'output'));
+    }
+    setCardPreviewOpen(false);
+    setHeld(false);
+    setBeat(prefersReducedMotion() ? Math.max(0, (formations?.beatsOf(nextChapter, curSnap)?.length || 1) - 1) : 0);
+    setChapterIndex(clamped);
+  }, []);
 
   const revealChapter = useCallback(() => {
     const ch = animRef.current.chapter;
+    setHeld(false);
     setRevealedChapters((prev) => (prev.includes(ch) ? prev : [...prev, ch]));
   }, []);
 
@@ -461,6 +692,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
     if (cur.chapter === 'clock' && !cur.revealed) {
       revealChapter();
     } else if (cur.beat < cur.beatsCount - 1) {
+      setHeld(false);
       setBeat(cur.beatsCount - 1);
     } else {
       goChapter(cur.chapterIndex + 1);
@@ -471,6 +703,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
     (nextOn: boolean) => {
       if (!snap?.hasData) return;
       if (nextOn && chapterIndex === snap.chapterIds.length - 1) {
+        setCardPreviewOpen(false);
         setRevealedChapters([]);
         setGuess(null);
         setHeld(false);
@@ -506,7 +739,12 @@ export const RecapView: React.FC<RecapViewProps> = ({
     const caption = captionRef.current;
     const root = rootRef.current;
     const stage = stageRef.current;
-    if (!caption || !root || !stage) return;
+    if (!root || !stage) return;
+    if (!caption) {
+      animRef.current.copyBox = null;
+      stage.setQuiet(null);
+      return;
+    }
     const rootRect = root.getBoundingClientRect();
     let box: { left: number; top: number; right: number; bottom: number } | null = null;
     const range = document.createRange();
@@ -531,88 +769,98 @@ export const RecapView: React.FC<RecapViewProps> = ({
     stage.setQuiet(box);
   }, []);
 
-  // Build pinned marks DOM directly (matching upstream's exact 60fps placement loop).
-  const rebuildMarksDom = useCallback(
-    (shape: any, labels: Record<string, any>) => {
-      const marks = marksRef.current;
-      const cur = animRef.current;
-      if (!marks) return;
-      marks.replaceChildren();
-      cur.pins = [];
-      cur.dayNode = null;
-      if (!shape || !cur.fmt || !cur.palette) return;
-      for (const anchor of shape.anchors || []) {
-        const label = labels?.[anchor.id];
-        if (!label) continue;
-        const node = document.createElement('div');
-        node.className = `recap-mark${label.strong ? ' is-strong' : ''}`;
-        node.setAttribute('role', 'listitem');
-        node.dataset.side = anchor.side;
-        const text = document.createElement('div');
-        text.className = 'recap-mark-text';
-        if (label.name) {
-          const span = document.createElement('span');
-          span.className = 'recap-mark-name';
-          span.textContent = label.name;
-          text.append(span);
-        }
-        const val = document.createElement('span');
-        val.className = 'recap-mark-value';
-        val.textContent = label.value;
-        text.append(val);
-        if (label.cost) {
-          const cSpan = document.createElement('span');
-          cSpan.className = 'recap-mark-value';
-          cSpan.textContent = label.cost;
-          text.append(cSpan);
-        }
-        const line = document.createElement('i');
-        line.className = 'recap-mark-line';
-        node.append(line, text);
-        marks.append(node);
-        if (label.tool !== undefined && cur.palette.tools[label.tool]) {
-          text.style.setProperty(
-            '--mark',
-            `rgb(${cur.palette.tools[label.tool].map((v) => Math.round(v * 255)).join(' ')})`,
-          );
-          text.classList.add('has-dot');
-        }
-        cur.pins.push({
-          node,
-          text,
-          line,
-          at: anchor.at,
-          to: anchor.to,
-          side: anchor.side,
-          main: Boolean(label.strong) && !cur.pins.some((p) => p.main),
-          after: anchor.after || 0,
-          w: text.offsetWidth,
-          h: text.offsetHeight,
-          rise: 0,
-        });
+  // Keep quiet copy box synced whenever caption resizes (e.g. font/beat/finale changes).
+  useEffect(() => {
+    const caption = captionRef.current;
+    if (!caption || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measureCopyBox());
+    ro.observe(caption);
+    return () => ro.disconnect();
+  }, [measureCopyBox, chapter, beat, isRevealed, isFinaleAlone]);
+
+  // Build pinned marks DOM directly (compact on narrow portrait phones).
+  const rebuildMarksDom = useCallback((shape: any, labels: Record<string, any>) => {
+    const marks = marksRef.current;
+    const root = rootRef.current;
+    const cur = animRef.current;
+    if (!marks) return;
+    marks.replaceChildren();
+    cur.pins = [];
+    cur.dayNode = null;
+    if (!shape || !cur.fmt || !cur.palette) return;
+    const narrowPhone = (root?.clientWidth || window.innerWidth || 400) < 480;
+    for (const anchor of shape.anchors || []) {
+      const label = labels?.[anchor.id];
+      if (!label) continue;
+      const node = document.createElement('div');
+      node.className = `recap-mark${label.strong ? ' is-strong' : ''}`;
+      node.setAttribute('role', 'listitem');
+      node.dataset.side = anchor.side;
+      const text = document.createElement('div');
+      text.className = 'recap-mark-text';
+      if (label.name) {
+        const span = document.createElement('span');
+        span.className = 'recap-mark-name';
+        span.textContent = label.name;
+        text.append(span);
       }
-      for (const tick of shape.ticks || []) {
-        const node = document.createElement('span');
-        node.className = 'recap-tick';
-        node.textContent = tick.month
-          ? cur.fmt.shortMonth(tick.month)
-          : tick.day
-            ? cur.fmt.day(tick.day)
-            : String(tick.hour).padStart(2, '0');
-        node.setAttribute('aria-hidden', 'true');
-        marks.append(node);
-        cur.pins.push({
-          node,
-          tick: true,
-          at: tick.at,
-          after: tick.after || 0,
-          w: node.offsetWidth,
-          h: node.offsetHeight,
-        });
+      const val = document.createElement('span');
+      val.className = 'recap-mark-value';
+      val.textContent = label.value;
+      text.append(val);
+      // On narrow phones keep right-side tool rows compact so the tool river stays wide.
+      const omitExtraCost = narrowPhone && anchor.side === 'right' && !label.strong;
+      if (label.cost && !omitExtraCost) {
+        const cSpan = document.createElement('span');
+        cSpan.className = 'recap-mark-value';
+        cSpan.textContent = label.cost;
+        text.append(cSpan);
       }
-    },
-    [],
-  );
+      const line = document.createElement('i');
+      line.className = 'recap-mark-line';
+      node.append(line, text);
+      marks.append(node);
+      if (label.tool !== undefined && cur.palette.tools[label.tool]) {
+        text.style.setProperty(
+          '--mark',
+          `rgb(${cur.palette.tools[label.tool].map((v) => Math.round(v * 255)).join(' ')})`,
+        );
+        text.classList.add('has-dot');
+      }
+      cur.pins.push({
+        node,
+        text,
+        line,
+        at: anchor.at,
+        to: anchor.to,
+        side: anchor.side,
+        main: Boolean(label.strong) && !cur.pins.some((p) => p.main),
+        after: anchor.after || 0,
+        w: text.offsetWidth,
+        h: text.offsetHeight,
+        rise: 0,
+      });
+    }
+    for (const tick of shape.ticks || []) {
+      const node = document.createElement('span');
+      node.className = 'recap-tick';
+      node.textContent = tick.month
+        ? cur.fmt.shortMonth(tick.month)
+        : tick.day
+          ? cur.fmt.day(tick.day)
+          : String(tick.hour).padStart(2, '0');
+      node.setAttribute('aria-hidden', 'true');
+      marks.append(node);
+      cur.pins.push({
+        node,
+        tick: true,
+        at: tick.at,
+        after: tick.after || 0,
+        w: node.offsetWidth,
+        h: node.offsetHeight,
+      });
+    }
+  }, []);
 
   // Build central core DOM for Clock dial & Finale eclipse.
   const rebuildCoreDom = useCallback(() => {
@@ -668,14 +916,25 @@ export const RecapView: React.FC<RecapViewProps> = ({
     }
   }, []);
 
-  // Create WebGL2 / Canvas2D stage once when canvas mounts.
+  // Create WebGL2 / Canvas2D stage EXACTLY ONCE on mount inside an imperative host container
+  // (immune to `engine.js` calling `canvas.replaceWith(fresh)` on 2D fallback and immune to data updates).
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const host = canvasHostRef.current;
     const stageApi = window.TokenMonitorRecapStage;
     const formations = window.TokenMonitorRecapFormations;
     const story = window.TokenMonitorRecapStory;
     const model = window.TokenMonitorRecapModel;
-    if (!canvas || !stageApi || !formations || !story || !model) return;
+    if (!host || !stageApi || !formations || !story || !model) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'recap-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    if (!supportsRecapWebGL2()) {
+      const origGetContext = canvas.getContext.bind(canvas);
+      (canvas as any).getContext = (type: string, opts?: any) =>
+        type === 'webgl2' ? null : origGetContext(type as any, opts);
+    }
+    host.replaceChildren(canvas);
 
     const placeCore = (view: any) => {
       const cur = animRef.current;
@@ -732,7 +991,8 @@ export const RecapView: React.FC<RecapViewProps> = ({
           );
         if (pin.to) pin.seat = view.project(pin.to);
       }
-      const top = 56;
+      // Stay cleanly below floating topbar (`← 返回` + range switcher).
+      const top = 66;
       const meets = (q: any, x: number, y: number, pin: any, slack: number) =>
         x < q.x + q.w + 10 &&
         x + pin.w + 10 > q.x &&
@@ -767,7 +1027,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
       const order = pins.filter((pin) => !pin.tick).sort((a, b) => b.y - a.y);
       for (const pin of order) {
         const { w, h } = pin;
-        const seat = pin.seat || { x: pin.x + 28, y: pin.y };
+        const seat = pin.seat || { x: pin.x + 22, y: pin.y };
         const x = clamp(pin.side === 'right' ? seat.x : pin.x - w / 2, 10, view.width - w - 10);
         const away = 18;
         const lead = (x0: number, y0: number, dx: number, dy: number) => {
@@ -813,7 +1073,12 @@ export const RecapView: React.FC<RecapViewProps> = ({
         });
         pin.text.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         if (side === 'right') {
-          lead(pin.x + 4, pin.y, x - 10 - pin.x, y + h / 2 - pin.y);
+          const dx = x - 8 - pin.x;
+          if (dx > 4) {
+            lead(pin.x + 4, pin.y, dx, y + h / 2 - pin.y);
+          } else {
+            lead(0, 0, 0, 0);
+          }
         } else {
           const from = side === 'bottom' ? pin.y + 3 : y + h + 2;
           const length = Math.max(0, side === 'bottom' ? y - pin.y - 5 : pin.y - from - 3);
@@ -838,10 +1103,25 @@ export const RecapView: React.FC<RecapViewProps> = ({
         }
         pin.node.classList.toggle('is-on', pin.on);
       }
+
+      // Smart horizontal collision thinning for month/day ticks on narrow phone screens.
+      const keptTicks: Array<{ left: number; right: number; top: number; bottom: number }> = [];
       for (const pin of pins) {
         if (!pin.tick) continue;
-        pin.node.style.transform = `translate(${(pin.x - pin.w / 2).toFixed(1)}px, ${(pin.y - pin.h / 2).toFixed(1)}px)`;
-        pin.node.classList.toggle('is-on', pin.on);
+        const left = pin.x - pin.w / 2;
+        const topPx = pin.y - pin.h / 2;
+        const right = left + pin.w;
+        const bottomPx = topPx + pin.h;
+        let showTick = pin.on && left >= 6 && right <= view.width - 6 && topPx >= top;
+        if (showTick) {
+          const collides = keptTicks.some(
+            (t) => left < t.right + 6 && right + 6 > t.left && topPx < t.bottom + 4 && bottomPx + 4 > t.top,
+          );
+          if (collides) showTick = false;
+          else keptTicks.push({ left, right, top: topPx, bottom: bottomPx });
+        }
+        pin.node.style.transform = `translate(${left.toFixed(1)}px, ${topPx.toFixed(1)}px)`;
+        pin.node.classList.toggle('is-on', showTick);
       }
       return placed;
     };
@@ -854,14 +1134,14 @@ export const RecapView: React.FC<RecapViewProps> = ({
         return;
       }
       let best: { tower: any; head: any } | null = null;
-      let near = 18;
+      let near = 20;
       for (const tower of towers) {
         const head = view.project(tower.at);
         const foot = view.project([tower.at[0], 0, tower.at[2]]);
         const dx = Math.abs(cur.pointerAt.x - (head.x + foot.x) / 2);
         const dy = Math.max(0, head.y - cur.pointerAt.y, cur.pointerAt.y - foot.y);
         const d = Math.hypot(dx, dy) + foot.depth * 0.6;
-        if (dx < 12 && d < near) {
+        if (dx < 14 && d < near) {
           near = d;
           best = { tower, head };
         }
@@ -890,7 +1170,8 @@ export const RecapView: React.FC<RecapViewProps> = ({
       cur.dayNode.children[1].textContent = cur.fmt.tokens(row.tokens);
       cur.dayNode.children[2].textContent =
         cur.snap.cost && row.cost >= model.LEAST_MONEY ? cur.fmt.money(row.cost) : '';
-      cur.dayNode.style.transform = `translate(${best.head.x.toFixed(1)}px, ${(best.head.y - 10).toFixed(1)}px) translate(-50%, -100%)`;
+      const clampedX = clamp(best.head.x, 70, view.width - 70);
+      cur.dayNode.style.transform = `translate(${clampedX.toFixed(1)}px, ${Math.max(72, best.head.y - 10).toFixed(1)}px) translate(-50%, -100%)`;
       cur.dayNode.classList.add('is-on');
     };
 
@@ -902,6 +1183,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
       const lastBeat = cur.beat >= cur.beatsCount - 1;
       if (!lastBeat) {
         if (stage.time - (cur.lastView?.late || 0) >= (cur.shape?.seconds || 5)) {
+          setHeld(false);
           setBeat((b) => Math.min(cur.beatsCount - 1, b + 1));
         }
         return;
@@ -928,6 +1210,10 @@ export const RecapView: React.FC<RecapViewProps> = ({
       onFrame(view: any) {
         const cur = animRef.current;
         cur.lastView = view;
+        cur.frameCount += 1;
+        if (rootRef.current && (cur.frameCount <= 3 || cur.frameCount % 30 === 0)) {
+          rootRef.current.dataset.frames = String(cur.frameCount);
+        }
         if (cur.live && cur.shape?.progress && cur.snap && cur.field && cur.fmt) {
           const p = cur.shape.progress(view.t, cur.shape.seconds);
           const soFar = story.yearSoFar(cur.snap, cur.field, p);
@@ -951,15 +1237,27 @@ export const RecapView: React.FC<RecapViewProps> = ({
     });
     stageRef.current = stage;
 
+    let lastSizeKey = '';
     const resizeStage = () => {
       const root = rootRef.current;
       if (!root) return;
       const rect = root.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        stage.resize(Math.round(rect.width), Math.round(rect.height));
+      const w = Math.round(rect.width);
+      const h = Math.round(rect.height);
+      if (w > 0 && h > 0) {
+        const changed = stage.resize(w, h);
+        const key = `${w}x${h}`;
+        if (changed && lastSizeKey && key !== lastSizeKey) {
+          setHeld(true);
+          setViewportTick((n) => n + 1);
+        }
+        lastSizeKey = key;
       }
     };
     resizeStage();
+    // Activate immediately on mount so the very first `stage.show()` schedules rAF.
+    stage.setActive(foregroundRef.current && !document.hidden);
+
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resizeStage) : null;
     if (ro && rootRef.current) ro.observe(rootRef.current);
     window.addEventListener('resize', resizeStage);
@@ -971,6 +1269,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
       if (tickerRef.current !== null) window.clearInterval(tickerRef.current);
       stage.setActive(false);
       stage.clear();
+      host.replaceChildren();
       stageRef.current = null;
     };
   }, [goChapter, revealChapter]);
@@ -1049,7 +1348,10 @@ export const RecapView: React.FC<RecapViewProps> = ({
   }, [snap, field, resolvedTheme]);
 
   // Show current chapter/beat formation on stage.
+  // Deliberately excludes `guess`, `told`, and `namesApi` so sliding the clock or toggling
+  // hideNames / card options NEVER restarts particle flight.
   const prevChapterIdxRef = useRef(-1);
+  const lastShownKeyRef = useRef('');
   useEffect(() => {
     const stage = stageRef.current;
     const root = rootRef.current;
@@ -1063,6 +1365,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
     const height = Math.max(1, Math.round(rect.height));
     stage.resize(width, height);
 
+    const narrowPhone = width < 480;
     const previewLabels = story.tell(chapter, {
       t: tRecap,
       fmt,
@@ -1070,24 +1373,28 @@ export const RecapView: React.FC<RecapViewProps> = ({
       field,
       revealed: true,
       guess: null,
-      names: namesApi,
+      names: namesApiRef.current,
     }).labels;
     if (!penRef.current) {
       penRef.current = document.createElement('canvas').getContext('2d');
     }
-    let gutterPx = 44;
+    let gutterPx = narrowPhone ? 34 : 44;
     if (penRef.current) {
-      penRef.current.font = `600 12px ${getComputedStyle(root).fontFamily}`;
-      gutterPx =
-        44 +
-        Math.max(
-          0,
-          ...Object.values(previewLabels || {}).map((lbl: any) =>
-            penRef.current!.measureText(`${lbl.name || ''} ${lbl.value || ''} ${lbl.cost || ''}`).width,
-          ),
-        );
+      penRef.current.font = `600 ${narrowPhone ? 11 : 12}px ${getComputedStyle(root).fontFamily}`;
+      const maxLabelPx = Math.max(
+        0,
+        ...Object.values(previewLabels || {}).map((lbl: any) => {
+          const text = narrowPhone && !lbl.strong
+            ? `${lbl.name || ''} ${lbl.value || ''}`
+            : `${lbl.name || ''} ${lbl.value || ''} ${lbl.cost || ''}`;
+          return penRef.current!.measureText(text).width;
+        }),
+      );
+      gutterPx += maxLabelPx;
+      if (narrowPhone) gutterPx = Math.min(gutterPx, Math.round(width * 0.36));
     }
 
+    const aspect = width / Math.max(1, height);
     const env = {
       snap,
       palette: cur.palette,
@@ -1095,25 +1402,36 @@ export const RecapView: React.FC<RecapViewProps> = ({
       width,
       height,
       gutter: gutterPx,
-      aspect: width / Math.max(1, height),
+      aspect,
       revealed: isRevealed,
       still: false,
     };
 
     const beatFn = beatsList[Math.min(beat, beatsList.length - 1)];
-    const shape = beatFn(field, env);
+    const rawShape = beatFn(field, env);
+    const shape = adaptShapeForMobile(chapter, beat, beatsList.length, rawShape, {
+      aspect,
+      width,
+      height,
+      revealed: isRevealed,
+      hasPeakList: Boolean(chapter === 'peak' && snap.peak?.sessions?.length),
+    });
     cur.shape = shape;
+    const shownKey = `${snap.rangeId}|${chapter}|${beat}|${isRevealed ? '1' : '0'}`;
+    const isRedrawInPlace = shownKey === lastShownKeyRef.current;
     const onward = prevChapterIdxRef.current >= 0 && chapterIndex > prevChapterIdxRef.current;
     const sameChapter = prevChapterIdxRef.current === chapterIndex;
     prevChapterIdxRef.current = chapterIndex;
+    lastShownKeyRef.current = shownKey;
 
-    const aside = chapter === 'finale' && sameChapter && !held && !prefersReducedMotion() ? 1.1 : 0;
-    const wait = stage.show(shape, held, onward) || aside;
-    if (!held) {
+    const isHold = isRedrawInPlace && heldRef.current;
+    const aside = chapter === 'finale' && sameChapter && !isHold && !prefersReducedMotion() ? 1.1 : 0;
+    const wait = stage.show(shape, isHold, onward) || aside;
+    if (!isHold) {
       cur.dwell = -wait;
       setWaitSec(wait);
     }
-    rebuildMarksDom(shape, isLiveCount ? {} : told?.labels || {});
+    rebuildMarksDom(shape, isLiveCount ? {} : toldRef.current?.labels || {});
     rebuildCoreDom();
     const rafId = window.requestAnimationFrame(measureCopyBox);
     return () => window.cancelAnimationFrame(rafId);
@@ -1126,17 +1444,23 @@ export const RecapView: React.FC<RecapViewProps> = ({
     beat,
     beatsList,
     isRevealed,
-    held,
     resolvedTheme,
+    viewportTick,
     isLiveCount,
-    told,
-    namesApi,
     rebuildMarksDom,
     rebuildCoreDom,
     measureCopyBox,
   ]);
 
-  // Update clock dial text immediately when user drags or slides hour guess.
+  // Rebuild labels smoothly in place when `hideNames` changes (without restarting particles).
+  useEffect(() => {
+    if (!animRef.current.shape || !snap?.hasData || isLiveCount) return;
+    rebuildMarksDom(animRef.current.shape, told?.labels || {});
+    const rafId = window.requestAnimationFrame(measureCopyBox);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [hideNames, snap?.hasData, isLiveCount, told?.labels, rebuildMarksDom, measureCopyBox]);
+
+  // Update clock dial text & hand immediately when user drags dial or slides hour guess.
   useEffect(() => {
     if (chapter !== 'clock' || !animRef.current.fmt) return;
     if (animRef.current.coreHourNode) {
@@ -1218,6 +1542,17 @@ export const RecapView: React.FC<RecapViewProps> = ({
     };
   }, [chapter, isFinaleAlone, snap, cardRatio, cardLight, cardCost, themeLight, makeCardCanvas]);
 
+  const handleOpenCardModal = () => {
+    try {
+      const rendered = makeCardCanvas(0.7);
+      if (!rendered) return;
+      setCardModalDataUrl(rendered.toDataURL('image/png'));
+      setCardPreviewOpen(true);
+    } catch {
+      // Ignore modal preview failure
+    }
+  };
+
   // Keyboard navigation (ArrowLeft / ArrowRight / Space / Escape).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1226,7 +1561,8 @@ export const RecapView: React.FC<RecapViewProps> = ({
       if (target?.closest?.('input, textarea, select')) return;
       if (e.key === 'Escape') {
         e.preventDefault();
-        onBack();
+        if (cardPreviewOpen) setCardPreviewOpen(false);
+        else onBack();
       } else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
         setPlaying(false);
@@ -1242,7 +1578,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onBack, advance, goChapter, chapterIndex, togglePlay, playing]);
+  }, [cardPreviewOpen, onBack, advance, goChapter, chapterIndex, togglePlay, playing]);
 
   // Pointer & touch interactions on stage (tap to advance, drag to orbit 3D particles, dial turning).
   const pressRef = useRef<{
@@ -1258,7 +1594,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
   const isOnControl = (target: EventTarget | null) =>
     Boolean(
       (target as Element | null)?.closest?.(
-        'button, input, a, label, .tm-recap-topbar, .tm-recap-bar, .recap-list, .recap-clock-slider, .recap-finale-sheet',
+        'button, input, a, label, .tm-recap-topbar, .tm-recap-bar, .recap-list, .recap-clock-slider, .recap-finale-sheet, .tm-recap-modal',
       ),
     );
 
@@ -1280,7 +1616,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
     const dial =
       chapter === 'clock' &&
       !isRevealed &&
-      Boolean(dialAt && Math.hypot(x - dialAt.x, y - dialAt.y) < dialAt.r * 1.6);
+      Boolean(dialAt && Math.hypot(x - dialAt.x, y - dialAt.y) < dialAt.r * 1.65);
     pressRef.current = { x, y, sx: x, sy: y, time: performance.now(), moved: false, dial };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -1364,7 +1700,8 @@ export const RecapView: React.FC<RecapViewProps> = ({
         stageRef.current?.leave?.();
       }}
     >
-      <canvas ref={canvasRef} className="recap-canvas" aria-hidden="true" />
+      <div ref={canvasHostRef} className="recap-canvas-host" aria-hidden="true" />
+      <div className="tm-recap-scrim" aria-hidden="true" />
       <div ref={marksRef} className="recap-marks" role="list" />
       <div
         ref={coreRef}
@@ -1534,7 +1871,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
             </div>
           )}
 
-          {/* Opening Start button */}
+          {/* Opening Start button + mobile touch hint */}
           {chapter === 'open' && (
             <div className="recap-actions">
               <button
@@ -1549,6 +1886,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
                 <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                 <span>{tRecap('dashboard.recap.start')}</span>
               </button>
+              <span className="tm-recap-gesture-hint">轻点继续 · 拖动旋转粒子</span>
             </div>
           )}
 
@@ -1607,12 +1945,22 @@ export const RecapView: React.FC<RecapViewProps> = ({
               )}
 
               <div className="recap-export">
-                <canvas
-                  ref={previewCanvasRef}
-                  data-ratio={cardRatio}
-                  className="recap-preview"
-                  aria-hidden="true"
-                />
+                <button
+                  type="button"
+                  onClick={handleOpenCardModal}
+                  aria-label="放大预览分享卡片"
+                  className="recap-preview-trigger"
+                >
+                  <canvas
+                    ref={previewCanvasRef}
+                    data-ratio={cardRatio}
+                    className="recap-preview"
+                    aria-hidden="true"
+                  />
+                  <span className="recap-preview-zoom" aria-hidden="true">
+                    <Maximize2 className="w-3 h-3" />
+                  </span>
+                </button>
                 <div className="recap-export-side">
                   <div className="recap-export-picks">
                     <div className="tm-recap-seg" role="group" aria-label="卡片比例">
@@ -1706,6 +2054,49 @@ export const RecapView: React.FC<RecapViewProps> = ({
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Fullscreen Share Card Preview Modal */}
+      {cardPreviewOpen && cardModalDataUrl && (
+        <div
+          className="tm-recap-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="年度回顾卡片预览"
+          onClick={() => setCardPreviewOpen(false)}
+        >
+          <div className="tm-recap-modal-inner" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setCardPreviewOpen(false)}
+              aria-label="关闭预览"
+              className="tm-recap-modal-close"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <img src={cardModalDataUrl} alt="年度回顾分享卡片" className="tm-recap-modal-img" />
+            <div className="recap-actions justify-center">
+              <button
+                type="button"
+                disabled={recap.cardExport.busy}
+                onClick={() => handleExport('save')}
+                className="recap-button is-primary"
+              >
+                <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{tRecap('dashboard.recap.exportPng')}</span>
+              </button>
+              <button
+                type="button"
+                disabled={recap.cardExport.busy}
+                onClick={() => handleExport('share')}
+                className="recap-button"
+              >
+                <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{tRecap('dashboard.recap.copyPng')}</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
