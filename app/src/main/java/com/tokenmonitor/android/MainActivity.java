@@ -1057,7 +1057,7 @@ public final class MainActivity extends Activity {
             });
             if (!posted) return false;
             try {
-                return done.await(1, java.util.concurrent.TimeUnit.SECONDS) && copied.get();
+                return done.await(3, java.util.concurrent.TimeUnit.SECONDS) && copied.get();
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 return false;

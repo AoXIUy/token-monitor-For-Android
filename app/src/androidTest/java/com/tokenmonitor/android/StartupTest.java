@@ -114,22 +114,39 @@ public final class StartupTest {
 
     private void awaitClipboardText(String expected) throws Exception {
         // Android can temporarily deny clipboard reads while the window is regaining focus.
-        long deadline = android.os.SystemClock.elapsedRealtime() + WEBVIEW_TIMEOUT_MS;
+        long start = android.os.SystemClock.elapsedRealtime();
+        long deadline = start + WEBVIEW_TIMEOUT_MS;
         AtomicReference<String> actual = new AtomicReference<>();
+        java.util.concurrent.atomic.AtomicBoolean lastFocus = new java.util.concurrent.atomic.AtomicBoolean(false);
+        boolean nudgedFocus = false;
         do {
             scenario.onActivity(activity -> {
-                if (!activity.hasWindowFocus()) return;
+                boolean focused = activity.hasWindowFocus();
+                lastFocus.set(focused);
+                if (!focused) {
+                    activity.getWindow().getDecorView().requestFocus();
+                }
                 android.content.ClipboardManager cm = activity.getSystemService(android.content.ClipboardManager.class);
-                android.content.ClipData clip = cm.getPrimaryClip();
+                android.content.ClipData clip = cm == null ? null : cm.getPrimaryClip();
                 if (clip != null && clip.getItemCount() > 0) {
                     CharSequence text = clip.getItemAt(0).getText();
                     if (text != null) actual.set(text.toString());
                 }
             });
             if (expected.equals(actual.get())) return;
+            if (!lastFocus.get() && !nudgedFocus && android.os.SystemClock.elapsedRealtime() - start > 2_000) {
+                nudgedFocus = true;
+                try {
+                    android.os.ParcelFileDescriptor pfd = InstrumentationRegistry.getInstrumentation()
+                            .getUiAutomation().executeShellCommand("wm dismiss-keyguard");
+                    if (pfd != null) pfd.close();
+                } catch (Exception ignored) {
+                }
+            }
             Thread.sleep(100);
         } while (android.os.SystemClock.elapsedRealtime() < deadline);
-        fail("Android clipboard did not contain the expected copied text");
+        fail("Android clipboard did not contain the expected copied text; hasWindowFocus=" + lastFocus.get()
+                + " actual=" + actual.get());
     }
 
     @Test public void packagedPageLoadsCssScriptsAndNativeReadyCallback() throws Exception {

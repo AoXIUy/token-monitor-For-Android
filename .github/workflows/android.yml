@@ -54,7 +54,11 @@ jobs:
           cores: 4
           ram-size: 4096M
           heap-size: 512M
-          script: bash ./gradlew connectedDebugAndroidTest
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP || true
+            adb shell wm dismiss-keyguard || true
+            adb shell svc power stayon true || true
+            bash ./gradlew connectedDebugAndroidTest
       - name: Annotate failed Android instrumentation tests
         if: failure()
         shell: bash
