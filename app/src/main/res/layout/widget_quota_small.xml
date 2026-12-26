@@ -5,38 +5,43 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_background"
-    android:paddingStart="12dp"
-    android:paddingTop="3dp"
-    android:paddingEnd="6dp"
-    android:paddingBottom="9dp">
+    android:paddingStart="10dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="6dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="28dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <TextView
             android:includeFontPadding="false"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
+            android:gravity="center_vertical|start"
             android:text="@string/widget_quota_short_title"
             android:textColor="#B7EAD4"
             android:textSize="11sp"
             android:textStyle="bold"
             android:letterSpacing="0.02"
             android:maxLines="1"
-            android:ellipsize="end" />
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="11sp"
+            android:autoSizeStepGranularity="1sp" />
         <FrameLayout
             android:id="@+id/widget_refresh"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="4dp"
             android:contentDescription="@string/widget_refresh_description">
             <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:layout_gravity="center"
-                android:padding="7.5dp"
+                android:padding="6.5dp"
                 android:scaleType="fitCenter"
                 android:background="@drawable/widget_icon_button"
                 android:src="@drawable/widget_refresh"
@@ -44,38 +49,23 @@
         </FrameLayout>
     </LinearLayout>
 
-    <LinearLayout
+    <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="vertical">
-        <TextView
-            android:id="@+id/widget_quota_headline"
-            android:includeFontPadding="false"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/widget_placeholder"
-            android:textColor="#EEF5FB"
-            android:textSize="17sp"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-medium"
-            android:fontFeatureSettings="tnum"
-            android:maxLines="1"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="13sp"
-            android:autoSizeMaxTextSize="17sp"
-            android:autoSizeStepGranularity="1sp" />
+        android:layout_weight="1">
 
         <LinearLayout
             android:id="@+id/widget_quota_row_1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
+            android:layout_alignParentBottom="true"
+            android:layout_marginBottom="2dp"
             android:orientation="vertical">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:baselineAligned="false"
                 android:orientation="horizontal">
                 <TextView
                     android:id="@+id/widget_quota_1_label"
@@ -97,6 +87,7 @@
                     android:text="@string/widget_placeholder"
                     android:textColor="#73BDF5"
                     android:textSize="11sp"
+                    android:textStyle="bold"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1" />
             </LinearLayout>
@@ -120,17 +111,42 @@
                 android:visibility="gone"
                 android:progressDrawable="@drawable/widget_progress_warn" />
         </LinearLayout>
-    </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_quota_headline"
+            android:includeFontPadding="false"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_alignParentTop="true"
+            android:layout_above="@id/widget_quota_row_1"
+            android:gravity="center_vertical|start"
+            android:text="@string/widget_placeholder"
+            android:textColor="#EEF5FB"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeMaxTextSize="17sp"
+            android:autoSizeStepGranularity="1sp" />
+    </RelativeLayout>
 
     <TextView
         android:id="@+id/widget_updated"
         android:includeFontPadding="false"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="3dp"
+        android:layout_height="18dp"
+        android:layout_marginTop="2dp"
+        android:gravity="center_vertical|start"
         android:text="@string/widget_connect"
         android:textColor="#9AA5B4"
         android:textSize="11sp"
         android:maxLines="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="7sp"
+        android:autoSizeMaxTextSize="11sp"
+        android:autoSizeStepGranularity="1sp"
         android:ellipsize="end" />
 </LinearLayout>

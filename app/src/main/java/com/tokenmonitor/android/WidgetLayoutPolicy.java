@@ -33,6 +33,70 @@ final class WidgetLayoutPolicy {
         return Size.MEDIUM;
     }
 
+    static boolean isLargeFont(float fontScale) {
+        return Float.isFinite(fontScale) && fontScale >= 1.2f;
+    }
+
+    static boolean shouldHideTokenUnit(Size size, float fontScale) {
+        return size == Size.SMALL && isLargeFont(fontScale);
+    }
+
+    static boolean shouldUseCompactQuotaValue(Size size, float fontScale) {
+        return size == Size.SMALL && isLargeFont(fontScale);
+    }
+
+    static boolean shouldUseCompactCostLabel(Kind kind, Size size, float fontScale) {
+        return kind == Kind.TODAY && size == Size.MEDIUM && isLargeFont(fontScale);
+    }
+
+    static boolean shouldUseCompactQuotaBrand(Size size, float fontScale) {
+        return size == Size.MEDIUM || isLargeFont(fontScale);
+    }
+
+    static String compactBarPeriodText(int widthDp, float fontScale, boolean hasData,
+                                       boolean showBarError, String datePart, String todayFull,
+                                       String todayShort, String shortError) {
+        if (!hasData) return (widthDp > 0 && widthDp < 130) || isLargeFont(fontScale) ? todayShort : todayFull;
+        if (showBarError) {
+            return (widthDp > 0 && widthDp < 130) || isLargeFont(fontScale)
+                    ? shortError : datePart + " · " + shortError;
+        }
+        if (widthDp > 0 && widthDp < 130) return todayShort;
+        if (Float.isFinite(fontScale) && fontScale >= 1.4f && widthDp > 0 && widthDp < 160) return todayShort;
+        if (isLargeFont(fontScale)) return datePart + " " + todayShort;
+        return datePart + " · " + todayShort;
+    }
+
+    static String periodHeaderText(Kind kind, Size size, float fontScale, boolean hasData,
+                                   String datePart, String todayFull, String todayShort) {
+        if (!hasData) return kind == Kind.PERIODS ? todayShort : todayFull;
+        if (kind == Kind.PERIODS) {
+            return isLargeFont(fontScale) ? datePart + " " + todayShort : datePart + " · " + todayShort;
+        }
+        if (kind == Kind.TODAY && size == Size.LARGE) {
+            return isLargeFont(fontScale) ? datePart + " · " + todayShort : datePart + " · " + todayFull;
+        }
+        if (size == Size.SMALL) {
+            return isLargeFont(fontScale) ? datePart + " " + todayShort : datePart + " · " + todayShort;
+        }
+        return datePart + " · " + todayFull;
+    }
+
+    static String footerText(Size size, float fontScale, boolean connected, boolean failed,
+                             boolean auth, boolean hasData, String status, String shortSnapshotLabel,
+                             String timestamp) {
+        if (!hasData) return status;
+        if (size == Size.SMALL && isLargeFont(fontScale) && connected && !failed && !auth) {
+            return shortSnapshotLabel + " " + timestamp;
+        }
+        return status + " · " + timestamp;
+    }
+
+    static String quotaValueText(Size size, float fontScale, String value) {
+        if (shouldUseCompactQuotaValue(size, fontScale)) return value;
+        return value + " 已用";
+    }
+
     // Match the shared formatter's western units and rounded-unit promotion.
     static String compact(double value) {
         if (!Double.isFinite(value) || value < 0) return "—";

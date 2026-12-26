@@ -3,6 +3,7 @@ import { ArrowLeftRight, Check, Link2, Terminal } from 'lucide-react';
 import {
   inlinePlainText,
   parseMarkdown,
+  tableBlockToTsv,
   type MarkdownBlock,
   type MarkdownInline,
   type MarkdownTableAlignment,
@@ -251,6 +252,7 @@ const MarkdownTableBlockView: React.FC<MarkdownTableBlockViewProps> = ({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const columns = useMemo(() => analyzeTableColumns(block), [block]);
+  const tableTsv = useMemo(() => tableBlockToTsv(block), [block]);
 
   const updateScrollCue = useCallback(() => {
     const el = scrollRef.current;
@@ -348,15 +350,33 @@ const MarkdownTableBlockView: React.FC<MarkdownTableBlockViewProps> = ({
           />
         )}
       </div>
-      {hasOverflow && (
-        <div
-          aria-hidden="true"
-          className="flex items-center justify-end gap-1 px-1 text-[11px] text-[var(--tm-text-muted)] select-none"
-        >
-          <ArrowLeftRight className="w-3 h-3 opacity-80" />
-          <span>左右滑动查看完整表格</span>
-        </div>
-      )}
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        {hasOverflow ? (
+          <div
+            aria-hidden="true"
+            className="flex items-center gap-1 min-w-0 text-[11px] text-[var(--tm-text-muted)] select-none"
+          >
+            <ArrowLeftRight className="w-3 h-3 opacity-80 shrink-0" />
+            <span className="truncate">左右滑动查看完整表格</span>
+          </div>
+        ) : (
+          <span
+            aria-hidden="true"
+            className="text-[11px] text-[var(--tm-text-muted)] tabular-nums select-none"
+          >
+            {block.rows.length} 行 · {block.headers.length} 列
+          </span>
+        )}
+        <CopyButton
+          text={tableTsv}
+          ariaLabel="复制表格（制表符分隔文本）"
+          label="复制表格"
+          copiedLabel="已复制"
+          failedLabel="复制失败"
+          dataAttrs={{ 'data-copy-table': 'true' }}
+          className="min-h-[36px] px-2.5 py-1 text-[11px]"
+        />
+      </div>
     </div>
   );
 };

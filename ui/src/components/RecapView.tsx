@@ -39,6 +39,8 @@ import {
   tRecap,
 } from '../utils/recapI18n';
 import { computeRecapYearValues } from '../utils/recapValues';
+import { prefersReducedMotion } from '../utils/motion';
+import { usePrefersReducedMotion } from '../hooks/useReducedMotion';
 
 interface RecapViewProps {
   stats: MonitorStats | null;
@@ -140,14 +142,6 @@ function glyphPoints(text: string, font: string): Float32Array {
   out.set(fill);
   for (let i = 0; i < copies; i += 1) out.set(edge, fill.length + i * edge.length);
   return out;
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
 }
 
 /**
@@ -347,6 +341,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
   const [waitSec, setWaitSec] = useState(0);
   const [themeLight, setThemeLight] = useState(false);
   const [viewportTick, setViewportTick] = useState(0);
+  const reducedMotion = usePrefersReducedMotion();
 
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
@@ -731,8 +726,17 @@ export const RecapView: React.FC<RecapViewProps> = ({
     cur.guess = guess;
     cur.playing = playing;
     cur.live = isLiveCount;
-    cur.still = prefersReducedMotion();
-  }, [snap, field, fmt, chapter, chapterIndex, beat, beatsCount, isRevealed, guess, playing, isLiveCount]);
+    cur.still = reducedMotion;
+  }, [snap, field, fmt, chapter, chapterIndex, beat, beatsCount, isRevealed, guess, playing, isLiveCount, reducedMotion]);
+
+  // React immediately if the OS reduced-motion preference changes while Recap is open.
+  useEffect(() => {
+    animRef.current.still = reducedMotion;
+    if (reducedMotion && beatsCount > 1 && beat < beatsCount - 1) {
+      setBeat(beatsCount - 1);
+    }
+    stageRef.current?.wake?.();
+  }, [reducedMotion, beatsCount, beat]);
 
   // Measure quiet caption bounding box so particles dim cleanly behind copy.
   const measureCopyBox = useCallback(() => {
@@ -1300,7 +1304,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
       window.clearInterval(tickerRef.current);
       tickerRef.current = null;
     }
-    if (!playing || !prefersReducedMotion()) return;
+    if (!playing || !reducedMotion) return;
     tickerRef.current = window.setInterval(() => {
       if (!foreground || document.hidden) return;
       animRef.current.dwell += 0.25;
@@ -1322,7 +1326,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
         tickerRef.current = null;
       }
     };
-  }, [playing, foreground, goChapter, revealChapter]);
+  }, [playing, reducedMotion, foreground, goChapter, revealChapter]);
 
   // Feed particle field, glyph points, and palette whenever snapshot/theme updates.
   useEffect(() => {
@@ -1537,14 +1541,15 @@ export const RecapView: React.FC<RecapViewProps> = ({
       }
     };
     const stageTime = stageRef.current?.time ?? 0;
-    previewTimerRef.current = window.setTimeout(paint, stageTime > 1.5 ? 60 : 800);
+    const delayMs = reducedMotion ? 0 : stageTime > 1.5 ? 60 : 800;
+    previewTimerRef.current = window.setTimeout(paint, delayMs);
     return () => {
       if (previewTimerRef.current !== null) {
         window.clearTimeout(previewTimerRef.current);
         previewTimerRef.current = null;
       }
     };
-  }, [chapter, isFinaleAlone, snap, cardRatio, cardLight, cardCost, themeLight, makeCardCanvas]);
+  }, [chapter, isFinaleAlone, snap, cardRatio, cardLight, cardCost, themeLight, reducedMotion, makeCardCanvas]);
 
   const handleOpenCardModal = () => {
     try {

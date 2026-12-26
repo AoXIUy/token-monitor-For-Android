@@ -366,8 +366,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               id="reports-refresh"
               type="button"
               disabled={isLoading || !connected}
+              aria-busy={isLoading || undefined}
               onClick={() => onRefresh(reports.granularity, reports.periodKey || 'current')}
-              aria-label="刷新分析报告"
+              aria-label={isLoading ? '正在刷新分析报告' : '刷新分析报告'}
               className="tm-pressable min-h-[38px] px-2.5 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] disabled:opacity-45 whitespace-nowrap shrink-0"
             >
               <RefreshCw

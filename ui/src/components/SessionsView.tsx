@@ -16,6 +16,7 @@ import {
   SessionStatusResult,
 } from '../types/monitor';
 import { clientName, clientTone, formatDetailTokens, formatShortTime } from '../utils/formatters';
+import { prefersReducedMotion } from '../utils/motion';
 import { DeviceIcon } from './DeviceIcon';
 import {
   AnimatedCollapse,
@@ -164,6 +165,10 @@ function SessionAccordionPanel({
   useEffect(() => {
     if (open) {
       setMounted(true);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      setMounted(false);
       return;
     }
     const timer = window.setTimeout(() => setMounted(false), 240);

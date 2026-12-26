@@ -71,48 +71,55 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
             int minW = options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
             int minH = options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
             WidgetLayoutPolicy.Size size = WidgetLayoutPolicy.selectSize(kind, minW, minH);
-            manager.updateAppWidget(id, viewsFor(context, kind, size));
+            manager.updateAppWidget(id, viewsFor(context, kind, size, minW, minH));
         }
     }
 
     private static RemoteViews responsiveViews(Context context, WidgetLayoutPolicy.Kind kind) {
         Map<SizeF, RemoteViews> mapping = new LinkedHashMap<>();
         if (kind == WidgetLayoutPolicy.Kind.COMPACT) {
-            mapping.put(new SizeF(110f, 56f), viewsFor(context, kind, WidgetLayoutPolicy.Size.COMPACT_BAR));
-            mapping.put(new SizeF(140f, 118f), viewsFor(context, kind, WidgetLayoutPolicy.Size.SMALL));
-            mapping.put(new SizeF(250f, 170f), viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM));
+            mapping.put(new SizeF(110f, 56f), viewsFor(context, kind, WidgetLayoutPolicy.Size.COMPACT_BAR, 115, 60));
+            mapping.put(new SizeF(136f, 56f), viewsFor(context, kind, WidgetLayoutPolicy.Size.COMPACT_BAR, 140, 56));
+            mapping.put(new SizeF(140f, 118f), viewsFor(context, kind, WidgetLayoutPolicy.Size.SMALL, 150, 130));
+            mapping.put(new SizeF(250f, 170f), viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM, 250, 180));
         } else if (kind == WidgetLayoutPolicy.Kind.TODAY) {
-            mapping.put(new SizeF(140f, 115f), viewsFor(context, kind, WidgetLayoutPolicy.Size.SMALL));
-            mapping.put(new SizeF(250f, 160f), viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM));
-            mapping.put(new SizeF(250f, 240f), viewsFor(context, kind, WidgetLayoutPolicy.Size.LARGE));
+            mapping.put(new SizeF(140f, 115f), viewsFor(context, kind, WidgetLayoutPolicy.Size.SMALL, 150, 130));
+            mapping.put(new SizeF(250f, 160f), viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM, 250, 180));
+            mapping.put(new SizeF(250f, 240f), viewsFor(context, kind, WidgetLayoutPolicy.Size.LARGE, 280, 260));
         } else if (kind == WidgetLayoutPolicy.Kind.PERIODS) {
-            mapping.put(new SizeF(140f, 115f), viewsFor(context, kind, WidgetLayoutPolicy.Size.SMALL));
-            mapping.put(new SizeF(240f, 135f), viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM));
-            mapping.put(new SizeF(250f, 230f), viewsFor(context, kind, WidgetLayoutPolicy.Size.LARGE));
+            mapping.put(new SizeF(140f, 115f), viewsFor(context, kind, WidgetLayoutPolicy.Size.SMALL, 150, 130));
+            mapping.put(new SizeF(240f, 135f), viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM, 250, 140));
+            mapping.put(new SizeF(250f, 230f), viewsFor(context, kind, WidgetLayoutPolicy.Size.LARGE, 280, 250));
         } else {
-            mapping.put(new SizeF(140f, 115f), viewsFor(context, kind, WidgetLayoutPolicy.Size.SMALL));
-            mapping.put(new SizeF(240f, 155f), viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM));
-            mapping.put(new SizeF(250f, 230f), viewsFor(context, kind, WidgetLayoutPolicy.Size.LARGE));
+            mapping.put(new SizeF(140f, 115f), viewsFor(context, kind, WidgetLayoutPolicy.Size.SMALL, 150, 130));
+            mapping.put(new SizeF(240f, 155f), viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM, 250, 160));
+            mapping.put(new SizeF(250f, 230f), viewsFor(context, kind, WidgetLayoutPolicy.Size.LARGE, 280, 250));
         }
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 ? new RemoteViews(mapping)
-                : viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM);
+                : viewsFor(context, kind, WidgetLayoutPolicy.Size.MEDIUM, 0, 0);
     }
 
     static RemoteViews views(Context context) {
-        return viewsFor(context, WidgetLayoutPolicy.Kind.TODAY, WidgetLayoutPolicy.Size.MEDIUM);
+        return viewsFor(context, WidgetLayoutPolicy.Kind.TODAY, WidgetLayoutPolicy.Size.MEDIUM, 0, 0);
     }
 
     static RemoteViews views(Context context, WidgetLayoutPolicy.Kind kind, int widthDp, int heightDp) {
-        return viewsFor(context, kind, WidgetLayoutPolicy.selectSize(kind, widthDp, heightDp));
+        return viewsFor(context, kind, WidgetLayoutPolicy.selectSize(kind, widthDp, heightDp), widthDp, heightDp);
     }
 
     static RemoteViews viewsFor(Context context, WidgetLayoutPolicy.Kind kind, WidgetLayoutPolicy.Size size) {
+        return viewsFor(context, kind, size, 0, 0);
+    }
+
+    static RemoteViews viewsFor(Context context, WidgetLayoutPolicy.Kind kind, WidgetLayoutPolicy.Size size,
+                                int widthDp, int heightDp) {
         JSONObject snapshot = UsageWidgetStore.read(context);
         boolean connected = !new ConnectionStore(context).binding().isEmpty();
         long fetchedAt = snapshot.optLong("fetchedAt");
         boolean hasData = fetchedAt > 0;
         boolean failed = snapshot.optBoolean("failed");
+        float fontScale = context.getResources().getConfiguration().fontScale;
         String datePart = hasData ? new SimpleDateFormat("MM-dd", Locale.getDefault()).format(new Date(fetchedAt)) : "";
         String timestamp = hasData ? new SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(new Date(fetchedAt)) : "";
         boolean auth = snapshot.optBoolean("authentication");
@@ -120,23 +127,27 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
                 : auth ? context.getString(R.string.widget_authentication)
                 : failed ? context.getString(hasData ? R.string.widget_offline_snapshot : R.string.widget_offline)
                 : hasData ? context.getString(R.string.widget_snapshot) : context.getString(R.string.widget_waiting);
-        String updatedText = hasData ? status + " · " + timestamp : status;
+        String updatedText = WidgetLayoutPolicy.footerText(size, fontScale, connected, failed, auth, hasData,
+                status, context.getString(R.string.widget_snapshot_short), timestamp);
         int updatedColor = (connected && (failed || auth)) ? Color.rgb(241, 217, 115) : Color.rgb(163, 173, 187);
 
         RemoteViews views;
         if (kind == WidgetLayoutPolicy.Kind.COMPACT && size == WidgetLayoutPolicy.Size.COMPACT_BAR) {
             views = new RemoteViews(context.getPackageName(), R.layout.widget_compact_2x1);
             boolean showBarError = connected && (failed || auth);
-            views.setTextViewText(R.id.widget_period, hasData
-                    ? datePart + " · " + (showBarError ? status : context.getString(R.string.widget_today_short))
-                    : context.getString(R.string.widget_today));
+            String shortError = context.getString(auth ? R.string.widget_authentication_short : R.string.widget_offline_short);
+            views.setTextViewText(R.id.widget_period, WidgetLayoutPolicy.compactBarPeriodText(
+                    widthDp, fontScale, hasData, showBarError, datePart,
+                    context.getString(R.string.widget_today),
+                    context.getString(R.string.widget_today_short),
+                    shortError));
             views.setTextColor(R.id.widget_period,
                     hasData && showBarError ? Color.rgb(241, 217, 115) : Color.rgb(163, 173, 187));
             views.setTextViewText(R.id.widget_tokens, hasData ? snapshot.optString("tokens", "—") : "—");
-            String barSub = !connected ? context.getString(R.string.widget_connect)
-                    : showBarError && !hasData ? status
+            String barSub = !connected ? context.getString(R.string.widget_connect_short)
+                    : showBarError && !hasData ? shortError
                     : hasData ? snapshot.optString("cost", "—")
-                    : context.getString(R.string.widget_waiting);
+                    : context.getString(R.string.widget_waiting_short);
             views.setTextViewText(R.id.widget_cost, barSub);
             int barSubColor = showBarError ? Color.rgb(241, 217, 115)
                     : (!connected || !hasData || "—".equals(barSub)) ? Color.rgb(163, 173, 187)
@@ -147,19 +158,22 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
         }
 
         if (kind == WidgetLayoutPolicy.Kind.QUOTA) {
-            views = renderQuotaViews(context, snapshot, hasData, size, updatedText, updatedColor);
+            views = renderQuotaViews(context, snapshot, hasData, size, fontScale, updatedText, updatedColor);
             bindIntents(context, views, connected);
             return views;
         }
 
         if (size == WidgetLayoutPolicy.Size.SMALL) {
             views = new RemoteViews(context.getPackageName(), R.layout.widget_compact_2x2);
-            views.setTextViewText(R.id.widget_period, hasData
-                    ? datePart + " · " + context.getString(R.string.widget_today_short)
-                    : context.getString(R.string.widget_today));
+            views.setTextViewText(R.id.widget_period, WidgetLayoutPolicy.periodHeaderText(
+                    kind, size, fontScale, hasData, datePart,
+                    context.getString(R.string.widget_today),
+                    context.getString(R.string.widget_today_short)));
             views.setTextViewText(R.id.widget_tokens, hasData ? snapshot.optString("tokens", "—") : "—");
+            views.setViewVisibility(R.id.widget_tokens_unit,
+                    WidgetLayoutPolicy.shouldHideTokenUnit(size, fontScale) ? View.GONE : View.VISIBLE);
             views.setTextViewText(R.id.widget_cost_label, context.getString(
-                    snapshot.optBoolean("partialCost") ? R.string.widget_cost_partial : R.string.widget_cost_short));
+                    snapshot.optBoolean("partialCost") ? R.string.widget_cost_partial_compact : R.string.widget_cost_short));
             views.setTextViewText(R.id.widget_cost, hasData ? snapshot.optString("cost", "—") : "—");
             views.setTextViewText(R.id.widget_month_tokens, hasData ? snapshot.optString("monthTokens", "—") : "—");
             views.setTextViewText(R.id.widget_updated, updatedText);
@@ -173,9 +187,10 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
                     ? R.layout.widget_periods_large
                     : R.layout.widget_periods_medium;
             views = new RemoteViews(context.getPackageName(), layoutId);
-            views.setTextViewText(R.id.widget_period, hasData
-                    ? datePart + " · " + context.getString(R.string.widget_today_short)
-                    : context.getString(R.string.widget_today_short));
+            views.setTextViewText(R.id.widget_period, WidgetLayoutPolicy.periodHeaderText(
+                    kind, size, fontScale, hasData, datePart,
+                    context.getString(R.string.widget_today),
+                    context.getString(R.string.widget_today_short)));
             views.setTextViewText(R.id.widget_tokens, hasData ? snapshot.optString("tokens", "—") : "—");
             views.setTextViewText(R.id.widget_cost, hasData ? snapshot.optString("cost", "—") : "—");
             views.setTextViewText(R.id.widget_month_tokens, hasData ? snapshot.optString("monthTokens", "—") : "—");
@@ -210,12 +225,17 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_cost, hasData ? snapshot.optString("cost", "—") : "—");
         views.setTextViewText(R.id.widget_cache, hasData ? snapshot.optString("cache", "—") : "—");
         views.setTextViewText(R.id.widget_devices, hasData ? snapshot.optString("devices", "—") : "—");
+        boolean partialCost = snapshot.optBoolean("partialCost");
+        boolean compactCostLabel = WidgetLayoutPolicy.shouldUseCompactCostLabel(kind, size, fontScale);
         views.setTextViewText(R.id.widget_cost_label, context.getString(
-                snapshot.optBoolean("partialCost") ? R.string.widget_cost_partial : R.string.widget_cost));
+                compactCostLabel
+                        ? (partialCost ? R.string.widget_cost_partial_compact : R.string.widget_cost_compact)
+                        : (partialCost ? R.string.widget_cost_partial : R.string.widget_cost)));
         // Always date the snapshot: a delayed job must not present yesterday's reading as live usage.
-        views.setTextViewText(R.id.widget_period, hasData
-                ? datePart + " · " + context.getString(R.string.widget_today)
-                : context.getString(R.string.widget_today));
+        views.setTextViewText(R.id.widget_period, WidgetLayoutPolicy.periodHeaderText(
+                kind, size, fontScale, hasData, datePart,
+                context.getString(R.string.widget_today),
+                context.getString(R.string.widget_today_short)));
         if (size == WidgetLayoutPolicy.Size.LARGE) {
             String inTok = snapshot.optString("inputTokens", "—");
             String outTok = snapshot.optString("outputTokens", "—");
@@ -237,7 +257,8 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
     }
 
     private static RemoteViews renderQuotaViews(Context context, JSONObject snapshot, boolean hasData,
-                                                WidgetLayoutPolicy.Size size, String updatedText, int updatedColor) {
+                                                WidgetLayoutPolicy.Size size, float fontScale,
+                                                String updatedText, int updatedColor) {
         JSONArray quotas = snapshot.optJSONArray("quotas");
         int count = quotas == null ? 0 : quotas.length();
         int totalAccounts = snapshot.optInt("quotaAccounts", 0);
@@ -254,7 +275,8 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
             views.setTextColor(R.id.widget_quota_headline,
                     hasData && alertAccounts > 0 ? Color.rgb(241, 217, 115) : Color.rgb(238, 245, 251));
             bindQuotaRow(views, quotas, 0, R.id.widget_quota_row_1, R.id.widget_quota_1_label,
-                    R.id.widget_quota_1_value, R.id.widget_quota_1_bar, R.id.widget_quota_1_bar_warn, hasData);
+                    R.id.widget_quota_1_value, R.id.widget_quota_1_bar, R.id.widget_quota_1_bar_warn,
+                    hasData, size, fontScale);
             views.setTextViewText(R.id.widget_updated, updatedText);
             views.setTextColor(R.id.widget_updated, updatedColor);
             return views;
@@ -262,8 +284,12 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
 
         int layoutId = size == WidgetLayoutPolicy.Size.LARGE ? R.layout.widget_quota_large : R.layout.widget_quota_medium;
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutId);
+        views.setTextViewText(R.id.widget_quota_brand, context.getString(
+                WidgetLayoutPolicy.shouldUseCompactQuotaBrand(size, fontScale)
+                        ? R.string.widget_quota_short_title : R.string.widget_brand_quota));
         String headline = !hasData || totalAccounts == 0 ? ""
                 : "正常 " + healthyAccounts + "/" + totalAccounts + (alertAccounts > 0 ? " · 关注 " + alertAccounts : "");
+        views.setViewVisibility(R.id.widget_quota_headline, headline.isEmpty() ? View.GONE : View.VISIBLE);
         views.setTextViewText(R.id.widget_quota_headline, headline);
         views.setTextColor(R.id.widget_quota_headline,
                 alertAccounts > 0 ? Color.rgb(241, 217, 115) : Color.rgb(183, 234, 212));
@@ -271,12 +297,15 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
         boolean showEmpty = !hasData || count == 0;
         views.setViewVisibility(R.id.widget_quota_empty, showEmpty ? View.VISIBLE : View.GONE);
         bindQuotaRow(views, quotas, 0, R.id.widget_quota_row_1, R.id.widget_quota_1_label,
-                R.id.widget_quota_1_value, R.id.widget_quota_1_bar, R.id.widget_quota_1_bar_warn, hasData);
+                R.id.widget_quota_1_value, R.id.widget_quota_1_bar, R.id.widget_quota_1_bar_warn,
+                hasData, size, fontScale);
         bindQuotaRow(views, quotas, 1, R.id.widget_quota_row_2, R.id.widget_quota_2_label,
-                R.id.widget_quota_2_value, R.id.widget_quota_2_bar, R.id.widget_quota_2_bar_warn, hasData);
+                R.id.widget_quota_2_value, R.id.widget_quota_2_bar, R.id.widget_quota_2_bar_warn,
+                hasData, size, fontScale);
         if (size == WidgetLayoutPolicy.Size.LARGE) {
             bindQuotaRow(views, quotas, 2, R.id.widget_quota_row_3, R.id.widget_quota_3_label,
-                    R.id.widget_quota_3_value, R.id.widget_quota_3_bar, R.id.widget_quota_3_bar_warn, hasData);
+                    R.id.widget_quota_3_value, R.id.widget_quota_3_bar, R.id.widget_quota_3_bar_warn,
+                    hasData, size, fontScale);
             views.setTextViewText(R.id.widget_devices, hasData ? "设备 " + snapshot.optString("devices", "—") : "—");
         }
         views.setTextViewText(R.id.widget_updated, updatedText);
@@ -285,7 +314,8 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
     }
 
     private static void bindQuotaRow(RemoteViews views, JSONArray quotas, int index, int rowId,
-                                     int labelId, int valueId, int barOkId, int barWarnId, boolean hasData) {
+                                     int labelId, int valueId, int barOkId, int barWarnId,
+                                     boolean hasData, WidgetLayoutPolicy.Size size, float fontScale) {
         if (!hasData || quotas == null || index >= quotas.length()) {
             views.setViewVisibility(rowId, View.GONE);
             return;
@@ -301,7 +331,7 @@ public final class UsageWidgetProvider extends AppWidgetProvider {
         boolean warn = item.optBoolean("warn", false);
         boolean exhausted = WidgetLayoutPolicy.isQuotaExhausted(pct);
         boolean showWarn = warn || WidgetLayoutPolicy.isQuotaWarning(pct);
-        views.setTextViewText(valueId, item.optString("value", pct + "%") + " 已用");
+        views.setTextViewText(valueId, WidgetLayoutPolicy.quotaValueText(size, fontScale, item.optString("value", pct + "%")));
         int valueColor = exhausted ? Color.rgb(249, 164, 176)
                 : showWarn ? Color.rgb(241, 217, 115)
                 : Color.rgb(115, 189, 245);

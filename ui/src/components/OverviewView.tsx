@@ -52,6 +52,7 @@ import {
   providerName,
 } from '../utils/formatters';
 import { sha256Hex } from '../utils/limitsPrefs';
+import { scrollElementIntoView } from '../utils/motion';
 
 interface OverviewViewProps {
   stats: MonitorStats;
@@ -1697,8 +1698,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       data-overview-devices-jump="true"
                       onClick={() => {
                         onBreakdownChange('devices');
-                        breakdownSectionRef.current?.scrollIntoView({
-                          behavior: 'smooth',
+                        scrollElementIntoView(breakdownSectionRef.current, {
                           block: 'start',
                         });
                       }}

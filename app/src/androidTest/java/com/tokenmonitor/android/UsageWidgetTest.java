@@ -2,8 +2,12 @@ package com.tokenmonitor.android;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Rect;
+import android.text.Layout;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -12,6 +16,8 @@ import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import java.util.ArrayList;
+import java.util.List;
 import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
@@ -350,5 +356,286 @@ public final class UsageWidgetTest {
         JSONObject at81Summary = UsageWidgetSnapshot.project(at81, 2000L, 1900L, false);
         assertEquals(1, at81Summary.getInt("quotaAlerts"));
         assertTrue(at81Summary.getJSONArray("quotas").getJSONObject(0).getBoolean("warn"));
+    }
+
+    @Test public void allThirteenWidgetSizesFitWithoutClippingOrOverlapAcrossFontScales() throws Exception {
+        JSONObject source = stats();
+        JSONObject today = source.getJSONObject("periods").getJSONObject("today");
+        today.put("inputTokens", 380_000).put("outputTokens", 120_000)
+                .put("clients", new JSONObject()
+                        .put("claude", 1_900_000)
+                        .put("codex", 840_000)
+                        .put("cursor", 100_000));
+        source.getJSONObject("periods")
+                .put("month", new JSONObject().put("totalTokens", 48_200_000).put("costUsd", 164.20).put("unpricedTokens", 0))
+                .put("allTime", new JSONObject().put("totalTokens", 215_000_000).put("costUsd", 912.50));
+        source.put("devices", new JSONArray()
+                .put(new JSONObject().put("deviceId", "dev-1").put("hostname", "macbook").put("stale", false))
+                .put(new JSONObject().put("deviceId", "dev-2").put("hostname", "workstation").put("stale", true)));
+        source.put("historyPreview", new JSONObject().put("daily", new JSONArray()
+                .put(new JSONObject().put("date", "2026-11-01").put("tokens", 1_600_000))
+                .put(new JSONObject().put("date", "2026-11-02").put("tokens", 3_400_000))
+                .put(new JSONObject().put("date", "2026-11-03").put("tokens", 2_000_000))));
+        source.put("limits", new JSONObject().put("providers", new JSONArray()
+                .put(new JSONObject().put("provider", "claude").put("status", "ok").put("stale", false)
+                        .put("windows", new JSONArray().put(new JSONObject()
+                                .put("kind", "session").put("usedPercent", 88.0))))
+                .put(new JSONObject().put("provider", "codex").put("status", "ok").put("stale", false)
+                        .put("windows", new JSONArray().put(new JSONObject()
+                                .put("kind", "weekly").put("remainingPercent", 38.0))))));
+
+        long fetchedAt = java.time.LocalDate.of(2026, 11, 4).atStartOfDay(java.time.ZoneId.systemDefault())
+                .toInstant().toEpochMilli();
+        ConnectionStore store = new ConnectionStore(context);
+        store.save(new ConnectionSpec("https://widget.example.com", "test-secret", false));
+        assertTrue(UsageWidgetStore.publish(context, store.binding(), source, fetchedAt, 10));
+
+        final Object[][] matrix = new Object[][] {
+                {WidgetLayoutPolicy.Kind.COMPACT, 115, 60, new int[] {R.id.widget_period, R.id.widget_tokens, R.id.widget_cost}, new int[] {}},
+                {WidgetLayoutPolicy.Kind.COMPACT, 140, 56, new int[] {R.id.widget_period, R.id.widget_tokens, R.id.widget_cost}, new int[] {}},
+                {WidgetLayoutPolicy.Kind.COMPACT, 150, 130, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_month_tokens}, new int[] {}},
+                {WidgetLayoutPolicy.Kind.TODAY, 150, 130, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_month_tokens}, new int[] {}},
+                {WidgetLayoutPolicy.Kind.TODAY, 250, 180, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_cache, R.id.widget_devices}, new int[] {}},
+                {WidgetLayoutPolicy.Kind.TODAY, 280, 260, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_cache, R.id.widget_devices}, new int[] {R.id.widget_cache_bar}},
+                {WidgetLayoutPolicy.Kind.PERIODS, 250, 140, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_month_tokens, R.id.widget_month_cost, R.id.widget_all_tokens, R.id.widget_all_cost}, new int[] {}},
+                {WidgetLayoutPolicy.Kind.PERIODS, 260, 160, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_month_tokens, R.id.widget_month_cost, R.id.widget_all_tokens, R.id.widget_all_cost}, new int[] {}},
+                {WidgetLayoutPolicy.Kind.PERIODS, 280, 250, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_month_tokens, R.id.widget_month_cost, R.id.widget_all_tokens, R.id.widget_all_cost, R.id.widget_seven_day_tokens, R.id.widget_peak_tokens, R.id.widget_cache, R.id.widget_devices}, new int[] {}},
+                {WidgetLayoutPolicy.Kind.QUOTA, 150, 130, new int[] {R.id.widget_quota_headline, R.id.widget_quota_1_value}, new int[] {R.id.widget_quota_1_bar_warn}},
+                {WidgetLayoutPolicy.Kind.QUOTA, 250, 160, new int[] {R.id.widget_quota_headline, R.id.widget_quota_1_value, R.id.widget_quota_2_value}, new int[] {R.id.widget_quota_1_bar_warn, R.id.widget_quota_2_bar}},
+                {WidgetLayoutPolicy.Kind.QUOTA, 260, 175, new int[] {R.id.widget_quota_headline, R.id.widget_quota_1_value, R.id.widget_quota_2_value}, new int[] {R.id.widget_quota_1_bar_warn, R.id.widget_quota_2_bar}},
+                {WidgetLayoutPolicy.Kind.QUOTA, 280, 250, new int[] {R.id.widget_quota_headline, R.id.widget_quota_1_value, R.id.widget_quota_2_value, R.id.widget_devices}, new int[] {R.id.widget_quota_1_bar_warn, R.id.widget_quota_2_bar}}
+        };
+        final float[] fontScales = new float[] {1.0f, 1.15f, 1.3f, 1.5f};
+
+        final List<String> failures = new ArrayList<>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            for (float fs : fontScales) {
+                Configuration config = new Configuration(context.getResources().getConfiguration());
+                config.fontScale = fs;
+                Context scaled = context.createConfigurationContext(config);
+                float density = scaled.getResources().getDisplayMetrics().density;
+
+                for (Object[] entry : matrix) {
+                    WidgetLayoutPolicy.Kind kind = (WidgetLayoutPolicy.Kind) entry[0];
+                    int w = (Integer) entry[1];
+                    int h = (Integer) entry[2];
+                    int[] coreIds = (int[]) entry[3];
+                    int[] barIds = (int[]) entry[4];
+                    String tag = kind + " " + w + "x" + h + " fs=" + fs;
+
+                    View card = UsageWidgetProvider.views(scaled, kind, w, h)
+                            .apply(scaled, new FrameLayout(scaled));
+                    card.measure(
+                            View.MeasureSpec.makeMeasureSpec(Math.round(w * density), View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(Math.round(h * density), View.MeasureSpec.EXACTLY));
+                    card.layout(0, 0, card.getMeasuredWidth(), card.getMeasuredHeight());
+
+                    Rect cardContent = new Rect(
+                            card.getPaddingLeft(),
+                            card.getPaddingTop(),
+                            card.getWidth() - card.getPaddingRight(),
+                            card.getHeight() - card.getPaddingBottom());
+
+                    // 1) All visible non-empty TextViews must fit their rendered text layout height and stay within bounds.
+                    List<TextView> visibleTexts = new ArrayList<>();
+                    collectVisibleTextViews(card, visibleTexts);
+                    if (visibleTexts.isEmpty()) failures.add(tag + " rendered no visible texts");
+                    List<Rect> textBoxes = new ArrayList<>();
+                    for (TextView tv : visibleTexts) {
+                        if (tv.getWidth() <= 0 || tv.getHeight() <= 0) {
+                            failures.add(tag + " text '" + tv.getText() + "' zero size: " + tv.getWidth() + "x" + tv.getHeight());
+                            textBoxes.add(rectInRoot(tv, card));
+                            continue;
+                        }
+                        Layout layout = tv.getLayout();
+                        if (layout == null) {
+                            failures.add(tag + " text '" + tv.getText() + "' layout missing");
+                            textBoxes.add(rectInRoot(tv, card));
+                            continue;
+                        }
+                        int neededH = layout.getHeight() + tv.getPaddingTop() + tv.getPaddingBottom();
+                        if (tv.getHeight() < neededH) {
+                            failures.add(tag + " text '" + tv.getText() + "' vertically clipped: height="
+                                    + tv.getHeight() + " need=" + neededH + " lines=" + layout.getLineCount()
+                                    + " width=" + tv.getWidth());
+                        }
+
+                        Rect box = rectInRoot(tv, card);
+                        if (box.left < cardContent.left - 1
+                                || box.top < cardContent.top - 1
+                                || box.right > cardContent.right + 1
+                                || box.bottom > cardContent.bottom + 1) {
+                            failures.add(tag + " text '" + tv.getText() + "' out of card bounds: " + box + " vs " + cardContent);
+                        }
+                        for (int i = 0; i < textBoxes.size(); i++) {
+                            Rect other = textBoxes.get(i);
+                            boolean overlaps = box.left < other.right - 1 && box.right > other.left + 1
+                                    && box.top < other.bottom - 1 && box.bottom > other.top + 1;
+                            if (overlaps) {
+                                failures.add(tag + " text overlap between '" + tv.getText() + "' " + box
+                                        + " and '" + visibleTexts.get(i).getText() + "' " + other);
+                            }
+                        }
+                        textBoxes.add(box);
+                    }
+
+                    // 2) Core numbers, costs, and quota percentages must be visible and never ellipsized.
+                    for (int coreId : coreIds) {
+                        TextView core = card.findViewById(coreId);
+                        if (core == null || core.getVisibility() != View.VISIBLE || core.getText().length() == 0) {
+                            failures.add(tag + " missing/invisible core view id=" + coreId);
+                            continue;
+                        }
+                        Layout layout = core.getLayout();
+                        if (layout == null) {
+                            failures.add(tag + " core '" + core.getText() + "' layout missing");
+                            continue;
+                        }
+                        for (int line = 0; line < layout.getLineCount(); line++) {
+                            if (layout.getEllipsisCount(line) != 0) {
+                                failures.add(tag + " core text '" + core.getText() + "' ellipsized on line " + line);
+                            }
+                        }
+                    }
+
+                    // 3) Refresh action control must be fully visible, in bounds, accessible, and never clipped.
+                    View refresh = card.findViewById(R.id.widget_refresh);
+                    if (refresh == null || refresh.getVisibility() != View.VISIBLE) {
+                        failures.add(tag + " refresh missing/invisible");
+                    } else {
+                        if (refresh.getContentDescription() == null || refresh.getContentDescription().length() == 0) {
+                            failures.add(tag + " refresh missing contentDescription");
+                        }
+                        int minTouchPx = Math.round(24 * density);
+                        if (refresh.getWidth() < minTouchPx || refresh.getHeight() < minTouchPx) {
+                            failures.add(tag + " refresh too small: " + refresh.getWidth() + "x" + refresh.getHeight());
+                        }
+                        Rect refreshBox = rectInRoot(refresh, card);
+                        if (refreshBox.left < cardContent.left - 1
+                                || refreshBox.top < cardContent.top - 1
+                                || refreshBox.right > cardContent.right + 1
+                                || refreshBox.bottom > cardContent.bottom + 1) {
+                            failures.add(tag + " refresh out of bounds: " + refreshBox + " vs " + cardContent);
+                        }
+                        List<TextView> refreshLabels = new ArrayList<>();
+                        collectVisibleTextViews(refresh, refreshLabels);
+                        for (TextView rl : refreshLabels) {
+                            Layout rLayout = rl.getLayout();
+                            if (rLayout == null) {
+                                failures.add(tag + " refresh label layout missing");
+                                continue;
+                            }
+                            if (rLayout.getEllipsisCount(0) != 0) {
+                                failures.add(tag + " refresh label '" + rl.getText() + "' ellipsized");
+                            }
+                            int rTextWidth = (int) Math.ceil(rLayout.getLineWidth(0));
+                            int rAvailWidth = rl.getWidth() - rl.getPaddingLeft() - rl.getPaddingRight();
+                            if (rAvailWidth + 1 < rTextWidth) {
+                                failures.add(tag + " refresh label '" + rl.getText() + "' horizontally clipped: avail="
+                                        + rAvailWidth + " need=" + rTextWidth);
+                            }
+                        }
+                    }
+
+                    // 4) Progress bars must be visible and unclipped.
+                    for (int barId : barIds) {
+                        ProgressBar bar = card.findViewById(barId);
+                        if (bar == null || bar.getVisibility() != View.VISIBLE) {
+                            failures.add(tag + " missing/invisible progress bar");
+                            continue;
+                        }
+                        if (bar.getHeight() < Math.round(3 * density)) {
+                            failures.add(tag + " progress bar height too small: " + bar.getHeight());
+                        }
+                        Rect barBox = rectInRoot(bar, card);
+                        if (barBox.left < cardContent.left - 1
+                                || barBox.right > cardContent.right + 1
+                                || barBox.bottom > cardContent.bottom + 1) {
+                            failures.add(tag + " progress bar clipped: " + barBox + " vs " + cardContent);
+                        }
+                    }
+
+                    // 5) Footer (when present) must stay inside card padding.
+                    TextView footer = card.findViewById(R.id.widget_updated);
+                    if (footer != null && footer.getVisibility() == View.VISIBLE) {
+                        Rect footerBox = rectInRoot(footer, card);
+                        if (footerBox.bottom > cardContent.bottom + 1) {
+                            failures.add(tag + " footer clipped: " + footerBox + " vs " + cardContent);
+                        }
+                    }
+
+                    // 6) Explicit compact-degradation invariants on tight sizes / large font scales.
+                    if (kind == WidgetLayoutPolicy.Kind.COMPACT && w == 115 && h == 60) {
+                        String pText = ((TextView) card.findViewById(R.id.widget_period)).getText().toString();
+                        if (!"今日".equals(pText)) {
+                            failures.add(tag + " expected compact period '今日', got '" + pText + "'");
+                        }
+                    }
+                    if (kind == WidgetLayoutPolicy.Kind.COMPACT && w == 140 && h == 56) {
+                        String pText = ((TextView) card.findViewById(R.id.widget_period)).getText().toString();
+                        String expected = fs >= 1.4f ? "今日" : fs >= 1.2f ? "11-04 今日" : "11-04 · 今日";
+                        if (!expected.equals(pText)) {
+                            failures.add(tag + " expected compact 140x56 period '" + expected + "', got '" + pText + "'");
+                        }
+                    }
+                    if ((kind == WidgetLayoutPolicy.Kind.COMPACT || kind == WidgetLayoutPolicy.Kind.TODAY)
+                            && w == 150 && h == 130) {
+                        View unit = card.findViewById(R.id.widget_tokens_unit);
+                        int expectedVis = fs >= 1.2f ? View.GONE : View.VISIBLE;
+                        if (unit.getVisibility() != expectedVis) {
+                            failures.add(tag + " unexpected token unit visibility=" + unit.getVisibility());
+                        }
+                        String footerStr = ((TextView) card.findViewById(R.id.widget_updated)).getText().toString();
+                        boolean footerOk = fs >= 1.2f ? footerStr.startsWith("更新 ") : footerStr.startsWith("上次读取");
+                        if (!footerOk) {
+                            failures.add(tag + " unexpected small footer: " + footerStr);
+                        }
+                    }
+                    if (kind == WidgetLayoutPolicy.Kind.TODAY && w == 250 && h == 180) {
+                        String costLabel = ((TextView) card.findViewById(R.id.widget_cost_label)).getText().toString();
+                        String expected = fs >= 1.2f ? "费用" : "费用 · USD";
+                        if (!expected.equals(costLabel)) {
+                            failures.add(tag + " expected cost label '" + expected + "', got '" + costLabel + "'");
+                        }
+                    }
+                    if (kind == WidgetLayoutPolicy.Kind.QUOTA && w == 150 && h == 130) {
+                        String qVal = ((TextView) card.findViewById(R.id.widget_quota_1_value)).getText().toString();
+                        String expected = fs >= 1.2f ? "88%" : "88% 已用";
+                        if (!expected.equals(qVal)) {
+                            failures.add(tag + " expected quota value '" + expected + "', got '" + qVal + "'");
+                        }
+                    }
+                }
+            }
+        });
+        assertTrue("Widget layout failures (" + failures.size() + "):\n" + String.join("\n", failures), failures.isEmpty());
+    }
+
+    private static void collectVisibleTextViews(View view, List<TextView> out) {
+        if (view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof TextView tv) {
+            if (tv.getText() != null && tv.getText().length() > 0) {
+                out.add(tv);
+            }
+            return;
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                collectVisibleTextViews(vg.getChildAt(i), out);
+            }
+        }
+    }
+
+    private static Rect rectInRoot(View view, View root) {
+        int left = 0;
+        int top = 0;
+        View cur = view;
+        while (cur != null && cur != root) {
+            left += cur.getLeft();
+            top += cur.getTop();
+            if (!(cur.getParent() instanceof View)) break;
+            cur = (View) cur.getParent();
+        }
+        return new Rect(left, top, left + view.getWidth(), top + view.getHeight());
     }
 }

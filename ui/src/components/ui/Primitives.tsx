@@ -301,8 +301,13 @@ export function SegmentedControl<T extends string>({
 /* useCopyFeedback & CopyButton                                               */
 /* -------------------------------------------------------------------------- */
 
+export type CopyFeedbackStatus = 'idle' | 'copied' | 'failed';
+
 export function useCopyFeedback(durationMs = 1600) {
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    key: string;
+    status: Exclude<CopyFeedbackStatus, 'idle'>;
+  } | null>(null);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -314,21 +319,37 @@ export function useCopyFeedback(durationMs = 1600) {
   const copy = useCallback(
     async (text: string, key = 'default'): Promise<boolean> => {
       const ok = await copyTextToClipboard(text);
-      if (!ok) return false;
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      setCopiedKey(key);
+      setFeedback({ key, status: ok ? 'copied' : 'failed' });
       timerRef.current = window.setTimeout(() => {
-        setCopiedKey((prev) => (prev === key ? null : prev));
+        setFeedback((prev) => (prev && prev.key === key ? null : prev));
         timerRef.current = null;
       }, durationMs);
-      return true;
+      return ok;
     },
     [durationMs],
   );
 
-  const isCopied = useCallback((key = 'default') => copiedKey === key, [copiedKey]);
+  const copiedKey = feedback?.status === 'copied' ? feedback.key : null;
+  const failedKey = feedback?.status === 'failed' ? feedback.key : null;
 
-  return { copiedKey, isCopied, copy };
+  const isCopied = useCallback(
+    (key = 'default') => feedback?.status === 'copied' && feedback.key === key,
+    [feedback],
+  );
+
+  const isFailed = useCallback(
+    (key = 'default') => feedback?.status === 'failed' && feedback.key === key,
+    [feedback],
+  );
+
+  const getStatus = useCallback(
+    (key = 'default'): CopyFeedbackStatus =>
+      feedback && feedback.key === key ? feedback.status : 'idle',
+    [feedback],
+  );
+
+  return { copiedKey, failedKey, isCopied, isFailed, getStatus, copy };
 }
 
 export interface CopyButtonProps {
@@ -336,11 +357,14 @@ export interface CopyButtonProps {
   ariaLabel: string;
   label?: string;
   copiedLabel?: string;
+  failedLabel?: string;
   durationMs?: number;
   disabled?: boolean;
   id?: string;
   className?: string;
+  dataAttrs?: DataAttributes;
   onCopied?: () => void;
+  onCopyFailed?: () => void;
 }
 
 export const CopyButton: React.FC<CopyButtonProps> = ({
@@ -348,40 +372,61 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
   ariaLabel,
   label = '复制',
   copiedLabel = '已复制',
+  failedLabel = '复制失败',
   durationMs = 1600,
   disabled = false,
   id,
   className = '',
+  dataAttrs,
   onCopied,
+  onCopyFailed,
 }) => {
-  const { isCopied, copy } = useCopyFeedback(durationMs);
-  const copied = isCopied('btn');
+  const { getStatus, copy } = useCopyFeedback(durationMs);
+  const status = getStatus('btn');
+  const copied = status === 'copied';
+  const failed = status === 'failed';
 
   return (
-    <button
-      id={id}
-      type="button"
-      disabled={disabled || !text}
-      aria-label={ariaLabel}
-      onClick={async () => {
-        const ok = await copy(text, 'btn');
-        if (ok) onCopied?.();
-      }}
-      className={`tm-pressable inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 py-1.5 rounded-[10px] border text-[11.5px] font-semibold disabled:opacity-40 shrink-0 whitespace-nowrap ${
-        copied
-          ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
-          : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-accent-text)]'
-      } ${className}`}
-    >
-      <span key={copied ? 'check' : 'copy'} className="tm-pop-in inline-flex items-center justify-center shrink-0" aria-hidden="true">
-        {copied ? (
-          <Check className="w-3.5 h-3.5 text-[var(--tm-success)]" />
-        ) : (
-          <Copy className="w-3.5 h-3.5 text-[var(--tm-accent-text)]" />
-        )}
+    <span className="inline-flex items-center shrink-0">
+      <button
+        {...dataAttrs}
+        id={id}
+        type="button"
+        disabled={disabled || !text}
+        aria-label={ariaLabel}
+        data-copy-state={status}
+        onClick={async () => {
+          const ok = await copy(text, 'btn');
+          if (ok) onCopied?.();
+          else onCopyFailed?.();
+        }}
+        className={`tm-pressable inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 py-1.5 rounded-[10px] border text-[11.5px] font-semibold disabled:opacity-40 shrink-0 whitespace-nowrap ${
+          copied
+            ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
+            : failed
+              ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
+              : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-accent-text)]'
+        } ${className}`}
+      >
+        <span
+          key={status}
+          className="tm-pop-in inline-flex items-center justify-center shrink-0"
+          aria-hidden="true"
+        >
+          {copied ? (
+            <Check className="w-3.5 h-3.5 text-[var(--tm-success)]" />
+          ) : failed ? (
+            <AlertTriangle className="w-3.5 h-3.5 text-[var(--tm-danger)]" />
+          ) : (
+            <Copy className="w-3.5 h-3.5 text-[var(--tm-accent-text)]" />
+          )}
+        </span>
+        <span>{copied ? copiedLabel : failed ? failedLabel : label}</span>
+      </button>
+      <span className="sr-only" role="status" aria-live="polite">
+        {copied ? `${label}：${copiedLabel}` : failed ? `${label}：${failedLabel}` : ''}
       </span>
-      <span>{copied ? copiedLabel : label}</span>
-    </button>
+    </span>
   );
 };
 

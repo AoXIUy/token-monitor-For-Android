@@ -33,6 +33,7 @@ import type {
   AgManagerState,
 } from '../types/monitor';
 import { copyTextToClipboard, formatShortTime } from '../utils/formatters';
+import { scrollContainerTo } from '../utils/motion';
 import {
   Badge,
   EmptyState,
@@ -939,14 +940,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
             0,
             rail.scrollLeft + (btnRect.left - railRect.left) - (railRect.width - btnRect.width) / 2,
           );
-          const reducedMotion =
-            typeof window !== 'undefined' &&
-            window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-          if (typeof rail.scrollTo === 'function') {
-            rail.scrollTo({ left: targetLeft, behavior: reducedMotion ? 'auto' : 'smooth' });
-          } else {
-            rail.scrollLeft = targetLeft;
-          }
+          scrollContainerTo(rail, { left: targetLeft });
         }
       }
     }
@@ -1037,6 +1031,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
             id="ag-manager-refresh"
             onClick={onRefreshSnapshot}
             disabled={state.loading}
+            aria-busy={state.loading || undefined}
             aria-label={state.loading ? '正在刷新账号池快照' : '刷新账号池快照'}
             className="tm-pressable min-h-[40px] px-3 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-accent)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
           >

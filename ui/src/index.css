@@ -77,6 +77,7 @@
     --tm-ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
     --tm-dur-fast: 150ms;
     --tm-dur-base: 240ms;
+    --tm-dur-theme: 260ms;
     --tm-dur-slow: 360ms;
   }
 
@@ -934,40 +935,6 @@
     -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
   }
 
-  /* Scoped smooth transition during user-initiated theme changes */
-  .tm-theme-transitioning body,
-  .tm-theme-transitioning .glass-panel,
-  .tm-theme-transitioning .glass-panel-interactive,
-  .tm-theme-transitioning .glass-hero,
-  .tm-theme-transitioning .glass-inset,
-  .tm-theme-transitioning .glass-pill-bar,
-  .tm-theme-transitioning .tm-surface-elevated,
-  .tm-theme-transitioning .tm-chrome-bar,
-  .tm-theme-transitioning .bottom-nav,
-  .tm-theme-transitioning .tm-dialog,
-  .tm-theme-transitioning .tm-kpi-capsule,
-  .tm-theme-transitioning .tm-seg-track,
-  .tm-theme-transitioning .tm-brand-sigma,
-  .tm-theme-transitioning .tm-meter-track {
-    transition:
-      background-color var(--tm-dur-base) var(--tm-ease-smooth),
-      border-color var(--tm-dur-base) var(--tm-ease-smooth),
-      color var(--tm-dur-base) var(--tm-ease-smooth),
-      box-shadow var(--tm-dur-base) var(--tm-ease-smooth);
-  }
-
-  .tm-theme-transitioning .tm-seg-indicator,
-  .tm-theme-transitioning .tm-nav-indicator {
-    transition:
-      transform var(--tm-dur-base) var(--tm-ease-spring),
-      width var(--tm-dur-base) var(--tm-ease-spring),
-      opacity var(--tm-dur-fast) var(--tm-ease-smooth),
-      background-color var(--tm-dur-base) var(--tm-ease-smooth),
-      border-color var(--tm-dur-base) var(--tm-ease-smooth),
-      color var(--tm-dur-base) var(--tm-ease-smooth),
-      box-shadow var(--tm-dur-base) var(--tm-ease-smooth);
-  }
-
   /* ======================================================================== */
   /* Shared Whisper-Glass Surface Layering                                    */
   /* ======================================================================== */
@@ -1662,27 +1629,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  .tm-beacon-ring,
-  .tm-skeleton::after {
-    animation: none !important;
-    opacity: 0 !important;
-  }
-
-  .animate-spin {
-    animation-duration: 2.2s !important;
-    animation-iteration-count: infinite !important;
-  }
-}
-
 .tm-session-ring {
   display: inline-flex;
   align-items: center;
@@ -1704,4 +1650,80 @@
 .tm-session-ring--spin circle {
   stroke-dasharray: 78 22;
   stroke-dashoffset: 18;
+}
+
+/* Scoped 260ms color transition during user-initiated theme changes.
+   Unlayered so theme surface color transitions beat Tailwind transition utilities
+   while still yielding to the prefers-reduced-motion override directly below. */
+.tm-theme-transitioning body,
+.tm-theme-transitioning .glass-panel,
+.tm-theme-transitioning .glass-panel-interactive,
+.tm-theme-transitioning .glass-hero,
+.tm-theme-transitioning .glass-inset,
+.tm-theme-transitioning .glass-pill-bar,
+.tm-theme-transitioning .tm-surface-elevated,
+.tm-theme-transitioning .tm-chrome-bar,
+.tm-theme-transitioning .tm-dialog,
+.tm-theme-transitioning .tm-kpi-capsule,
+.tm-theme-transitioning .tm-seg-track,
+.tm-theme-transitioning .tm-brand-sigma,
+.tm-theme-transitioning .tm-meter-track {
+  transition:
+    background-color var(--tm-dur-theme) var(--tm-ease-smooth),
+    border-color var(--tm-dur-theme) var(--tm-ease-smooth),
+    color var(--tm-dur-theme) var(--tm-ease-smooth),
+    box-shadow var(--tm-dur-theme) var(--tm-ease-smooth);
+}
+
+.tm-theme-transitioning .bottom-nav {
+  transition:
+    transform 200ms var(--tm-ease-spring),
+    opacity 200ms var(--tm-ease-spring),
+    background-color var(--tm-dur-theme) var(--tm-ease-smooth),
+    border-color var(--tm-dur-theme) var(--tm-ease-smooth),
+    color var(--tm-dur-theme) var(--tm-ease-smooth),
+    box-shadow var(--tm-dur-theme) var(--tm-ease-smooth);
+}
+
+.tm-theme-transitioning .tm-seg-indicator,
+.tm-theme-transitioning .tm-nav-indicator {
+  transition:
+    transform var(--tm-dur-base) var(--tm-ease-spring),
+    width var(--tm-dur-base) var(--tm-ease-spring),
+    opacity var(--tm-dur-fast) var(--tm-ease-smooth),
+    background-color var(--tm-dur-theme) var(--tm-ease-smooth),
+    border-color var(--tm-dur-theme) var(--tm-ease-smooth),
+    color var(--tm-dur-theme) var(--tm-ease-smooth),
+    box-shadow var(--tm-dur-theme) var(--tm-ease-smooth);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  .tm-beacon-ring,
+  .tm-skeleton::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .animate-spin,
+  .animate-pulse,
+  .animate-ping,
+  .animate-bounce,
+  .tm-session-ring--spin svg {
+    animation: none !important;
+  }
+
+  .tm-pressable:active,
+  .glass-panel-interactive:active {
+    transform: none !important;
+  }
 }

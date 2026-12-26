@@ -78,6 +78,11 @@ const RE_ASCII_PUNCT = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
 const RE_WORD_CHAR = /[\p{L}\p{N}]/u;
 const RE_WHITESPACE = /\s/;
 const RE_CONTROL_OR_SPACE = /[\u0000-\u0020\u007f]/;
+const RE_TSV_BREAK_OR_TAB = /[\r\n\t]+/g;
+// Legitimate negative numbers, negative currency/percentages/units, or a bare hyphen placeholder.
+// Everything else starting with `=`, `+`, `-`, or `@` is neutralized against spreadsheet formula execution.
+const RE_SAFE_NEGATIVE_VALUE =
+  /^-(?:\s*[$¥€£]?\s*(?:(?:\d{1,3}(?:,\d{3})*|\d+)(?:\.\d+)?|\.\d+)(?:\s*(?:%|K|M|B|ms|s|m|h|tok\/s|tokens?))?)?$/i;
 
 /**
  * Normalize input to LF-delimited string.
@@ -203,6 +208,63 @@ export function inlinePlainText(inlines) {
     }
   }
   return out;
+}
+
+/**
+ * Neutralize untrusted spreadsheet formula prefixes (`=`, `+`, `@`, and non-numeric `-`)
+ * while preserving numeric semantics for legitimate negative values and plain hyphens.
+ * @param {string} value
+ * @returns {string}
+ */
+export function neutralizeSpreadsheetFormula(value) {
+  if (!value) return '';
+  const first = value[0];
+  if (first === '=' || first === '+' || first === '@') {
+    return `'${value}`;
+  }
+  if (first === '-' && !RE_SAFE_NEGATIVE_VALUE.test(value)) {
+    return `'${value}`;
+  }
+  return value;
+}
+
+/**
+ * Convert a single parsed table cell (`MarkdownInline[]`) into a spreadsheet-safe TSV field.
+ * @param {MarkdownInline[] | null | undefined} inlines
+ * @returns {string}
+ */
+export function formatTableCellForTsv(inlines) {
+  if (!Array.isArray(inlines) || inlines.length === 0) return '';
+  const plain = inlinePlainText(inlines)
+    .replace(RE_TSV_BREAK_OR_TAB, ' ')
+    .trim();
+  if (!plain) return '';
+  return neutralizeSpreadsheetFormula(plain);
+}
+
+/**
+ * Serialize a parsed GFM table block into tab-separated values (TSV) including headers,
+ * preserving exact row/column order without HTML tags, alignment delimiters, or UI chrome.
+ * @param {MarkdownTableBlock | null | undefined} block
+ * @returns {string}
+ */
+export function tableBlockToTsv(block) {
+  if (!block || block.type !== 'table' || !Array.isArray(block.headers) || block.headers.length === 0) {
+    return '';
+  }
+  const colCount = block.headers.length;
+  /** @type {string[]} */
+  const lines = [block.headers.map((cell) => formatTableCellForTsv(cell)).join('\t')];
+  const rows = Array.isArray(block.rows) ? block.rows : [];
+  for (const row of rows) {
+    /** @type {string[]} */
+    const cells = [];
+    for (let col = 0; col < colCount; col += 1) {
+      cells.push(formatTableCellForTsv(Array.isArray(row) ? row[col] : undefined));
+    }
+    lines.push(cells.join('\t'));
+  }
+  return lines.join('\n');
 }
 
 /**

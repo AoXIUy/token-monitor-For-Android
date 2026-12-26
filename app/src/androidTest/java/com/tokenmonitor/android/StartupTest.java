@@ -1353,6 +1353,74 @@ public final class StartupTest {
         }
     }
 
+    @Test public void markdownTableCopyWritesSafeTsvToAndroidClipboardAndSupportsIndependentTables() throws Exception {
+        awaitConnectionPage();
+        try (ServerSocket server = new ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))) {
+            Thread responder = new Thread(() -> {
+                while (!server.isClosed()) {
+                    try (Socket socket = server.accept()) {
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                        String first = reader.readLine();
+                        if (first == null) continue;
+                        String line;
+                        while ((line = reader.readLine()) != null && !line.isEmpty()) { /* drain */ }
+                        String body;
+                        if (first.contains("/api/reports/weekly/")) {
+                            body = "{\"ok\":true,\"report\":{\"schemaVersion\":1,\"reportId\":\"weekly:2026-W47\",\"granularity\":\"weekly\","
+                                    + "\"period\":{\"key\":\"2026-W47\",\"label\":\"2026-W47\",\"startDate\":\"2026-11-16\",\"endDate\":\"2026-11-22\",\"generatedAt\":\"2026-11-16T14:00:00Z\"},"
+                                    + "\"summary\":{\"totalTokens\":5000,\"knownCostUsd\":0.15,\"cacheHitRatePct\":80,\"activeDays\":1,\"projectCount\":1},"
+                                    + "\"projects\":[],\"clients\":[],\"models\":[],\"devices\":[],\"timeline\":[],\"signals\":[]},"
+                                    + "\"markdown\":\"# Weekly Tables\\n\\n| 项目 | Tokens | 差值 | 备注 |\\n| :--- | ---: | ---: | --- |\\n"
+                                    + "| **核心** | 5,000 | -$3.50 | `a \\\\| b` |\\n| 空单元格 |  | -12.5% | [文档](https://example.com) |\\n\\n"
+                                    + "## 公式测试\\n\\n| 键 | 原始值 |\\n| --- | --- |\\n| 注入 | =SUM(A1:A2) |\\n| 加法 | +1+1 |\"}";
+                        } else if (first.contains("/api/reports?")) {
+                            body = "{\"ok\":true,\"config\":{\"enabled\":true,\"daily\":true,\"weekly\":true,\"monthly\":true},"
+                                    + "\"reports\":[{\"reportId\":\"weekly:2026-W47\",\"granularity\":\"weekly\",\"periodKey\":\"2026-W47\","
+                                    + "\"label\":\"2026-W47\",\"startDate\":\"2026-11-16\",\"endDate\":\"2026-11-22\",\"totalTokens\":5000,\"knownCostUsd\":0.15,\"projectCount\":1}]}";
+                        } else {
+                            body = testStats(false);
+                        }
+                        byte[] payload = body.getBytes(StandardCharsets.UTF_8);
+                        socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                                + payload.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                        socket.getOutputStream().write(payload);
+                    } catch (java.net.SocketException ignored) {
+                    } catch (Exception error) {
+                        if (!server.isClosed()) throw new RuntimeException(error);
+                    }
+                }
+            }, "test-markdown-table-copy-hub");
+            responder.setDaemon(true);
+            responder.start();
+            try {
+                evaluate("window.HubNative.connect('http://127.0.0.1:" + server.getLocalPort() + "', 'table-copy-secret', true)");
+                awaitScript("document.querySelector('[data-open-report=\"weekly\"]')");
+                evaluate("document.querySelector('[data-open-report=\"weekly\"]').click()");
+                awaitScript("document.getElementById('page-title').textContent === '分析报告' && document.querySelector('[data-report-view-mode=\"markdown\"]')");
+                evaluate("document.querySelector('[data-report-view-mode=\"markdown\"]').click()");
+                awaitScript("document.querySelectorAll('#reports-markdown-rendered [data-copy-table=\"true\"]').length === 2");
+                assertEquals("true", evaluate("(() => {"
+                        + " const btns = document.querySelectorAll('#reports-markdown-rendered [data-copy-table=\"true\"]');"
+                        + " return btns.length === 2 && btns[0].textContent.includes('复制表格') && btns[1].textContent.includes('复制表格');"
+                        + " })()"));
+
+                // Click first table copy button: verify independent state and Android clipboard TSV
+                evaluate("document.querySelectorAll('#reports-markdown-rendered [data-copy-table=\"true\"]')[0].click()");
+                awaitScript("document.querySelectorAll('#reports-markdown-rendered [data-copy-table=\"true\"]')[0].dataset.copyState === 'copied'"
+                        + " && document.querySelectorAll('#reports-markdown-rendered [data-copy-table=\"true\"]')[1].dataset.copyState === 'idle'");
+                awaitClipboardText("项目\tTokens\t差值\t备注\n核心\t5,000\t-$3.50\ta | b\n空单元格\t\t-12.5%\t文档");
+
+                // Click second table copy button: verify formula neutralization in Android clipboard TSV
+                evaluate("document.querySelectorAll('#reports-markdown-rendered [data-copy-table=\"true\"]')[1].click()");
+                awaitScript("document.querySelectorAll('#reports-markdown-rendered [data-copy-table=\"true\"]')[1].dataset.copyState === 'copied'");
+                awaitClipboardText("键\t原始值\n注入\t'=SUM(A1:A2)\n加法\t'+1+1");
+            } finally {
+                server.close();
+                responder.join(5000);
+            }
+        }
+    }
+
     @Test public void upstream94MultiAccountPresentationAlibabaAndExactTrend() throws Exception {
         awaitConnectionPage();
         List<String> requests = Collections.synchronizedList(new ArrayList<>());

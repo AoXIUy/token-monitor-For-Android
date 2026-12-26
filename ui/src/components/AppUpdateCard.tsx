@@ -71,6 +71,7 @@ export function AppUpdateCard({ state, onSimulateCheck, onSimulateAutoToggle }: 
             id="check-app-update"
             type="button"
             disabled={!supported || state.checking}
+            aria-busy={state.checking || undefined}
             onClick={handleCheck}
             className="tm-pressable shrink-0 min-h-[44px] rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 border border-[var(--tm-accent-soft-border)] px-3.5 text-xs font-semibold text-[var(--tm-accent-text)] flex items-center gap-1.5 disabled:opacity-45 whitespace-nowrap"
           >

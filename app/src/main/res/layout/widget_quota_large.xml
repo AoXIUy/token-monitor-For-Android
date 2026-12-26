@@ -5,64 +5,76 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_background"
-    android:paddingHorizontal="14dp"
-    android:paddingVertical="11dp">
+    android:paddingHorizontal="13dp"
+    android:paddingVertical="9dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="28dp"
         android:gravity="center_vertical"
+        android:baselineAligned="false"
         android:orientation="horizontal">
         <TextView
-            android:includeFontPadding="false"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/widget_brand_quota"
-            android:textColor="#B7EAD4"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08"
-            android:maxLines="1" />
-        <TextView
-            android:id="@+id/widget_quota_headline"
+            android:id="@+id/widget_quota_brand"
             android:includeFontPadding="false"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:text="@string/widget_placeholder"
+            android:text="@string/widget_brand_quota"
             android:textColor="#B7EAD4"
             android:textSize="11sp"
-            android:fontFeatureSettings="tnum"
+            android:textStyle="bold"
+            android:letterSpacing="0.06"
             android:maxLines="1"
             android:ellipsize="end" />
         <LinearLayout
             android:id="@+id/widget_refresh"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:minWidth="70dp"
-            android:paddingHorizontal="10dp"
+            android:layout_marginStart="6dp"
+            android:minWidth="60dp"
+            android:paddingHorizontal="9dp"
             android:background="@drawable/widget_button"
             android:gravity="center"
             android:orientation="horizontal"
             android:contentDescription="@string/widget_refresh_description">
             <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
                 android:src="@drawable/widget_refresh"
                 android:importantForAccessibility="no" />
             <TextView
                 android:includeFontPadding="false"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
+                android:layout_marginStart="4dp"
                 android:text="@string/widget_refresh"
                 android:textColor="#9CD1F9"
                 android:textSize="11sp"
                 android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
                 android:importantForAccessibility="no" />
         </LinearLayout>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_quota_headline"
+        android:includeFontPadding="false"
+        android:layout_width="match_parent"
+        android:layout_height="18dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:gravity="center_vertical|start"
+        android:text="@string/widget_placeholder"
+        android:textColor="#B7EAD4"
+        android:textSize="11sp"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="7sp"
+        android:autoSizeMaxTextSize="11sp"
+        android:autoSizeStepGranularity="1sp"
+        android:ellipsize="end" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -87,14 +99,14 @@
             android:layout_height="wrap_content"
             android:background="@drawable/widget_inset_box"
             android:paddingHorizontal="10dp"
-            android:paddingVertical="7dp"
+            android:paddingVertical="6dp"
             android:orientation="vertical">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:baselineAligned="false" android:orientation="horizontal">
                 <TextView android:id="@+id/widget_quota_1_label" android:includeFontPadding="false" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/widget_placeholder" android:textColor="#EEF5FB" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
                 <TextView android:id="@+id/widget_quota_1_value" android:includeFontPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/widget_placeholder" android:textColor="#73BDF5" android:textSize="11sp" android:textStyle="bold" android:fontFeatureSettings="tnum" android:maxLines="1" />
             </LinearLayout>
-            <ProgressBar android:id="@+id/widget_quota_1_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_progress_sky" />
-            <ProgressBar android:id="@+id/widget_quota_1_bar_warn" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:visibility="gone" android:progressDrawable="@drawable/widget_progress_warn" />
+            <ProgressBar android:id="@+id/widget_quota_1_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_progress_sky" />
+            <ProgressBar android:id="@+id/widget_quota_1_bar_warn" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:visibility="gone" android:progressDrawable="@drawable/widget_progress_warn" />
         </LinearLayout>
 
         <LinearLayout
@@ -104,14 +116,14 @@
             android:layout_marginTop="6dp"
             android:background="@drawable/widget_inset_box"
             android:paddingHorizontal="10dp"
-            android:paddingVertical="7dp"
+            android:paddingVertical="6dp"
             android:orientation="vertical">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:baselineAligned="false" android:orientation="horizontal">
                 <TextView android:id="@+id/widget_quota_2_label" android:includeFontPadding="false" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/widget_placeholder" android:textColor="#EEF5FB" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
                 <TextView android:id="@+id/widget_quota_2_value" android:includeFontPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/widget_placeholder" android:textColor="#73BDF5" android:textSize="11sp" android:textStyle="bold" android:fontFeatureSettings="tnum" android:maxLines="1" />
             </LinearLayout>
-            <ProgressBar android:id="@+id/widget_quota_2_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_progress_sky" />
-            <ProgressBar android:id="@+id/widget_quota_2_bar_warn" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:visibility="gone" android:progressDrawable="@drawable/widget_progress_warn" />
+            <ProgressBar android:id="@+id/widget_quota_2_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_progress_sky" />
+            <ProgressBar android:id="@+id/widget_quota_2_bar_warn" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:visibility="gone" android:progressDrawable="@drawable/widget_progress_warn" />
         </LinearLayout>
 
         <LinearLayout
@@ -121,21 +133,21 @@
             android:layout_marginTop="6dp"
             android:background="@drawable/widget_inset_box"
             android:paddingHorizontal="10dp"
-            android:paddingVertical="7dp"
+            android:paddingVertical="6dp"
             android:orientation="vertical">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:baselineAligned="false" android:orientation="horizontal">
                 <TextView android:id="@+id/widget_quota_3_label" android:includeFontPadding="false" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/widget_placeholder" android:textColor="#EEF5FB" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
                 <TextView android:id="@+id/widget_quota_3_value" android:includeFontPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/widget_placeholder" android:textColor="#73BDF5" android:textSize="11sp" android:textStyle="bold" android:fontFeatureSettings="tnum" android:maxLines="1" />
             </LinearLayout>
-            <ProgressBar android:id="@+id/widget_quota_3_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_progress_sky" />
-            <ProgressBar android:id="@+id/widget_quota_3_bar_warn" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:visibility="gone" android:progressDrawable="@drawable/widget_progress_warn" />
+            <ProgressBar android:id="@+id/widget_quota_3_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_progress_sky" />
+            <ProgressBar android:id="@+id/widget_quota_3_bar_warn" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:visibility="gone" android:progressDrawable="@drawable/widget_progress_warn" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="5dp"
+        android:paddingTop="4dp"
         android:orientation="horizontal">
         <TextView
             android:id="@+id/widget_updated"

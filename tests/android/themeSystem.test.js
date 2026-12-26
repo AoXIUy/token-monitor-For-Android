@@ -195,3 +195,58 @@ test('AntigravityManagerView avoids hardcoded dark-only sky color overrides', ()
   );
   assert.equal(/\btext-sky-300\b/.test(agm), false, 'AntigravityManagerView.tsx must use semantic --tm-accent-text instead of text-sky-300');
 });
+
+test('theme transition duration is unified at 260ms across index.css and themes.ts without altering base motion duration', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'ui/src/index.css'), 'utf8');
+  const themesTs = fs.readFileSync(path.join(ROOT, 'ui/src/utils/themes.ts'), 'utf8');
+
+  const rootMotionBlock = extractCssBlock(css, /:root\s*\{/);
+  assert.match(rootMotionBlock, /--tm-dur-base:\s*240ms;/, 'Ordinary base motion duration must remain 240ms');
+  assert.match(rootMotionBlock, /--tm-dur-theme:\s*260ms;/, 'Theme transition token must be 260ms');
+
+  const themeTransitionBlock = extractCssBlock(
+    css,
+    /\.tm-theme-transitioning\s+body[\s\S]*?\.tm-theme-transitioning\s+\.tm-meter-track\s*\{/,
+  );
+  for (const prop of ['background-color', 'border-color', 'color', 'box-shadow']) {
+    assert.match(
+      themeTransitionBlock,
+      new RegExp(`${prop}\\s+var\\(--tm-dur-theme\\)`),
+      `.tm-theme-transitioning must transition ${prop} with var(--tm-dur-theme)`,
+    );
+  }
+  assert.equal(
+    themeTransitionBlock.includes('var(--tm-dur-base)'),
+    false,
+    '.tm-theme-transitioning surface colors must not fall back to --tm-dur-base',
+  );
+
+  const indicatorTransitionBlock = extractCssBlock(
+    css,
+    /\.tm-theme-transitioning\s+\.tm-seg-indicator,\s*\.tm-theme-transitioning\s+\.tm-nav-indicator\s*\{/,
+  );
+  for (const prop of ['background-color', 'border-color', 'color', 'box-shadow']) {
+    assert.match(
+      indicatorTransitionBlock,
+      new RegExp(`${prop}\\s+var\\(--tm-dur-theme\\)`),
+      `Indicator theme transition must use var(--tm-dur-theme) for ${prop}`,
+    );
+  }
+
+  const bottomNavTransitionBlock = extractCssBlock(
+    css,
+    /\.tm-theme-transitioning\s+\.bottom-nav\s*\{/,
+  );
+  for (const prop of ['background-color', 'border-color', 'color', 'box-shadow']) {
+    assert.match(
+      bottomNavTransitionBlock,
+      new RegExp(`${prop}\\s+var\\(--tm-dur-theme\\)`),
+      `.tm-theme-transitioning .bottom-nav must transition ${prop} with var(--tm-dur-theme)`,
+    );
+  }
+
+  assert.match(themesTs, /export\s+const\s+THEME_TRANSITION_MS\s*=\s*260;/);
+  assert.match(themesTs, /getPropertyValue\('--tm-dur-theme'\)/);
+  assert.match(themesTs, /clearThemeTransition/);
+  assert.match(themesTs, /else if \(changed \|\| prefersReducedMotion\(\)\)/);
+});

@@ -20,8 +20,10 @@
     <string name="widget_tokens_unit">tokens</string>
     <string name="widget_placeholder">—</string>
     <string name="widget_cost">费用 · USD</string>
+    <string name="widget_cost_compact">费用</string>
     <string name="widget_cost_short">今日费用</string>
     <string name="widget_cost_partial">费用小计 · USD</string>
+    <string name="widget_cost_partial_compact">费用小计</string>
     <string name="widget_cache_short">缓存占比</string>
     <string name="widget_devices_short">近期设备</string>
     <string name="widget_seven_day">近 7 日总量</string>
@@ -33,9 +35,14 @@
     <string name="widget_refresh">刷新</string>
     <string name="widget_refresh_description">刷新桌面微件数据</string>
     <string name="widget_connect">轻触卡片，连接 Hub</string>
+    <string name="widget_connect_short">未连接</string>
     <string name="widget_waiting">等待首次读取 · 可轻触刷新</string>
+    <string name="widget_waiting_short">等待数据</string>
     <string name="widget_snapshot">上次读取</string>
+    <string name="widget_snapshot_short">更新</string>
     <string name="widget_authentication">认证失败 · 请打开应用检查连接</string>
+    <string name="widget_authentication_short">认证失败</string>
     <string name="widget_offline_snapshot">刷新失败 · 保留快照</string>
     <string name="widget_offline">读取失败 · 轻触刷新重试</string>
+    <string name="widget_offline_short">刷新失败</string>
 </resources>

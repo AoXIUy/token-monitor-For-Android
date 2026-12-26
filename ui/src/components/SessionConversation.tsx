@@ -25,6 +25,7 @@ import {
   isTerminalConversationError,
 } from '../conversationState';
 import { formatFullTime, formatShortTime } from '../utils/formatters';
+import { prefersReducedMotion } from '../utils/motion';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import {
   AnimatedCollapse,
@@ -102,6 +103,10 @@ function EventGroupCollapse({
   useEffect(() => {
     if (open) {
       setMounted(true);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      setMounted(false);
       return;
     }
     const timer = window.setTimeout(() => setMounted(false), 240);

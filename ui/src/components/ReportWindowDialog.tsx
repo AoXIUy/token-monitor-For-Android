@@ -14,6 +14,7 @@ import { MonitorModel } from '../model/monitorModel';
 import { reportErrorLabel } from '../reportsState';
 import type { ReportGranularity, ReportsState } from '../types/monitor';
 import { formatExact, formatShortTime } from '../utils/formatters';
+import { scrollContainerTo } from '../utils/motion';
 import { parseMarkdown } from '../utils/markdown';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { Badge, CopyButton, EmptyState, InlineAlert, StatusBeacon } from './ui/Primitives';
@@ -186,12 +187,8 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
       const containerRect = container.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
       const top = container.scrollTop + (targetRect.top - containerRect.top) - 14;
-      const reducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-      container.scrollTo({
+      scrollContainerTo(container, {
         top: Math.max(0, top),
-        behavior: reducedMotion ? 'auto' : 'smooth',
       });
     });
   };

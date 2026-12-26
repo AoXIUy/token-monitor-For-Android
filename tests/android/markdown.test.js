@@ -486,4 +486,158 @@ test('MarkdownRenderer preserves WebView CSP/XSS invariants without raw HTML inj
   assert.match(source, /overflow-x-auto rounded-2xl border border-\[var\(--tm-border-default\)\] bg-\[var\(--tm-bg-table\)\]/);
   assert.match(source, /min-w-\[140px\]/);
   assert.match(source, /start=\{block\.start !== 1 \? block\.start : undefined\}/);
+  assert.match(source, /tableBlockToTsv\(block\)/);
+  assert.match(source, /label="复制表格"/);
+  assert.match(source, /failedLabel="复制失败"/);
+  assert.match(source, /'data-copy-table':\s*'true'/);
+});
+
+test('tableBlockToTsv exports simple and multi-row/column tables with Chinese, Unicode, currency, percentages, and empty cells', async () => {
+  const { parseMarkdown, tableBlockToTsv } = await markdownModule;
+
+  const simpleDoc = parseMarkdown([
+    '| Key | Value |',
+    '| --- | ---: |',
+    '| Tokens | 1,250 |',
+  ].join('\n'));
+  assert.equal(tableBlockToTsv(simpleDoc.blocks[0]), 'Key\tValue\nTokens\t1,250');
+
+  const richDoc = parseMarkdown([
+    '| 项目 🚀 | Tokens | 费用 | 同比 | 备注 |',
+    '| :--- | ---: | ---: | ---: | --- |',
+    '| 核心引擎 | 9,890,000 | $19.10 | 50.2% | 正常 ✓ |',
+    '| 边缘节点 | 1,200,000 | ¥38.17 | -12.5% |  |',
+    '| 空行测试 |  |  |  | — |',
+  ].join('\n'));
+  const table = richDoc.blocks[0];
+  assert.equal(table.type, 'table');
+  assert.equal(
+    tableBlockToTsv(table),
+    [
+      '项目 🚀\tTokens\t费用\t同比\t备注',
+      '核心引擎\t9,890,000\t$19.10\t50.2%\t正常 ✓',
+      '边缘节点\t1,200,000\t¥38.17\t-12.5%\t',
+      '空行测试\t\t\t\t—',
+    ].join('\n'),
+  );
+});
+
+test('tableBlockToTsv strips Markdown formatting cleanly and preserves escaped pipes, links, inline code, and breaks/tabs', async () => {
+  const { parseMarkdown, tableBlockToTsv, formatTableCellForTsv } = await markdownModule;
+
+  const md = [
+    '| **名称** | _表达式_ | 文档链接 | 说明 |',
+    '| :--- | :---: | :--- | --- |',
+    '| `alpha_1` | `a \\| b` | [查看文档](https://example.com/docs) | **加粗**与*斜体* _note_ \\| 保留竖线 |',
+    '| ~~旧项~~ | \\*星号\\* | [安全拦截](javascript:alert(1)) | 普通文本 |',
+  ].join('\n');
+
+  const doc = parseMarkdown(md);
+  assert.equal(
+    tableBlockToTsv(doc.blocks[0]),
+    [
+      '名称\t表达式\t文档链接\t说明',
+      'alpha_1\ta | b\t查看文档\t加粗与斜体 note | 保留竖线',
+      '旧项\t*星号*\t安全拦截\t普通文本',
+    ].join('\n'),
+  );
+
+  // Cell-internal hard breaks, newlines, and tabs collapse into spaces so columns/rows never split in spreadsheets
+  assert.equal(
+    formatTableCellForTsv([
+      { type: 'text', text: '第一行' },
+      { type: 'break' },
+      { type: 'text', text: '第二行\t带制表符\r\n第三行' },
+    ]),
+    '第一行 第二行 带制表符 第三行',
+  );
+  assert.equal(
+    formatTableCellForTsv([{ type: 'code', text: 'colA\tcolB\nline2' }]),
+    'colA colB line2',
+  );
+});
+
+test('neutralizeSpreadsheetFormula and tableBlockToTsv guard formula injection while keeping legitimate negative values numeric', async () => {
+  const { parseMarkdown, tableBlockToTsv, neutralizeSpreadsheetFormula, formatTableCellForTsv } =
+    await markdownModule;
+
+  // Formula-like payloads MUST be neutralized with a leading apostrophe
+  for (const payload of [
+    '=SUM(A1:A2)',
+    '=cmd|\' /C calc\'!A0',
+    '+1+1',
+    '+HYPERLINK("https://evil.test","x")',
+    '@SUM(1+1)*cmd',
+    '-1+1',
+    '-SUM(A1:B2)',
+    '-2+3+cmd|\' /C calc\'!A0',
+    '--flag',
+  ]) {
+    assert.equal(
+      neutralizeSpreadsheetFormula(payload),
+      `'${payload}`,
+      `Expected formula neutralization for ${payload}`,
+    );
+  }
+
+  // Leading whitespace/tab before formula character must still be caught
+  assert.equal(formatTableCellForTsv([{ type: 'text', text: '\t =1+1' }]), "'=1+1");
+  assert.equal(formatTableCellForTsv([{ type: 'text', text: '\n+SUM(A1:A2)' }]), "'+SUM(A1:A2)");
+
+  // Legitimate negative numbers, currency, percentages, units, and plain dash retain numeric semantics
+  for (const safeNegative of [
+    '-',
+    '-0',
+    '-42',
+    '-3.14',
+    '-.5',
+    '-1,234.56',
+    '-12.5%',
+    '-$12.46',
+    '-¥38.17',
+    '-€10.00',
+    '-£5.50',
+    '-1.2K',
+    '-3.4M',
+    '-5.2 tok/s',
+  ]) {
+    assert.equal(
+      neutralizeSpreadsheetFormula(safeNegative),
+      safeNegative,
+      `Expected legitimate negative value preserved: ${safeNegative}`,
+    );
+  }
+
+  // Multiple tables in one Markdown document serialize independently without cross-contamination
+  const multi = parseMarkdown([
+    '## 表一',
+    '| 指标 | 数值 |',
+    '| --- | ---: |',
+    '| 环比变化 | -14.2% |',
+    '| 净成本差 | -$3.50 |',
+    '',
+    '## 表二',
+    '| 来源 | 原始文本 |',
+    '| --- | --- |',
+    '| 公式风险 | =1+1 |',
+    '| 加号风险 | +2*3 |',
+    '| 正常文本 | <img id=unsafe-cell> |',
+  ].join('\n'));
+  const tables = multi.blocks.filter((b) => b.type === 'table');
+  assert.equal(tables.length, 2);
+  assert.equal(tableBlockToTsv(tables[0]), '指标\t数值\n环比变化\t-14.2%\n净成本差\t-$3.50');
+  assert.equal(
+    tableBlockToTsv(tables[1]),
+    "来源\t原始文本\n公式风险\t'=1+1\n加号风险\t'+2*3\n正常文本\t<img id=unsafe-cell>",
+  );
+  assert.equal(tableBlockToTsv(null), '');
+});
+
+test('CopyButton and useCopyFeedback expose explicit clipboard failure feedback without pretending success', () => {
+  const primitivesPath = path.resolve(__dirname, '../../ui/src/components/ui/Primitives.tsx');
+  const source = fs.readFileSync(primitivesPath, 'utf8');
+  assert.match(source, /status:\s*ok\s*\?\s*'copied'\s*:\s*'failed'/);
+  assert.match(source, /failedLabel\s*=\s*'复制失败'/);
+  assert.match(source, /data-copy-state=\{status\}/);
+  assert.match(source, /aria-live="polite"/);
 });

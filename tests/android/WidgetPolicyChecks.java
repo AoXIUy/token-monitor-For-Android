@@ -193,6 +193,40 @@ public final class WidgetPolicyChecks {
         history = WidgetLayoutPolicy.history(java.util.Map.of("2024-02-29", 5.0), java.time.LocalDate.parse("2024-03-01"));
         check(Double.valueOf(5).equals(history.sevenDayTokens));
 
+        check(!WidgetLayoutPolicy.isLargeFont(1.0f));
+        check(!WidgetLayoutPolicy.isLargeFont(1.15f));
+        check(WidgetLayoutPolicy.isLargeFont(1.2f));
+        check(WidgetLayoutPolicy.isLargeFont(1.3f));
+        check(WidgetLayoutPolicy.isLargeFont(1.5f));
+        check(!WidgetLayoutPolicy.isLargeFont(Float.NaN));
+
+        check(!WidgetLayoutPolicy.shouldHideTokenUnit(WidgetLayoutPolicy.Size.SMALL, 1.0f));
+        check(WidgetLayoutPolicy.shouldHideTokenUnit(WidgetLayoutPolicy.Size.SMALL, 1.3f));
+        check(!WidgetLayoutPolicy.shouldHideTokenUnit(WidgetLayoutPolicy.Size.MEDIUM, 1.3f));
+
+        check(!WidgetLayoutPolicy.shouldUseCompactQuotaValue(WidgetLayoutPolicy.Size.SMALL, 1.0f));
+        check(WidgetLayoutPolicy.shouldUseCompactQuotaValue(WidgetLayoutPolicy.Size.SMALL, 1.3f));
+        check(!WidgetLayoutPolicy.shouldUseCompactQuotaValue(WidgetLayoutPolicy.Size.MEDIUM, 1.3f));
+        check("88% 已用".equals(WidgetLayoutPolicy.quotaValueText(WidgetLayoutPolicy.Size.SMALL, 1.0f, "88%")));
+        check("88%".equals(WidgetLayoutPolicy.quotaValueText(WidgetLayoutPolicy.Size.SMALL, 1.3f, "88%")));
+        check("88% 已用".equals(WidgetLayoutPolicy.quotaValueText(WidgetLayoutPolicy.Size.MEDIUM, 1.3f, "88%")));
+
+        check(WidgetLayoutPolicy.shouldUseCompactCostLabel(WidgetLayoutPolicy.Kind.TODAY, WidgetLayoutPolicy.Size.MEDIUM, 1.3f));
+        check(!WidgetLayoutPolicy.shouldUseCompactCostLabel(WidgetLayoutPolicy.Kind.TODAY, WidgetLayoutPolicy.Size.MEDIUM, 1.0f));
+        check(WidgetLayoutPolicy.shouldUseCompactQuotaBrand(WidgetLayoutPolicy.Size.MEDIUM, 1.0f));
+        check(!WidgetLayoutPolicy.shouldUseCompactQuotaBrand(WidgetLayoutPolicy.Size.LARGE, 1.0f));
+        check(WidgetLayoutPolicy.shouldUseCompactQuotaBrand(WidgetLayoutPolicy.Size.LARGE, 1.3f));
+
+        check("今日".equals(WidgetLayoutPolicy.compactBarPeriodText(115, 1.0f, true, false, "11-04", "今日用量", "今日", "刷新失败")));
+        check("11-04 · 今日".equals(WidgetLayoutPolicy.compactBarPeriodText(140, 1.0f, true, false, "11-04", "今日用量", "今日", "刷新失败")));
+        check("11-04 今日".equals(WidgetLayoutPolicy.compactBarPeriodText(140, 1.3f, true, false, "11-04", "今日用量", "今日", "刷新失败")));
+        check("今日".equals(WidgetLayoutPolicy.compactBarPeriodText(140, 1.5f, true, false, "11-04", "今日用量", "今日", "刷新失败")));
+        check("刷新失败".equals(WidgetLayoutPolicy.compactBarPeriodText(115, 1.3f, true, true, "11-04", "今日用量", "今日", "刷新失败")));
+
+        check("上次读取 · 11-04 00:00".equals(WidgetLayoutPolicy.footerText(WidgetLayoutPolicy.Size.SMALL, 1.0f, true, false, false, true, "上次读取", "更新", "11-04 00:00")));
+        check("更新 11-04 00:00".equals(WidgetLayoutPolicy.footerText(WidgetLayoutPolicy.Size.SMALL, 1.3f, true, false, false, true, "上次读取", "更新", "11-04 00:00")));
+        check("上次读取 · 11-04 00:00".equals(WidgetLayoutPolicy.footerText(WidgetLayoutPolicy.Size.MEDIUM, 1.3f, true, false, false, true, "上次读取", "更新", "11-04 00:00")));
+
         System.out.println(checks + " widget policy checks passed");
     }
 }

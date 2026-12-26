@@ -43,6 +43,7 @@ import { allTimeProjectsStatsSignature } from './allTimeProjectsState.js';
 import { computeRecapInvite } from './recapState.js';
 import { useNativeMonitor } from './hooks/useNativeMonitor';
 import { resolveThemeId } from './utils/themes';
+import { scrollElementIntoView } from './utils/motion';
 import { MonitorModel } from './model/monitorModel';
 import { receiveNativeMessage } from './nativeState';
 import type {
@@ -407,7 +408,7 @@ function Dashboard({
 
   useEffect(() => {
     if (!revealAppUpdate || page !== 'settings') return;
-    document.getElementById('app-update')?.scrollIntoView({ block: 'start' });
+    scrollElementIntoView(document.getElementById('app-update'), { block: 'start' });
     setRevealAppUpdate(false);
   }, [page, revealAppUpdate]);
 
@@ -1270,8 +1271,9 @@ function Dashboard({
                 id="refresh"
                 type="button"
                 disabled={isRefreshing}
+                aria-busy={isRefreshing || undefined}
                 onClick={handleRefresh}
-                aria-label="刷新数据"
+                aria-label={isRefreshing ? '正在刷新数据' : '刷新数据'}
                 className="group tm-pressable w-11 h-11 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.93] flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] disabled:opacity-45 shrink-0"
               >
                 <RefreshCw

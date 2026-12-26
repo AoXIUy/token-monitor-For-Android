@@ -35,6 +35,7 @@ import {
   PeriodId,
 } from '../types/monitor';
 import { ALL_PERIOD_OPTIONS, PERIOD_LABELS } from '../utils/formatters';
+import { scrollElementIntoView } from '../utils/motion';
 import { CompletionSettingsCard } from './CompletionSettingsCard';
 import { AppUpdateCard } from './AppUpdateCard';
 import { ThemeStudioCard } from './ThemeStudioCard';
@@ -273,7 +274,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setPasteMode(false);
     setPemInput('');
     window.requestAnimationFrame(() => {
-      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      scrollElementIntoView(formRef.current, { block: 'nearest' });
     });
   };
 
@@ -292,7 +293,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setPasteMode(false);
     setPemInput('');
     window.requestAnimationFrame(() => {
-      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      scrollElementIntoView(formRef.current, { block: 'nearest' });
     });
   };
 

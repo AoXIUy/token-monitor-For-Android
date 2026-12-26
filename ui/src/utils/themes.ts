@@ -7,6 +7,11 @@ import {
   THEME_IDS,
   THEME_PREFERENCES,
 } from '../nativeState';
+import {
+  parseCssDurationMs,
+  prefersReducedMotion,
+  subscribeReducedMotion,
+} from './motion';
 
 export {
   DEFAULT_THEME_PREFERENCE,
@@ -165,8 +170,32 @@ export function detectBrowserSystemDark(): boolean {
   }
 }
 
-const THEME_TRANSITION_MS = 260;
+export const THEME_TRANSITION_MS = 260;
 let themeTransitionTimer: number | null = null;
+let reducedMotionUnsubscribe: (() => void) | null = null;
+
+function clearThemeTransition(root?: HTMLElement): void {
+  if (themeTransitionTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(themeTransitionTimer);
+    themeTransitionTimer = null;
+  }
+  if (reducedMotionUnsubscribe) {
+    reducedMotionUnsubscribe();
+    reducedMotionUnsubscribe = null;
+  }
+  const target = root ?? (typeof document !== 'undefined' ? document.documentElement : null);
+  target?.classList.remove('tm-theme-transitioning');
+}
+
+export function readThemeTransitionMs(root?: HTMLElement): number {
+  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+    return THEME_TRANSITION_MS;
+  }
+  const target = root ?? (typeof document !== 'undefined' ? document.documentElement : null);
+  if (!target) return THEME_TRANSITION_MS;
+  const raw = window.getComputedStyle(target).getPropertyValue('--tm-dur-theme');
+  return parseCssDurationMs(raw, THEME_TRANSITION_MS);
+}
 
 export function applyDocumentTheme(resolvedId: ThemeId, animate = false): void {
   if (typeof document === 'undefined') return;
@@ -174,19 +203,34 @@ export function applyDocumentTheme(resolvedId: ThemeId, animate = false): void {
   const light = isLightTheme(resolvedId);
   const colorMode = light ? 'light' : 'dark';
   const previous = root.dataset.theme;
+  const changed = previous !== resolvedId;
+  const shouldAnimate =
+    animate &&
+    Boolean(previous) &&
+    changed &&
+    typeof window !== 'undefined' &&
+    !prefersReducedMotion();
 
-  if (animate && previous && previous !== resolvedId && typeof window !== 'undefined') {
-    const reduceMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduceMotion) {
-      root.classList.add('tm-theme-transitioning');
+  if (shouldAnimate) {
+    const durationMs = readThemeTransitionMs(root);
+    if (durationMs > 0) {
       if (themeTransitionTimer !== null) window.clearTimeout(themeTransitionTimer);
+      root.classList.add('tm-theme-transitioning');
+      if (!reducedMotionUnsubscribe) {
+        reducedMotionUnsubscribe = subscribeReducedMotion((reduced) => {
+          if (reduced) clearThemeTransition(root);
+        });
+      }
       themeTransitionTimer = window.setTimeout(() => {
-        root.classList.remove('tm-theme-transitioning');
-        themeTransitionTimer = null;
-      }, THEME_TRANSITION_MS);
+        clearThemeTransition(root);
+      }, durationMs);
+    } else {
+      clearThemeTransition(root);
     }
+  } else if (changed || prefersReducedMotion()) {
+    // Only clear an active transition on an un-animated theme change or reduced motion;
+    // a follow-up React effect syncing the already-applied theme must not cancel it early.
+    clearThemeTransition(root);
   }
 
   root.dataset.theme = resolvedId;

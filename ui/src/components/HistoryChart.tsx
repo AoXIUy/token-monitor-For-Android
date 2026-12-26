@@ -3,6 +3,7 @@ import { Activity, BarChart3, TrendingUp } from 'lucide-react';
 import type { DailyHistoryRow } from '../types/monitor';
 import { MonitorModel } from '../model/monitorModel';
 import { formatExact } from '../utils/formatters';
+import { usePrefersReducedMotion } from '../hooks/useReducedMotion';
 import { SegmentedControl } from './ui/Primitives';
 
 export interface HistoryChartProps {
@@ -42,6 +43,7 @@ export function HistoryChart({
   const [internalMode, setInternalMode] = useState<'daily' | 'cumulative'>('daily');
   const [internalStyle, setInternalStyle] = useState<'line' | 'bar'>('line');
   const [scrubbing, setScrubbing] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
   const gradientId = useId().replace(/:/g, '');
   const frameRef = useRef<HTMLDivElement>(null);
   const scrubRef = useRef<{
@@ -408,7 +410,7 @@ export function HistoryChart({
                   y2={PLOT_BOTTOM}
                   style={{
                     transform: `translateX(${activePoint.x}px)`,
-                    transition: scrubbing ? 'none' : 'transform 220ms var(--tm-ease-spring)',
+                    transition: scrubbing || reducedMotion ? 'none' : 'transform 220ms var(--tm-ease-spring)',
                   }}
                   stroke="currentColor"
                   strokeOpacity="0.42"
@@ -463,7 +465,7 @@ export function HistoryChart({
                 <g
                   style={{
                     transform: `translate(${activePoint.x}px, ${activePoint.y}px)`,
-                    transition: scrubbing ? 'none' : 'transform 220ms var(--tm-ease-spring)',
+                    transition: scrubbing || reducedMotion ? 'none' : 'transform 220ms var(--tm-ease-spring)',
                   }}
                 >
                   <circle cx={0} cy={0} r={scrubbing ? '9' : '7.5'} fill="currentColor" fillOpacity="0.18" />
