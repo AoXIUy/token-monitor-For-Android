@@ -34,7 +34,6 @@ import type {
 } from '../types/monitor';
 import { copyTextToClipboard, formatShortTime } from '../utils/formatters';
 import {
-  AnimatedCollapse,
   Badge,
   EmptyState,
   InlineAlert,
@@ -761,32 +760,30 @@ function AccountCard({
         <p className="text-[11px] text-[var(--tm-text-muted)] py-0.5">暂无模型额度快照</p>
       )}
 
-      {/* Smoothly animated full per-model quota list */}
-      {models.length > 0 && (
-        <AnimatedCollapse open={expanded}>
-          <div className="rounded-[11px] glass-inset px-2.5 py-2 space-y-2 max-h-52 overflow-y-auto">
-            {models.map((model) => {
-              const pct = Math.max(0, Math.min(100, Math.round(model.percentage)));
-              const reset = formatCompactModelCountdown(model.resetTime, nowMs);
-              return (
-                <div key={model.name} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2 text-[11px] leading-snug">
-                    <span className="text-[var(--tm-text-primary)] truncate min-w-0 flex-1">
-                      {model.displayName || model.name}
+      {/* Conditionally mounted full per-model quota list with smooth entrance */}
+      {expanded && models.length > 0 && (
+        <div className="tm-chip-strip-enter rounded-[11px] glass-inset px-2.5 py-2 space-y-2 max-h-52 overflow-y-auto">
+          {models.map((model) => {
+            const pct = Math.max(0, Math.min(100, Math.round(model.percentage)));
+            const reset = formatCompactModelCountdown(model.resetTime, nowMs);
+            return (
+              <div key={model.name} className="space-y-1">
+                <div className="flex items-center justify-between gap-2 text-[11px] leading-snug">
+                  <span className="text-[var(--tm-text-primary)] truncate min-w-0 flex-1">
+                    {model.displayName || model.name}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap">
+                    {reset && <span className="text-[var(--tm-text-muted)]">{reset}</span>}
+                    <span className={`font-semibold font-mono-tabular ${quotaPercentTextClass(pct)}`}>
+                      {pct}%
                     </span>
-                    <span className="inline-flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap">
-                      {reset && <span className="text-[var(--tm-text-muted)]">{reset}</span>}
-                      <span className={`font-semibold font-mono-tabular ${quotaPercentTextClass(pct)}`}>
-                        {pct}%
-                      </span>
-                    </span>
-                  </div>
-                  <ProgressMeter percent={pct} tone={quotaMeterTone(pct)} heightClass="h-1" />
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        </AnimatedCollapse>
+                <ProgressMeter percent={pct} tone={quotaMeterTone(pct)} heightClass="h-1" />
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {/* Read-only footer action bar */}
