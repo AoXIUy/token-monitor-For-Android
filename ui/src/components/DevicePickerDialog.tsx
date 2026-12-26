@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Laptop, Server, X } from 'lucide-react';
 import { DeviceIcon } from './DeviceIcon';
-import { InlineAlert, SearchField } from './ui/Primitives';
+import { Badge, InlineAlert, SearchField, StatusBeacon } from './ui/Primitives';
 import { MonitorModel } from '../model/monitorModel';
 import type { MonitorStats, PageId, PeriodId } from '../types/monitor';
 import { formatShortTime, PERIOD_LABELS } from '../utils/formatters';
@@ -18,6 +18,17 @@ interface DevicePickerDialogProps {
   onOpenDevicesPage: () => void;
   onClose: () => void;
 }
+
+const STAGGER_CLASSES = [
+  'tm-stagger-1',
+  'tm-stagger-2',
+  'tm-stagger-3',
+  'tm-stagger-4',
+  'tm-stagger-5',
+  'tm-stagger-6',
+  'tm-stagger-7',
+  'tm-stagger-8',
+] as const;
 
 export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
   open,
@@ -127,33 +138,45 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%-2rem)] sm:max-w-[440px] max-h-[84dvh] rounded-t-[18px] sm:rounded-[16px] p-0 overflow-hidden overscroll-contain"
+      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%-2rem)] sm:max-w-[440px] max-h-[84dvh] rounded-t-[22px] sm:rounded-[18px] p-0 overflow-hidden overscroll-contain"
     >
       <div ref={sheetRef} tabIndex={-1} className="flex flex-col max-h-[84dvh] focus:outline-none">
-        {/* Unified Sticky Header */}
+        {/* Refined Sticky Bottom-Sheet Header */}
         <div className="shrink-0 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)]">
-          {/* Mobile bottom-sheet grabber */}
+          {/* Mobile bottom-sheet grabber pill */}
           <div
             aria-hidden="true"
-            className="w-9 h-1 rounded-full bg-[var(--tm-border-strong)] mx-auto mt-2.5 sm:hidden"
+            className="w-10 h-1 rounded-full bg-[var(--tm-border-strong)] mx-auto mt-2.5 sm:hidden"
           />
-          <div className="px-5 pt-3 pb-3 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Laptop className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
-                <h2 id="device-picker-title" className="text-base font-bold text-[var(--tm-text-primary)]">
+          <div className="px-4 sm:px-5 pt-3 pb-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span aria-hidden="true" className="tm-icon-badge w-9 h-9 rounded-[11px] shrink-0">
+                <Laptop className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h2
+                  id="device-picker-title"
+                  className="text-[15.5px] font-bold tracking-[-0.015em] text-[var(--tm-text-primary)] leading-snug"
+                >
                   选择统计设备
                 </h2>
+                <p className="inline-flex items-center gap-1.5 text-xs text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
+                  <StatusBeacon
+                    tone={activeCount > 0 ? 'success' : 'muted'}
+                    pulse={activeCount > 0 && open}
+                    size="sm"
+                  />
+                  <span>
+                    共 {devices.length} 台设备 · {activeCount} 台近期上报
+                  </span>
+                </p>
               </div>
-              <p className="text-xs text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
-                共 {devices.length} 台设备 · {activeCount} 台近期上报
-              </p>
             </div>
             <button
               type="button"
               aria-label="关闭设备选择"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
+              className="tm-pressable min-h-[44px] min-w-[44px] -mr-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -175,7 +198,10 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
         )}
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 space-y-2.5">
+        <div
+          key={open ? 'picker-open' : 'picker-closed'}
+          className="flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 space-y-2.5"
+        >
           {isSelectedDeviceRemoved && (
             <InlineAlert
               tone="amber"
@@ -183,7 +209,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                 <button
                   type="button"
                   onClick={() => choose('')}
-                  className="min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] active:scale-[0.97] transition-all shrink-0 whitespace-nowrap"
+                  className="tm-pressable min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] shrink-0 whitespace-nowrap"
                 >
                   切回全部
                 </button>
@@ -202,23 +228,29 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
               data-device-option=""
               aria-pressed={selectedDeviceId === ''}
               onClick={() => choose('')}
-              className={`w-full text-left rounded-[11px] p-3.5 border transition-all active:scale-[0.99] ${
+              className={`tm-enter-up tm-stagger-1 tm-pressable w-full text-left rounded-[14px] p-3.5 border ${
                 selectedDeviceId === ''
-                  ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)]'
-                  : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-subtle)]'
+                  ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] ring-1 ring-[var(--tm-border-accent)] shadow-[var(--tm-shadow-panel)]'
+                  : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0">
+                  <div
+                    className={`w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0 transition-colors ${
+                      selectedDeviceId === ''
+                        ? 'bg-[var(--tm-bg-surface)]/80 border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] shadow-[var(--tm-shadow-panel)]'
+                        : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                    }`}
+                  >
                     <Server className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-[var(--tm-text-primary)] flex items-center gap-2 flex-wrap">
                       <span>全部设备</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] text-[11px] tabular-nums text-[var(--tm-text-secondary)]">
+                      <Badge tone={selectedDeviceId === '' ? 'accent' : 'neutral'} size="xs">
                         {devices.length} 台汇总
-                      </span>
+                      </Badge>
                     </div>
                     <p className="text-[11.5px] text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
                       {page === 'limits'
@@ -232,26 +264,29 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                   </div>
                 </div>
                 {selectedDeviceId === '' && (
-                  <span className="w-6 h-6 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0">
-                    <Check className="w-3.5 h-3.5" />
+                  <span className="tm-pop-in w-6 h-6 rounded-full bg-[var(--tm-accent)] text-[var(--tm-text-inverse)] shadow-[var(--tm-shadow-panel)] flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
                   </span>
                 )}
               </div>
             </button>
           )}
 
-          {/* Individual devices */}
+          {/* Individual devices with staggered entrance */}
           {sortedDevices.length > 0 ? (
             <div className="space-y-2">
               {sortedDevices.map(
-                ({
-                  device: dev,
-                  tokens,
-                  cost,
-                  expired,
-                  providersCount,
-                  collectedLimits,
-                }) => {
+                (
+                  {
+                    device: dev,
+                    tokens,
+                    cost,
+                    expired,
+                    providersCount,
+                    collectedLimits,
+                  },
+                  rowIdx,
+                ) => {
                   const isSelected = selectedDeviceId === dev.deviceId;
                   const meta = [
                     dev.osName || dev.platform,
@@ -259,6 +294,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                   ]
                     .filter(Boolean)
                     .join(' · ');
+                  const staggerClass = STAGGER_CLASSES[Math.min(rowIdx + 1, STAGGER_CLASSES.length - 1)];
 
                   return (
                     <button
@@ -267,15 +303,21 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                       data-device-option={dev.deviceId}
                       aria-pressed={isSelected}
                       onClick={() => choose(dev.deviceId)}
-                      className={`w-full text-left rounded-[11px] p-3.5 border transition-all active:scale-[0.99] ${
+                      className={`tm-enter-up ${staggerClass} tm-pressable w-full text-left rounded-[14px] p-3.5 border ${
                         isSelected
-                          ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)]'
-                          : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-subtle)]'
+                          ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] ring-1 ring-[var(--tm-border-accent)] shadow-[var(--tm-shadow-panel)]'
+                          : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <div className="w-9 h-9 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0 mt-0.5">
+                          <div
+                            className={`w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                              isSelected
+                                ? 'bg-[var(--tm-bg-surface)]/80 border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] shadow-[var(--tm-shadow-panel)]'
+                                : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-subtle)] text-[var(--tm-accent-text)]'
+                            }`}
+                          >
                             <DeviceIcon kind={dev.deviceKind} className="w-4 h-4" />
                           </div>
                           <div className="min-w-0 flex-1">
@@ -292,30 +334,25 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${
-                              dev.stale
-                                ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
-                                : 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
-                            }`}
-                          >
-                            <i
-                              aria-hidden="true"
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                dev.stale ? 'bg-[var(--tm-warning)]' : 'bg-[var(--tm-success)]'
-                              }`}
+                          <Badge tone={dev.stale ? 'warning' : 'success'} size="xs">
+                            <StatusBeacon
+                              tone={dev.stale ? 'warning' : 'success'}
+                              pulse={!dev.stale && open}
+                              size="sm"
                             />
                             <span>{dev.stale ? '过期' : '在线'}</span>
-                          </span>
+                          </Badge>
                           {isSelected && (
-                            <span className="w-5 h-5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)]">
-                              <Check className="w-3 h-3" />
+                            <span className="tm-pop-in w-5 h-5 rounded-full bg-[var(--tm-accent)] text-[var(--tm-text-inverse)] shadow-[var(--tm-shadow-panel)] flex items-center justify-center">
+                              <Check className="w-3 h-3" strokeWidth={2.5} />
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="mt-2.5 pt-2 border-t border-[var(--tm-border-subtle)] flex items-center justify-between gap-2 text-[11.5px] tabular-nums">
+                      <div className="tm-feathered-divider my-2.5" aria-hidden="true" />
+
+                      <div className="flex items-center justify-between gap-2 text-[11.5px] tabular-nums">
                         <span className="text-[var(--tm-text-secondary)]">
                           {page === 'limits' ? (
                             providersCount > 0 ? (
@@ -354,7 +391,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
               )}
             </div>
           ) : (
-            <p className="text-center text-xs text-[var(--tm-text-muted)] py-5">
+            <p className="text-center text-xs text-[var(--tm-text-muted)] py-6">
               {search.trim() ? '没有匹配的设备' : '暂无已上报的采集设备'}
             </p>
           )}
@@ -368,7 +405,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
               onClose();
               onOpenDevicesPage();
             }}
-            className="w-full min-h-[44px] rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center justify-center gap-1.5 active:scale-[0.985] transition-all"
+            className="tm-pressable w-full min-h-[44px] rounded-[11px] bg-[var(--tm-bg-surface)] hover:bg-[var(--tm-bg-surface-elevated)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] shadow-[var(--tm-shadow-panel)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center justify-center gap-1.5"
           >
             <span>查看全部设备详细状态</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

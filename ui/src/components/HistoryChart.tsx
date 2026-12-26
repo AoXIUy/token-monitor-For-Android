@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { Activity, BarChart3, TrendingUp } from 'lucide-react';
 import type { DailyHistoryRow } from '../types/monitor';
 import { MonitorModel } from '../model/monitorModel';
@@ -18,11 +18,11 @@ export interface HistoryChartProps {
 }
 
 const VIEW_WIDTH = 320;
-const VIEW_HEIGHT = 124;
+const VIEW_HEIGHT = 126;
 const PLOT_TOP = 14;
-const PLOT_BOTTOM = 110;
+const PLOT_BOTTOM = 112;
 const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
-const PLOT_LEFT = 40;
+const PLOT_LEFT = 42;
 const PLOT_RIGHT = 312;
 const PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
 
@@ -41,7 +41,24 @@ export function HistoryChart({
     exactTrendTokens ? formatExact(tokens) : MonitorModel.compact(tokens);
   const [internalMode, setInternalMode] = useState<'daily' | 'cumulative'>('daily');
   const [internalStyle, setInternalStyle] = useState<'line' | 'bar'>('line');
+  const [scrubbing, setScrubbing] = useState(false);
   const gradientId = useId().replace(/:/g, '');
+  const frameRef = useRef<HTMLDivElement>(null);
+  const scrubRef = useRef<{
+    active: boolean;
+    dragging: boolean;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastDate: string;
+  }>({
+    active: false,
+    dragging: false,
+    pointerId: -1,
+    startX: 0,
+    startY: 0,
+    lastDate: '',
+  });
 
   const mode = controlledMode ?? internalMode;
   const setMode = (next: 'daily' | 'cumulative') => {
@@ -130,6 +147,89 @@ export function HistoryChart({
     };
   });
 
+  const pickDateAtClientX = (clientX: number) => {
+    if (!onSelectDate || !frameRef.current || points.length <= 1) return;
+    const rect = frameRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const svgX = ((clientX - rect.left) / rect.width) * VIEW_WIDTH;
+
+    let nearestIdx = 0;
+    if (isBarMode) {
+      const ratio = Math.max(0, Math.min(0.9999, (svgX - PLOT_LEFT) / PLOT_WIDTH));
+      nearestIdx = Math.floor(ratio * dedupedTrend.length);
+    } else {
+      let bestDist = Infinity;
+      for (let i = 0; i < points.length; i += 1) {
+        const dist = Math.abs(points[i].x - svgX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearestIdx = i;
+        }
+      }
+    }
+
+    const nextDate = dedupedTrend[nearestIdx]?.date;
+    if (nextDate && nextDate !== scrubRef.current.lastDate) {
+      scrubRef.current.lastDate = nextDate;
+      onSelectDate(nextDate);
+    }
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!onSelectDate || points.length <= 1) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    scrubRef.current = {
+      active: true,
+      dragging: false,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastDate: activeRow?.date || '',
+    };
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = scrubRef.current;
+    if (!state.active || state.pointerId !== event.pointerId) return;
+    const dx = Math.abs(event.clientX - state.startX);
+    const dy = Math.abs(event.clientY - state.startY);
+    if (!state.dragging) {
+      if (dy > 10 && dy > dx) {
+        state.active = false;
+        return;
+      }
+      if (dx > 6 && dx >= dy) {
+        state.dragging = true;
+        setScrubbing(true);
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore synthetic pointers that cannot be captured
+        }
+      } else {
+        return;
+      }
+    }
+    pickDateAtClientX(event.clientX);
+  };
+
+  const endScrub = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = scrubRef.current;
+    if (!state.active || state.pointerId !== event.pointerId) return;
+    if (state.dragging) {
+      try {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        // Ignore release errors
+      }
+      setScrubbing(false);
+    }
+    state.active = false;
+    state.dragging = false;
+  };
+
   return (
     <div
       className={
@@ -151,7 +251,8 @@ export function HistoryChart({
           </div>
         )}
 
-        <div className={`flex items-center gap-1.5 flex-wrap ${embedded ? 'w-full justify-between' : ''}`}>
+        {/* Unified neutral sliding-pill segmented controls across all 6 dark/light themes */}
+        <div className={`flex items-center gap-2 flex-wrap ${embedded ? 'w-full justify-between' : ''}`}>
           {embedded && (
             <SegmentedControl<'line' | 'bar'>
               size="sm"
@@ -189,7 +290,7 @@ export function HistoryChart({
 
           <SegmentedControl<'daily' | 'cumulative'>
             size="sm"
-            tone="accent"
+            tone="neutral"
             fullWidth={false}
             ariaLabel="历史趋势显示方式"
             value={mode}
@@ -202,10 +303,20 @@ export function HistoryChart({
         </div>
       </div>
 
-      {/* Aspect-locked interactive chart frame so SVG text & circle markers stay undistorted */}
-      <div className="relative w-full aspect-[320/124] select-none">
+      {/* Aspect-locked interactive chart frame with tactile horizontal scrubbing */}
+      <div
+        ref={frameRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endScrub}
+        onPointerCancel={endScrub}
+        className={`relative w-full aspect-[320/126] select-none touch-pan-y rounded-[12px] ${
+          scrubbing ? 'cursor-ew-resize' : ''
+        }`}
+      >
         <svg
-          className="history-chart w-full h-full overflow-visible block"
+          key={`${chartStyle}-${mode}`}
+          className="history-chart tm-enter-fade w-full h-full overflow-visible block"
           style={{ color: seriesColor }}
           viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
           role="img"
@@ -215,7 +326,8 @@ export function HistoryChart({
         >
           <defs>
             <linearGradient id={`history-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+              <stop offset="58%" stopColor="currentColor" stopOpacity="0.08" />
               <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
             </linearGradient>
           </defs>
@@ -234,7 +346,7 @@ export function HistoryChart({
           {peak > 0 && (
             <>
               <text
-                x={PLOT_LEFT - 5}
+                x={PLOT_LEFT - 6}
                 y={PLOT_TOP + 3.5}
                 textAnchor="end"
                 fill="var(--tm-chart-axis)"
@@ -244,11 +356,11 @@ export function HistoryChart({
                 {MonitorModel.compact(peak)}
               </text>
               <text
-                x={PLOT_LEFT - 5}
+                x={PLOT_LEFT - 6}
                 y={midY + 3.5}
                 textAnchor="end"
                 fill="var(--tm-chart-axis)"
-                fillOpacity="0.88"
+                fillOpacity="0.86"
                 fontSize="9.5"
                 fontFamily="var(--font-mono)"
               >
@@ -257,11 +369,11 @@ export function HistoryChart({
             </>
           )}
           <text
-            x={PLOT_LEFT - 5}
+            x={PLOT_LEFT - 6}
             y={PLOT_BOTTOM + 3.5}
             textAnchor="end"
             fill="var(--tm-chart-axis)"
-            fillOpacity="0.88"
+            fillOpacity="0.86"
             fontSize="9.5"
             fontFamily="var(--font-mono)"
           >
@@ -290,13 +402,17 @@ export function HistoryChart({
 
               {activePoint && (
                 <line
-                  x1={activePoint.x}
+                  x1={0}
                   y1={PLOT_TOP}
-                  x2={activePoint.x}
+                  x2={0}
                   y2={PLOT_BOTTOM}
+                  style={{
+                    transform: `translateX(${activePoint.x}px)`,
+                    transition: scrubbing ? 'none' : 'transform 220ms var(--tm-ease-spring)',
+                  }}
                   stroke="currentColor"
-                  strokeOpacity="0.34"
-                  strokeWidth="1"
+                  strokeOpacity="0.42"
+                  strokeWidth="1.25"
                   strokeDasharray="2 3"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -309,7 +425,7 @@ export function HistoryChart({
                   x2={PLOT_RIGHT}
                   y2={points[0].y}
                   stroke="currentColor"
-                  strokeOpacity="0.38"
+                  strokeOpacity="0.4"
                   strokeWidth="1.5"
                   strokeDasharray="3 4"
                   vectorEffect="non-scaling-stroke"
@@ -319,7 +435,7 @@ export function HistoryChart({
                   d={line}
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="2.25"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
@@ -329,38 +445,39 @@ export function HistoryChart({
               {points.map((point, index) => {
                 const isSelected = index === resolvedIndex;
                 const row = dedupedTrend[index];
+                if (isSelected) return null;
                 return (
-                  <g key={row.date}>
-                    {isSelected && (
-                      <>
-                        <circle
-                          cx={point.x}
-                          cy={point.y}
-                          r="6.5"
-                          fill="currentColor"
-                          fillOpacity="0.22"
-                        />
-                        <circle
-                          cx={point.x}
-                          cy={point.y}
-                          r="4"
-                          fill="var(--tm-bg-surface)"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        />
-                      </>
-                    )}
-                    {!isSelected && (
-                      <circle
-                        cx={point.x}
-                        cy={point.y}
-                        r={isSinglePoint ? '4' : '2.4'}
-                        fill="currentColor"
-                      />
-                    )}
-                  </g>
+                  <circle
+                    key={row.date}
+                    cx={point.x}
+                    cy={point.y}
+                    r={isSinglePoint ? '4' : '2.3'}
+                    fill="currentColor"
+                    fillOpacity="0.88"
+                  />
                 );
               })}
+
+              {/* Smoothly gliding active focus ring */}
+              {activePoint && (
+                <g
+                  style={{
+                    transform: `translate(${activePoint.x}px, ${activePoint.y}px)`,
+                    transition: scrubbing ? 'none' : 'transform 220ms var(--tm-ease-spring)',
+                  }}
+                >
+                  <circle cx={0} cy={0} r={scrubbing ? '9' : '7.5'} fill="currentColor" fillOpacity="0.18" />
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r="4.25"
+                    fill="var(--tm-bg-surface)"
+                    stroke="currentColor"
+                    strokeWidth="2.25"
+                  />
+                  <circle cx={0} cy={0} r="1.5" fill="currentColor" />
+                </g>
+              )}
             </>
           )}
         </svg>
@@ -370,7 +487,7 @@ export function HistoryChart({
           <div
             className="absolute inset-0 pointer-events-none"
             role="group"
-            aria-label="每日 Token 用量，轻触查看单日详情"
+            aria-label="每日 Token 用量，轻触或滑动查看单日详情"
           >
             {dedupedTrend.map((row, index) => {
               const isSelected = index === resolvedIndex;
@@ -404,7 +521,8 @@ export function HistoryChart({
         {isBarMode && (
           <>
             <div
-              className="absolute flex items-end gap-1.5"
+              key={`bars-${mode}`}
+              className="tm-enter-fade absolute flex items-end gap-1.5"
               style={{
                 left: `${(PLOT_LEFT / VIEW_WIDTH) * 100}%`,
                 right: `${((VIEW_WIDTH - PLOT_RIGHT) / VIEW_WIDTH) * 100}%`,
@@ -412,11 +530,11 @@ export function HistoryChart({
                 bottom: `${((VIEW_HEIGHT - PLOT_BOTTOM) / VIEW_HEIGHT) * 100}%`,
               }}
               role="group"
-              aria-label="每日 Token 用量柱状图，轻触柱体查看单日详情"
+              aria-label="每日 Token 用量柱状图，轻触或滑动柱体查看单日详情"
             >
               {dedupedTrend.map((row, index) => {
                 const val = values[index];
-                const pct = val > 0 ? Math.max(4, (val / scaleMax) * 100) : 0;
+                const pct = val > 0 ? Math.max(5, (val / scaleMax) * 100) : 0;
                 const isSelected = index === resolvedIndex;
                 return (
                   <button
@@ -427,7 +545,7 @@ export function HistoryChart({
                     aria-pressed={isSelected}
                     aria-label={`${row.date} · ${formatTrendTokens(val)} tokens · ${MonitorModel.money(row.cost)}`}
                     title={`${row.date} · ${formatTrendTokens(val)}`}
-                    className={`trend-col relative flex-1 h-full flex flex-col justify-end items-center group rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] min-h-0 transition-colors ${
+                    className={`trend-col relative flex-1 h-full flex flex-col justify-end items-center group rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] min-h-0 transition-colors duration-150 ${
                       isSelected ? 'bg-[var(--tm-bg-control)]' : 'hover:bg-[var(--tm-bg-row)]'
                     }`}
                   >
@@ -438,8 +556,10 @@ export function HistoryChart({
                           ? 'linear-gradient(to top, var(--tm-chart-bar-active-start), var(--tm-chart-bar-active-end))'
                           : 'linear-gradient(to top, var(--tm-chart-bar-idle-start), var(--tm-chart-bar-idle-end))',
                       }}
-                      className={`trend-bar w-full max-w-[22px] rounded-t-[3px] transition-all duration-150 ${
-                        isSelected ? 'ring-1 ring-[var(--tm-border-accent)]' : 'group-hover:opacity-90'
+                      className={`trend-bar w-full max-w-[22px] rounded-t-[4px] transition-[height,opacity,box-shadow,transform] duration-[300ms] ease-[var(--tm-ease-spring)] ${
+                        isSelected
+                          ? 'ring-1 ring-[var(--tm-border-accent)] shadow-[0_-2px_12px_-3px_var(--tm-focus-glow)]'
+                          : 'opacity-85 group-hover:opacity-100'
                       }`}
                     />
                   </button>
@@ -459,7 +579,7 @@ export function HistoryChart({
                   x2={PLOT_RIGHT}
                   y2={avgY}
                   stroke="var(--tm-bg-surface)"
-                  strokeOpacity="0.65"
+                  strokeOpacity="0.7"
                   strokeWidth="2.5"
                   strokeDasharray="4 4"
                   vectorEffect="non-scaling-stroke"
@@ -470,7 +590,7 @@ export function HistoryChart({
                   x2={PLOT_RIGHT}
                   y2={avgY}
                   stroke="currentColor"
-                  strokeOpacity="0.68"
+                  strokeOpacity="0.72"
                   strokeWidth="1.25"
                   strokeDasharray="4 4"
                   vectorEffect="non-scaling-stroke"
@@ -482,28 +602,30 @@ export function HistoryChart({
       </div>
 
       {/* Axis date range + summary footer */}
-      <div className="flex justify-between items-center gap-2 text-[11px] text-[var(--tm-text-muted)] tabular-nums">
-        <span className="font-mono-tabular shrink-0">{dedupedTrend[0].date.slice(5)}</span>
+      <div className="flex justify-between items-center gap-2 text-[11px] text-[var(--tm-text-muted)] tabular-nums pt-0.5">
+        <span className="font-mono-tabular px-1.5 py-0.5 rounded-[6px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] shrink-0">
+          {dedupedTrend[0].date.slice(5)}
+        </span>
         <span className="truncate text-center">
           {mode === 'cumulative' ? '累计' : '峰值'}{' '}
           <strong className="font-mono-tabular text-[var(--tm-text-primary)] font-semibold">
             {formatTrendTokens(mode === 'cumulative' ? cumulative : peak)}
           </strong>
-          <span className="mx-1.5 opacity-60">·</span>
+          <span className="mx-1.5 opacity-55">·</span>
           日均{' '}
           <strong className="font-mono-tabular text-[var(--tm-text-primary)] font-semibold">
             {formatTrendTokens(avg)}
           </strong>
         </span>
-        <span className="font-mono-tabular shrink-0">
+        <span className="font-mono-tabular px-1.5 py-0.5 rounded-[6px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] shrink-0">
           {dedupedTrend[dedupedTrend.length - 1].date.slice(5)}
         </span>
       </div>
 
       <p className="chart-scope text-[11px] text-[var(--tm-text-muted)] leading-snug">
         {mode === 'cumulative'
-          ? '仅累加图中有记录日，不代表全部历史总量；轻触图表查看单日详情。'
-          : '最近有记录日的真实读数，缺失日期不补零；轻触图表查看单日详情。'}
+          ? '仅累加图中有记录日，不代表全部历史总量；轻触或左右滑动查看单日详情。'
+          : '最近有记录日的真实读数，缺失日期不补零；轻触或左右滑动查看单日详情。'}
       </p>
     </div>
   );
