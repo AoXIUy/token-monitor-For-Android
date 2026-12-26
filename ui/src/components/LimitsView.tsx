@@ -11,6 +11,7 @@ import {
   History,
   Link2,
   RotateCcw,
+  Search,
   Server,
   Sparkles,
 } from 'lucide-react';
@@ -34,12 +35,17 @@ import {
 } from '../utils/formatters';
 import { sha256Hex } from '../utils/limitsPrefs';
 import {
+  AnimatedCollapse,
+  Badge,
   DetailsDisclosure,
   EmptyState,
   InlineAlert,
+  MotionSection,
   ProgressMeter,
   SearchField,
   SegmentedControl,
+  StatusBeacon,
+  type MotionStagger,
 } from './ui/Primitives';
 
 interface LimitsViewProps {
@@ -63,6 +69,10 @@ type StatusFilterId = 'all' | 'collected' | 'healthy' | 'warn' | 'abnormal';
 type LimitSortId = 'default' | 'pressure' | 'updated';
 type SubKindFilterId = 'all' | 'subscription' | 'topup';
 
+function clampStagger(index: number): MotionStagger {
+  return Math.min(8, Math.max(1, index)) as MotionStagger;
+}
+
 export const LimitsView: React.FC<LimitsViewProps> = ({
   providers,
   stats,
@@ -83,6 +93,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
   const [openPeriods, setOpenPeriods] = useState<Record<string, boolean>>({});
   const [openHistory, setOpenHistory] = useState('');
   const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilterId>('all');
   const [sortBy, setSortBy] = useState<LimitSortId>('default');
   const [showHiddenDrawer, setShowHiddenDrawer] = useState(false);
@@ -536,7 +547,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
     const nowMs = effectiveNow;
 
     return (
-      <div className="space-y-3.5">
+      <div className="space-y-3">
         {subscriptionError && (
           <InlineAlert tone="amber" role="alert">
             {subscriptionError}
@@ -560,27 +571,35 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
           />
         ) : (
           <>
-            <section className="glass-hero rounded-[14px] p-4 sm:p-5 space-y-3">
+            <MotionSection
+              stagger={1}
+              className="glass-hero rounded-[16px] p-4 space-y-3"
+            >
               <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-medium text-[var(--tm-accent-text)]">
-                    Hub 共享订阅账本
-                  </p>
-                  <p className="text-xl font-bold text-[var(--tm-text-primary)] tabular-nums mt-0.5">
-                    <span className="font-mono-tabular">{totalCount}</span> 项记录
-                  </p>
-                  <p className="text-[11px] text-[var(--tm-text-muted)] mt-0.5">
-                    不随设备或统计周期筛选 · 保持原币种
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-1.5 text-[11px] tabular-nums shrink-0">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)] font-medium">
-                    周期订阅 <span className="font-mono-tabular">{subCount}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="tm-icon-badge w-8 h-8 rounded-[10px] shrink-0" aria-hidden="true">
+                    <CreditCard className="w-4 h-4" />
                   </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-[var(--tm-accent-text)] leading-none">
+                      Hub 共享订阅账本
+                    </p>
+                    <p className="text-xl font-bold text-[var(--tm-number)] tabular-nums mt-1 leading-none">
+                      <span className="font-display-tabular">{totalCount}</span>{' '}
+                      <span className="text-xs font-medium text-[var(--tm-text-secondary)]">
+                        项记录 · 保持原币种
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 tabular-nums shrink-0 flex-wrap">
+                  <Badge tone="success" size="xs">
+                    周期订阅 <span className="font-mono-tabular">{subCount}</span>
+                  </Badge>
                   {topupCount > 0 && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] font-medium">
+                    <Badge tone="accent" size="xs">
                       预存充值 <span className="font-mono-tabular">{topupCount}</span>
-                    </span>
+                    </Badge>
                   )}
                 </div>
               </div>
@@ -591,7 +610,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   {subscriptionSummary.monthlyCurrencies.map((entry) => (
                     <div
                       key={`monthly-${entry.currency}`}
-                      className="glass-inset rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2"
+                      className="glass-inset rounded-[11px] px-3 py-2.5 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <div className="text-[11px] font-medium text-[var(--tm-text-secondary)]">
@@ -609,7 +628,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   {subscriptionSummary.topupCurrencies.map((entry) => (
                     <div
                       key={`topup-${entry.currency}`}
-                      className="glass-inset rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2"
+                      className="glass-inset rounded-[11px] px-3 py-2.5 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <div className="text-[11px] font-medium text-[var(--tm-text-secondary)]">
@@ -628,13 +647,13 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               )}
 
               {(subscriptionSummary.nearestRenewal || subscriptionSummary.otherRecurringCount > 0) && (
-                <div className="flex items-center justify-between gap-2 text-[11px] pt-2 border-t border-[var(--tm-border-subtle)] flex-wrap">
+                <div className="flex items-center justify-between gap-2 text-[11.5px] pt-2 border-t border-[var(--tm-border-subtle)]">
                   {subscriptionSummary.nearestRenewal ? (
-                    <span className="inline-flex items-center gap-1.5 text-[var(--tm-text-secondary)] min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-[var(--tm-text-secondary)] min-w-0 flex-1">
                       <Calendar className="w-3.5 h-3.5 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
                       <span className="truncate">
                         最近续费 ·{' '}
-                        <strong className="text-[var(--tm-text-primary)]">
+                        <strong className="text-[var(--tm-text-primary)] font-semibold">
                           {subscriptionSummary.nearestRenewal.title}
                         </strong>
                       </span>
@@ -645,16 +664,20 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     </span>
                   )}
                   {subscriptionSummary.nearestRenewal?.countdown && (
-                    <span className="px-2 py-0.5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] font-medium tabular-nums shrink-0">
+                    <Badge tone="accent" size="xs" className="shrink-0">
                       {subscriptionSummary.nearestRenewal.countdown}
-                    </span>
+                    </Badge>
                   )}
                 </div>
               )}
-            </section>
+            </MotionSection>
 
             {((subCount > 0 && topupCount > 0) || totalCount > 4 || subSearch !== '') && (
-              <div className="space-y-2.5">
+              <MotionSection
+                as="div"
+                stagger={2}
+                className="glass-panel rounded-[14px] p-2.5 space-y-2"
+              >
                 {(totalCount > 4 || subSearch !== '') && (
                   <SearchField
                     value={subSearch}
@@ -670,10 +693,8 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     onScroll={updateSubStripFade}
                     role="group"
                     aria-label="按订阅类型筛选"
-                    className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 ${
-                      subCanFadeRight
-                        ? 'pr-4 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]'
-                        : ''
+                    className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 ${
+                      subCanFadeRight ? 'pr-5 tm-scroll-fade-right' : ''
                     }`}
                   >
                     {(
@@ -690,7 +711,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setSubKindFilter(kindId)}
-                          className={`shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap tabular-nums ${
+                          className={`tm-pressable shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-semibold border whitespace-nowrap tabular-nums ${
                             active
                               ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                               : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
@@ -702,7 +723,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     })}
                   </div>
                 )}
-              </div>
+              </MotionSection>
             )}
 
             {filteredRows.length === 0 ? (
@@ -718,7 +739,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       setSubKindFilter('all');
                       setSubSearch('');
                     }}
-                    className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all"
+                    className="tm-pressable min-h-[44px] px-4 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>重置筛选</span>
@@ -726,7 +747,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 }
               />
             ) : (
-              filteredRows.map(({ row, pres, serviceLabel, stableKey: key }) => {
+              filteredRows.map(({ row, pres, serviceLabel, stableKey: key }, rowIdx) => {
                 const intervalText = (interval?: string) =>
                   ({ month: '月', year: '年', week: '周', day: '天' } as Record<string, string>)[
                     interval || ''
@@ -753,16 +774,20 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 const renewalDiffMs = Number.isFinite(renewalTargetMs)
                   ? renewalTargetMs - nowMs
                   : Infinity;
-                const renewalBadgeTone =
+                const renewalTone =
                   renewalDiffMs <= 0
-                    ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
+                    ? 'danger'
                     : renewalDiffMs <= 7 * 86400_000
-                      ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
-                      : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]';
+                      ? 'warning'
+                      : 'accent';
                 const pTone = clientTone(row.provider);
 
                 return (
-                  <section key={key} className="glass-panel rounded-[14px] p-4 sm:p-5">
+                  <MotionSection
+                    key={key}
+                    stagger={clampStagger(rowIdx + 2)}
+                    className="glass-panel rounded-[16px] p-4 sm:p-5"
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5 min-w-0 flex-1">
                         {pres.customIcon ? (
@@ -770,24 +795,30 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                             src={pres.customIcon}
                             alt=""
                             aria-hidden="true"
-                            className={`w-5 h-5 rounded-[6px] shrink-0 mt-0.5 object-contain bg-[var(--tm-bg-control)] p-0.5 ${
+                            className={`w-6 h-6 rounded-[7px] shrink-0 mt-0.5 object-contain bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] p-0.5 ${
                               pres.customIconMonochrome ? 'dark:invert' : ''
                             }`}
                           />
                         ) : pres.customColor ? (
                           <span
                             aria-hidden="true"
-                            style={{ backgroundColor: pres.customColor }}
-                            className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5"
-                          />
+                            className="w-7 h-7 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] flex items-center justify-center shrink-0 mt-0.5"
+                          >
+                            <span
+                              style={{ backgroundColor: pres.customColor }}
+                              className="w-2.5 h-2.5 rounded-full"
+                            />
+                          </span>
                         ) : (
                           <span
                             aria-hidden="true"
-                            className={`w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 ${pTone.dot}`}
-                          />
+                            className="w-7 h-7 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] flex items-center justify-center shrink-0 mt-0.5"
+                          >
+                            <span className={`w-2.5 h-2.5 rounded-full ${pTone.dot}`} />
+                          </span>
                         )}
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-semibold text-[var(--tm-text-primary)] break-words">
+                          <h3 className="text-[15px] font-bold text-[var(--tm-text-primary)] leading-snug break-words">
                             {pres.planName || serviceLabel}
                           </h3>
                           <p className="text-xs text-[var(--tm-text-muted)] mt-0.5 truncate">
@@ -795,20 +826,18 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           </p>
                         </div>
                       </div>
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-medium shrink-0 whitespace-nowrap ${
-                          isEnded
-                            ? 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-muted)]'
-                            : 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
-                        }`}
+                      <Badge
+                        tone={isEnded ? 'neutral' : row.kind === 'subscription' ? 'success' : 'accent'}
+                        size="xs"
+                        className="shrink-0"
                       >
                         {isEnded ? '已结束' : row.kind === 'subscription' ? '周期订阅' : '预存充值'}
-                      </span>
+                      </Badge>
                     </div>
 
                     <div className="my-3.5 flex items-baseline justify-between gap-2 flex-wrap">
                       <div className="flex items-baseline gap-2 flex-wrap min-w-0">
-                        <div className="text-2xl font-bold text-[var(--tm-success-text)] font-mono-tabular">
+                        <div className="text-2xl font-bold text-[var(--tm-success-text)] font-display-tabular">
                           {MonitorModel.money(amount, pres.currency)}
                         </div>
                         <span className="text-xs text-[var(--tm-text-muted)] tabular-nums">
@@ -820,32 +849,30 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         </span>
                       </div>
                       {renewalCountdown && (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-medium tabular-nums shrink-0 ${renewalBadgeTone}`}
-                        >
+                        <Badge tone={renewalTone} size="xs" className="shrink-0">
                           <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
                           <span>{renewalCountdown}</span>
-                        </span>
+                        </Badge>
                       )}
                     </div>
 
-                    <dl className="grid grid-cols-2 gap-2.5 p-3 rounded-[10px] glass-inset text-xs">
+                    <dl className="grid grid-cols-2 gap-2.5 p-3 rounded-[11px] glass-inset text-xs">
                       <div className="min-w-0">
                         <dt className="text-[11px] text-[var(--tm-text-muted)]">开始日期</dt>
-                        <dd className="font-mono-tabular text-[var(--tm-text-primary)] mt-0.5">
+                        <dd className="font-mono-tabular text-[var(--tm-text-primary)] font-medium mt-0.5">
                           {pres.startDate || '—'}
                         </dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="text-[11px] text-[var(--tm-text-muted)]">结束日期</dt>
-                        <dd className="font-mono-tabular text-[var(--tm-text-primary)] mt-0.5">
+                        <dd className="font-mono-tabular text-[var(--tm-text-primary)] font-medium mt-0.5">
                           {pres.endDate || '—'}
                         </dd>
                       </div>
                       {pres.nextRenewalOverride && (
-                        <div className="col-span-2 min-w-0 pt-1.5 border-t border-[var(--tm-border-subtle)]">
+                        <div className="col-span-2 min-w-0 pt-2 border-t border-[var(--tm-border-subtle)]">
                           <dt className="text-[11px] text-[var(--tm-text-muted)]">下次续费</dt>
-                          <dd className="font-mono-tabular text-[var(--tm-accent-text)] mt-0.5">
+                          <dd className="font-mono-tabular text-[var(--tm-accent-text)] font-semibold mt-0.5">
                             {pres.nextRenewalOverride}
                           </dd>
                         </div>
@@ -859,36 +886,36 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     )}
 
                     {pres.periods.length > 1 && (
-                      <div className="mt-3 pt-2.5 border-t border-[var(--tm-border-subtle)]">
+                      <div className="mt-3 pt-2 border-t border-[var(--tm-border-subtle)]">
                         <button
                           type="button"
                           onClick={() =>
                             setOpenPeriods((prev) => ({ ...prev, [key]: !prev[key] }))
                           }
                           aria-expanded={isPeriodsExpanded}
-                          className="w-full min-h-[44px] flex items-center justify-between text-xs font-medium text-[var(--tm-accent-text)] hover:opacity-90 transition-opacity"
+                          className="tm-pressable w-full min-h-[44px] flex items-center justify-between text-xs font-semibold text-[var(--tm-accent-text)] hover:opacity-90"
                         >
                           <span className="tabular-nums">方案历史（{pres.periods.length} 段）</span>
                           <ChevronDown
                             aria-hidden="true"
-                            className={`w-4 h-4 transition-transform duration-150 ${
+                            className={`w-4 h-4 transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] ${
                               isPeriodsExpanded ? 'rotate-180 text-[var(--tm-accent)]' : ''
                             }`}
                           />
                         </button>
 
-                        {isPeriodsExpanded && (
-                          <div className="mt-2 space-y-1.5">
+                        <AnimatedCollapse open={isPeriodsExpanded}>
+                          <div className="pt-1.5 space-y-1.5">
                             {pres.periods
                               .slice()
                               .reverse()
                               .map((period, pIdx) => (
                                 <div
                                   key={`${period.id}-${pIdx}`}
-                                  className="flex items-center justify-between gap-2 text-xs py-2.5 px-3 rounded-[9px] glass-inset"
+                                  className="flex items-center justify-between gap-2 text-xs py-2.5 px-3 rounded-[10px] glass-inset"
                                 >
                                   <div className="min-w-0">
-                                    <div className="font-medium text-[var(--tm-text-primary)] truncate">
+                                    <div className="font-semibold text-[var(--tm-text-primary)] truncate">
                                       {period.planName || serviceLabel}
                                     </div>
                                     <div className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular mt-0.5">
@@ -909,35 +936,35 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                                 </div>
                               ))}
                           </div>
-                        )}
+                        </AnimatedCollapse>
                       </div>
                     )}
 
                     {pres.topUps.length > 0 && (
-                      <div className="mt-3 pt-2.5 border-t border-[var(--tm-border-subtle)]">
+                      <div className="mt-3 pt-2 border-t border-[var(--tm-border-subtle)]">
                         <button
                           type="button"
                           onClick={() =>
                             setOpenTopUps((prev) => ({ ...prev, [key]: !prev[key] }))
                           }
                           aria-expanded={isExpanded}
-                          className="w-full min-h-[44px] flex items-center justify-between text-xs font-medium text-[var(--tm-accent-text)] hover:opacity-90 transition-opacity"
+                          className="tm-pressable w-full min-h-[44px] flex items-center justify-between text-xs font-semibold text-[var(--tm-accent-text)] hover:opacity-90"
                         >
                           <span className="tabular-nums">充值记录（{pres.topUps.length} 笔）</span>
                           <ChevronDown
                             aria-hidden="true"
-                            className={`w-4 h-4 transition-transform duration-150 ${
+                            className={`w-4 h-4 transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] ${
                               isExpanded ? 'rotate-180 text-[var(--tm-accent)]' : ''
                             }`}
                           />
                         </button>
 
-                        {isExpanded && (
-                          <div className="mt-2 space-y-1.5">
+                        <AnimatedCollapse open={isExpanded}>
+                          <div className="pt-1.5 space-y-1.5">
                             {pres.topUps.map((topup, tIdx) => (
                               <div
                                 key={`${topup.id}-${topup.date}-${tIdx}`}
-                                className="flex items-center justify-between gap-2 text-xs py-2.5 px-3 rounded-[9px] glass-inset font-mono-tabular"
+                                className="flex items-center justify-between gap-2 text-xs py-2.5 px-3 rounded-[10px] glass-inset font-mono-tabular"
                               >
                                 <span className="text-[var(--tm-text-secondary)] shrink-0">{topup.date}</span>
                                 <div className="flex items-baseline gap-2 min-w-0 justify-end flex-wrap">
@@ -960,10 +987,10 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                               </div>
                             ))}
                           </div>
-                        )}
+                        </AnimatedCollapse>
                       </div>
                     )}
-                  </section>
+                  </MotionSection>
                 );
               })
             )}
@@ -1027,9 +1054,12 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
   ];
 
   const hasLimitsFilter = search !== '' || statusFilter !== 'all' || sortBy !== 'default';
+  const showSearchField = searchOpen || search !== '';
+  const canSearch = allItems.length > 4 || search !== '';
+  let runningCardIndex = 0;
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       {historyError && (
         <InlineAlert tone="amber" role="alert">
           {historyError}
@@ -1045,7 +1075,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             <button
               type="button"
               onClick={() => toggleManualHide(lastHidden.hash)}
-              className="min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 transition-all"
+              className="tm-pressable min-h-[38px] px-3 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>撤销</span>
@@ -1056,71 +1086,115 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         </InlineAlert>
       )}
 
-      {/* 1. 额度遥测摘要头 */}
-      <section data-limits-summary="true" className="glass-hero rounded-[18px] p-4 sm:p-5 space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--tm-accent-text)]">
-              <Gauge className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>账户采集情况</span>
-            </div>
-            <div className="mt-1 flex items-baseline gap-2 flex-wrap tabular-nums">
-              <span className="text-[32px] leading-tight font-bold font-display-tabular">
-                {summary.collectedCount}
-              </span>
-              <span className="text-sm text-[var(--tm-text-secondary)]">
-                / {summary.total} 个账户
-              </span>
+      {/* 1. Compact Telemetry Summary Strip */}
+      <MotionSection
+        stagger={1}
+        data-limits-summary="true"
+        className="glass-hero rounded-[16px] p-3.5 space-y-2.5"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="tm-icon-badge w-8 h-8 rounded-[10px] shrink-0" aria-hidden="true">
+              <Gauge className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[11px] font-medium text-[var(--tm-text-muted)] leading-none">
+                账户采集情况
+              </div>
+              <div className="mt-1 flex items-baseline gap-1.5 tabular-nums leading-none">
+                <span className="text-[22px] font-bold font-display-tabular text-[var(--tm-number)]">
+                  {summary.collectedCount}
+                </span>
+                <span className="text-xs text-[var(--tm-text-secondary)]">
+                  / {summary.total} 个账户
+                </span>
+              </div>
             </div>
           </div>
 
-          <button
-            type="button"
-            data-limits-mode-toggle="true"
-            aria-pressed={showRemaining}
-            onClick={() => setShowRemaining((prev) => !prev)}
-            className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] transition-all shrink-0 inline-flex items-center gap-1.5"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
-            <span>{showRemaining ? '剩余优先' : '已用优先'}</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {summary.autoHideableCount > 0 && (
+              <button
+                type="button"
+                data-limits-hide-uncollected="true"
+                aria-pressed={hideUncollected}
+                aria-label={
+                  hideUncollected
+                    ? `已隐藏无采集历史 (${autoHiddenItems.length})，点击显示`
+                    : `隐藏无采集历史 (${summary.autoHideableCount})`
+                }
+                onClick={() => setHideUncollected((prev) => !prev)}
+                className={`tm-pressable min-h-[38px] px-2.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1 tabular-nums whitespace-nowrap ${
+                  hideUncollected
+                    ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                    : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)]'
+                }`}
+              >
+                {hideUncollected ? (
+                  <EyeOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {hideUncollected
+                    ? `隐 ${autoHiddenItems.length}`
+                    : `无历史 ${summary.autoHideableCount}`}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              data-limits-mode-toggle="true"
+              aria-pressed={showRemaining}
+              onClick={() => setShowRemaining((prev) => !prev)}
+              className={`tm-pressable min-h-[38px] px-3 rounded-full border text-[11.5px] font-semibold shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
+                showRemaining
+                  ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                  : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-primary)]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
+              <span>{showRemaining ? '剩余优先' : '已用优先'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Proportional health distribution bar (outside [data-limit-account]) */}
         {summary.total > 0 && (
           <div
             aria-label={`健康分布：正常 ${summary.healthySeg}，预警 ${summary.warnSeg}，异常 ${summary.abnormalSeg}，无历史 ${summary.uncollectedSeg}`}
-            className="h-2 w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden flex gap-0.5"
+            className="h-1.5 w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden flex gap-0.5"
           >
             {summary.healthySeg > 0 && (
               <div
                 style={{ width: `${(summary.healthySeg / summary.total) * 100}%` }}
-                className="h-full bg-[var(--tm-success)] rounded-full"
+                className="h-full bg-[var(--tm-success)] rounded-full transition-[width] duration-[420ms] ease-[var(--tm-ease-spring)]"
               />
             )}
             {summary.warnSeg > 0 && (
               <div
                 style={{ width: `${(summary.warnSeg / summary.total) * 100}%` }}
-                className="h-full bg-[var(--tm-warning)] rounded-full"
+                className="h-full bg-[var(--tm-warning)] rounded-full transition-[width] duration-[420ms] ease-[var(--tm-ease-spring)]"
               />
             )}
             {summary.abnormalSeg > 0 && (
               <div
                 style={{ width: `${(summary.abnormalSeg / summary.total) * 100}%` }}
-                className="h-full bg-[var(--tm-danger)] rounded-full"
+                className="h-full bg-[var(--tm-danger)] rounded-full transition-[width] duration-[420ms] ease-[var(--tm-ease-spring)]"
               />
             )}
             {summary.uncollectedSeg > 0 && (
               <div
                 style={{ width: `${(summary.uncollectedSeg / summary.total) * 100}%` }}
-                className="h-full bg-[var(--tm-text-subtle)] opacity-60 rounded-full"
+                className="h-full bg-[var(--tm-text-subtle)] opacity-60 rounded-full transition-[width] duration-[420ms] ease-[var(--tm-ease-spring)]"
               />
             )}
           </div>
         )}
 
-        {/* Equalized 4-column interactive KPI telemetry strip */}
-        <div className="grid grid-cols-4 gap-1 p-1 rounded-[14px] bg-[var(--tm-bg-control)] tabular-nums">
+        {/* Compact 4-column interactive KPI telemetry strip */}
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-[12px] glass-inset tabular-nums">
           <button
             type="button"
             disabled={summary.collectedCount === 0}
@@ -1128,16 +1202,16 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() =>
               setStatusFilter((prev) => (prev === 'collected' ? 'all' : 'collected'))
             }
-            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+            className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
               statusFilter === 'collected'
-                ? 'bg-[var(--tm-accent-soft-bg)] ring-1 ring-[var(--tm-accent-soft-border)]'
+                ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)]'
                 : summary.collectedCount > 0
-                  ? 'hover:bg-[var(--tm-bg-row-hover)]'
-                  : ''
+                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
+                  : 'border-transparent'
             }`}
           >
             <div
-              className={`text-lg font-semibold font-display-tabular leading-tight ${
+              className={`text-[15px] font-bold font-display-tabular leading-tight ${
                 summary.collectedCount > 0
                   ? 'text-[var(--tm-accent-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1146,7 +1220,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               {summary.collectedCount}
             </div>
             <div
-              className={`text-xs font-medium mt-0.5 ${
+              className={`text-[11px] font-medium leading-none mt-0.5 ${
                 summary.collectedCount > 0
                   ? 'text-[var(--tm-text-secondary)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1163,16 +1237,16 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() =>
               setStatusFilter((prev) => (prev === 'healthy' ? 'all' : 'healthy'))
             }
-            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+            className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
               statusFilter === 'healthy'
-                ? 'bg-[var(--tm-success-soft-bg)] ring-1 ring-[var(--tm-success-soft-border)]'
+                ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)]'
                 : summary.healthyCount > 0
-                  ? 'hover:bg-[var(--tm-bg-row-hover)]'
-                  : ''
+                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
+                  : 'border-transparent'
             }`}
           >
             <div
-              className={`text-lg font-semibold font-display-tabular leading-tight ${
+              className={`text-[15px] font-bold font-display-tabular leading-tight ${
                 summary.healthyCount > 0
                   ? 'text-[var(--tm-success-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1181,7 +1255,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               {summary.healthyCount}
             </div>
             <div
-              className={`text-xs font-medium mt-0.5 ${
+              className={`text-[11px] font-medium leading-none mt-0.5 ${
                 summary.healthyCount > 0
                   ? 'text-[var(--tm-success-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1196,16 +1270,16 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             disabled={summary.warnCount === 0}
             aria-pressed={statusFilter === 'warn'}
             onClick={() => setStatusFilter((prev) => (prev === 'warn' ? 'all' : 'warn'))}
-            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+            className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
               statusFilter === 'warn'
-                ? 'bg-[var(--tm-warning-soft-bg)] ring-1 ring-[var(--tm-warning-soft-border)]'
+                ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)]'
                 : summary.warnCount > 0
-                  ? 'hover:bg-[var(--tm-bg-row-hover)]'
-                  : ''
+                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
+                  : 'border-transparent'
             }`}
           >
             <div
-              className={`text-lg font-semibold font-display-tabular leading-tight ${
+              className={`text-[15px] font-bold font-display-tabular leading-tight ${
                 summary.warnCount > 0
                   ? 'text-[var(--tm-warning-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1214,7 +1288,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               {summary.warnCount}
             </div>
             <div
-              className={`text-xs font-medium mt-0.5 ${
+              className={`text-[11px] font-medium leading-none mt-0.5 ${
                 summary.warnCount > 0
                   ? 'text-[var(--tm-warning-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1231,16 +1305,16 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             onClick={() =>
               setStatusFilter((prev) => (prev === 'abnormal' ? 'all' : 'abnormal'))
             }
-            className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+            className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
               statusFilter === 'abnormal'
-                ? 'bg-[var(--tm-danger-soft-bg)] ring-1 ring-[var(--tm-danger-soft-border)]'
+                ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)]'
                 : summary.abnormalCount > 0
-                  ? 'hover:bg-[var(--tm-bg-row-hover)]'
-                  : ''
+                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
+                  : 'border-transparent'
             }`}
           >
             <div
-              className={`text-lg font-semibold font-display-tabular leading-tight ${
+              className={`text-[15px] font-bold font-display-tabular leading-tight ${
                 summary.abnormalCount > 0
                   ? 'text-[var(--tm-danger-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1249,7 +1323,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               {summary.abnormalCount}
             </div>
             <div
-              className={`text-xs font-medium mt-0.5 ${
+              className={`text-[11px] font-medium leading-none mt-0.5 ${
                 summary.abnormalCount > 0
                   ? 'text-[var(--tm-danger-text)]'
                   : 'text-[var(--tm-text-subtle)]'
@@ -1260,107 +1334,106 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
           </button>
         </div>
 
-        {/* Next upcoming quota reset spotlight */}
+        {/* Single-line next upcoming quota reset spotlight */}
         {nextResetSpotlight && (
-          <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-[var(--tm-border-subtle)]">
-            <span className="inline-flex items-center gap-1.5 text-[var(--tm-text-secondary)] min-w-0">
+          <div className="flex items-center justify-between gap-2 text-[11.5px] pt-2 border-t border-[var(--tm-border-subtle)]">
+            <span className="inline-flex items-center gap-1.5 text-[var(--tm-text-secondary)] min-w-0 flex-1">
               <Clock className="w-3.5 h-3.5 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
-              <span className="break-words">
+              <span className="truncate">
                 最近重置 ·{' '}
-                <strong className="text-[var(--tm-text-primary)]">{nextResetSpotlight.title}</strong>{' '}
+                <strong className="text-[var(--tm-text-primary)] font-semibold">
+                  {nextResetSpotlight.title}
+                </strong>{' '}
                 · {nextResetSpotlight.windowLabel}
               </span>
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] font-medium tabular-nums shrink-0">
+            <Badge tone="accent" size="xs" className="shrink-0">
               {nextResetSpotlight.countdown}
-            </span>
+            </Badge>
           </div>
         )}
+      </MotionSection>
 
-        {summary.autoHideableCount > 0 && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              data-limits-hide-uncollected="true"
-              aria-pressed={hideUncollected}
-              onClick={() => setHideUncollected((prev) => !prev)}
-              className={`min-h-[44px] px-3.5 rounded-[9px] border text-xs font-medium inline-flex items-center gap-1.5 transition-all active:scale-[0.98] tabular-nums ${
-                hideUncollected
-                  ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                  : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
-              }`}
-            >
-              {hideUncollected ? (
-                <EyeOff className="w-3.5 h-3.5 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
-              ) : (
-                <Eye className="w-3.5 h-3.5 text-[var(--tm-text-muted)] shrink-0" aria-hidden="true" />
-              )}
-              <span>
-                {hideUncollected
-                  ? `已隐藏无历史 (${autoHiddenItems.length})`
-                  : `隐藏无历史 (${summary.autoHideableCount})`}
-              </span>
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* 2. 搜索、状态筛选与排序栏 */}
+      {/* 2. Sleek Collapsible Search + Status Filter + Unified Sort Bar */}
       {showControlsBar && (
-        <div className="glass-panel rounded-[14px] p-3 space-y-2.5">
-          {(allItems.length > 4 || search !== '') && (
-            <SearchField
-              value={search}
-              onChange={setSearch}
-              placeholder="搜索工具、账户、邮箱或来源设备…"
-              ariaLabel="搜索额度工具、账户或来源设备"
-              clearAriaLabel="清除额度搜索"
-              inputProps={{ 'data-limits-search': 'true' }}
-            />
+        <MotionSection
+          as="div"
+          stagger={2}
+          className="glass-panel rounded-[14px] p-2.5 space-y-2"
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
+            {canSearch && (
+              <button
+                type="button"
+                aria-expanded={showSearchField}
+                aria-label={showSearchField ? '收起额度搜索框' : '展开额度搜索框'}
+                onClick={() => setSearchOpen((prev) => !prev)}
+                className={`tm-pressable shrink-0 min-h-[36px] min-w-[36px] px-2.5 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1 ${
+                  showSearchField
+                    ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                    : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
+                }`}
+              >
+                <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            )}
+
+            <div
+              ref={statusStripRef}
+              onScroll={updateStatusStripFade}
+              className={`flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 ${
+                statusCanFadeRight ? 'pr-5 tm-scroll-fade-right' : ''
+              }`}
+              role="group"
+              aria-label="额度状态筛选"
+            >
+              {statusFilterOptions.map(([fId, fLabel]) => {
+                const active = statusFilter === fId;
+                const activeTone =
+                  fId === 'warn'
+                    ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
+                    : fId === 'abnormal'
+                      ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
+                      : fId === 'healthy'
+                        ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
+                        : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]';
+                return (
+                  <button
+                    key={fId}
+                    type="button"
+                    data-limits-filter={fId}
+                    aria-pressed={active}
+                    onClick={() => setStatusFilter(fId)}
+                    className={`tm-pressable shrink-0 min-h-[36px] px-3 rounded-full text-xs font-semibold border whitespace-nowrap tabular-nums ${
+                      active
+                        ? activeTone
+                        : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
+                    }`}
+                  >
+                    {fLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {canSearch && (
+            <AnimatedCollapse open={showSearchField}>
+              <div className="pt-0.5">
+                <SearchField
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="搜索工具、账户、邮箱或来源设备…"
+                  ariaLabel="搜索额度工具、账户或来源设备"
+                  clearAriaLabel="清除额度搜索"
+                  inputProps={{ 'data-limits-search': 'true' }}
+                />
+              </div>
+            </AnimatedCollapse>
           )}
 
-          <div
-            ref={statusStripRef}
-            onScroll={updateStatusStripFade}
-            className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 ${
-              statusCanFadeRight
-                ? 'pr-4 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]'
-                : ''
-            }`}
-            role="group"
-            aria-label="额度状态筛选"
-          >
-            {statusFilterOptions.map(([fId, fLabel]) => {
-              const active = statusFilter === fId;
-              const activeTone =
-                fId === 'warn'
-                  ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
-                  : fId === 'abnormal'
-                    ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
-                    : fId === 'healthy'
-                      ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
-                      : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]';
-              return (
-                <button
-                  key={fId}
-                  type="button"
-                  data-limits-filter={fId}
-                  aria-pressed={active}
-                  onClick={() => setStatusFilter(fId)}
-                  className={`shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap tabular-nums ${
-                    active
-                      ? activeTone
-                      : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
-                  }`}
-                >
-                  {fLabel}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--tm-border-subtle)] flex-wrap">
-            <div className="flex items-center gap-2 text-[11px] text-[var(--tm-text-muted)] tabular-nums">
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--tm-border-subtle)] flex-wrap">
+            <div className="flex items-center gap-2 text-[11.5px] text-[var(--tm-text-muted)] tabular-nums">
               <span>
                 显示{' '}
                 <strong className="text-[var(--tm-text-primary)] font-semibold">
@@ -1373,10 +1446,11 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   type="button"
                   onClick={() => {
                     setSearch('');
+                    setSearchOpen(false);
                     setStatusFilter('all');
                     setSortBy('default');
                   }}
-                  className="inline-flex items-center gap-1 min-h-[40px] px-3 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-accent-text)] active:scale-95 transition-all"
+                  className="tm-pressable inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)]"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>重置</span>
@@ -1386,7 +1460,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
             <SegmentedControl<LimitSortId>
               size="sm"
-              tone="accent"
+              tone="neutral"
               fullWidth={false}
               ariaLabel="额度排序"
               value={sortBy}
@@ -1398,10 +1472,10 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               ]}
             />
           </div>
-        </div>
+        </MotionSection>
       )}
 
-      {/* 3. 主列表 */}
+      {/* 3. Provider Account Cards */}
       {visibleGroups.length === 0 ? (
         <EmptyState
           icon={<Gauge className="w-6 h-6" />}
@@ -1426,9 +1500,10 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   type="button"
                   onClick={() => {
                     setSearch('');
+                    setSearchOpen(false);
                     setStatusFilter('all');
                   }}
-                  className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] hover:border-[var(--tm-accent-soft-border)] active:scale-[0.98] transition-all"
+                  className="tm-pressable min-h-[44px] px-4 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] hover:border-[var(--tm-accent-soft-border)]"
                 >
                   清除筛选
                 </button>
@@ -1438,7 +1513,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   type="button"
                   data-limits-show-hidden="true"
                   onClick={() => setHideUncollected(false)}
-                  className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.98] transition-all tabular-nums"
+                  className="tm-pressable min-h-[44px] px-4 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] tabular-nums"
                 >
                   显示无采集历史 ({autoHiddenItems.length})
                 </button>
@@ -1450,7 +1525,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     onChangePrefs({ ...prefs, hiddenAccountHashes: [] });
                     setLastHidden(null);
                   }}
-                  className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] active:scale-[0.98] transition-all tabular-nums"
+                  className="tm-pressable min-h-[44px] px-4 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] tabular-nums"
                 >
                   恢复手动隐藏 ({manualHiddenItems.length})
                 </button>
@@ -1465,16 +1540,18 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             className={
               group.linked
                 ? 'rounded-[18px] border border-[var(--tm-accent-soft-border)] bg-[var(--tm-accent-soft-bg)] p-2.5 space-y-2.5'
-                : 'space-y-3.5'
+                : 'space-y-3'
             }
           >
             {group.linked && (
               <div
                 data-limit-linked-group={group.key}
-                className="px-3 py-2 rounded-[10px] bg-[var(--tm-bg-surface)] border border-[var(--tm-accent-soft-border)] text-xs text-[var(--tm-text-secondary)] flex items-center justify-between gap-2 flex-wrap"
+                className="tm-surface-elevated rounded-[12px] px-3 py-2 text-xs text-[var(--tm-text-secondary)] flex items-center justify-between gap-2 flex-wrap"
               >
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--tm-accent-text)]">
-                  <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="inline-flex items-center gap-2 font-semibold text-[var(--tm-accent-text)]">
+                  <span className="tm-icon-badge w-6 h-6 rounded-[7px] shrink-0" aria-hidden="true">
+                    <Link2 className="w-3.5 h-3.5" />
+                  </span>
                   <span>{group.label}</span>
                 </span>
                 <span className="text-[11px] text-[var(--tm-text-muted)]">
@@ -1498,6 +1575,8 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 accountWarning,
                 displayTitle,
               }) => {
+                runningCardIndex += 1;
+                const cardStagger = clampStagger(runningCardIndex + 2);
                 const code = provider.provider === 'minimax' && provider.source === 'oauth';
                 const historyProviderId = String(provider.provider || '').trim().toLowerCase();
                 const preferredHistoryWindow =
@@ -1545,16 +1624,15 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   soleTitle && accountTitle === soleTitle ? '' : accountTitle,
                   secondaryAccountName,
                   planOrAccountLabel,
-                ].filter(
-                  Boolean,
-                );
+                ].filter(Boolean);
                 const isHistoryOpen = openHistory === itemKey;
 
                 return (
-                  <section
+                  <MotionSection
                     key={itemKey}
+                    stagger={cardStagger}
                     data-limit-account={account.key}
-                    className={`glass-panel rounded-[14px] p-4 sm:p-5 transition-colors ${
+                    className={`glass-panel rounded-[16px] p-4 sm:p-5 transition-colors ${
                       accountWarning === 'exhausted'
                         ? 'border-[var(--tm-danger-soft-border)]'
                         : accountWarning === 'low'
@@ -1567,63 +1645,52 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <span
                             aria-hidden="true"
-                            className="w-7 h-7 rounded-[8px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] flex items-center justify-center shrink-0"
+                            className="w-8 h-8 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex items-center justify-center shrink-0"
                           >
                             <span className={`w-2.5 h-2.5 rounded-full ${tone.dot}`} />
                           </span>
-                          <h3 className="text-[15px] font-bold text-[var(--tm-text-primary)] leading-snug break-words min-w-0">
+                          <h3 className="text-[15px] font-bold tracking-[-0.01em] text-[var(--tm-text-primary)] leading-snug break-words min-w-0">
                             {cardTitle}
                           </h3>
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           {isWarn && isHealthy && (
-                            <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
-                                accountWarning === 'exhausted'
-                                  ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
-                                  : 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
-                              }`}
+                            <Badge
+                              tone={accountWarning === 'exhausted' ? 'danger' : 'warning'}
+                              size="xs"
                             >
                               <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
                               <span>{accountWarning === 'exhausted' ? '已耗尽' : '预警'}</span>
-                            </span>
+                            </Badge>
                           )}
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${
-                              isHealthy
-                                ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
-                                : 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
-                            }`}
-                          >
-                            <i
-                              aria-hidden="true"
-                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                isHealthy ? 'bg-[var(--tm-success)]' : 'bg-[var(--tm-warning)]'
-                              }`}
+                          <Badge tone={isHealthy ? 'success' : 'warning'} size="xs">
+                            <StatusBeacon
+                              tone={isHealthy ? 'success' : 'warning'}
+                              size="sm"
                             />
                             <span>{statusText}</span>
-                          </span>
+                          </Badge>
                         </div>
                       </div>
 
                       {(account.regionLabel || !hasHistory) && (
-                        <div className="flex items-center gap-1.5 flex-wrap pl-9">
+                        <div className="flex items-center gap-1.5 flex-wrap pl-[42px]">
                           {account.regionLabel && (
-                            <span className="px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-text-secondary)]">
+                            <Badge tone="neutral" size="xs">
                               {account.regionLabel}
-                            </span>
+                            </Badge>
                           )}
                           {!hasHistory && (
-                            <span className="px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[11px] text-[var(--tm-text-muted)]">
+                            <Badge tone="neutral" size="xs" className="text-[var(--tm-text-muted)] font-medium">
                               无采集历史
-                            </span>
+                            </Badge>
                           )}
                         </div>
                       )}
 
                       {subMeta.length > 0 && (
-                        <p className="text-xs text-[var(--tm-text-secondary)] break-words pl-9">
+                        <p className="text-xs text-[var(--tm-text-secondary)] break-words pl-[42px]">
                           {subMeta.join(' · ')}
                         </p>
                       )}
@@ -1632,13 +1699,13 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         (account.displayName || provider.accountName) &&
                         provider.accountEmail &&
                         accountTitle?.toLowerCase() !== provider.accountEmail.toLowerCase() && (
-                          <p className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate pl-9">
+                          <p className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate pl-[42px]">
                             {provider.accountEmail}
                           </p>
                         )}
 
                       {account.sourceLabel && (
-                        <p className="text-[11px] text-[var(--tm-text-muted)] break-words pl-9 inline-flex items-center gap-1">
+                        <p className="text-[11px] text-[var(--tm-text-muted)] break-words pl-[42px] inline-flex items-center gap-1">
                           <Server
                             className="w-3 h-3 text-[var(--tm-text-subtle)] shrink-0"
                             aria-hidden="true"
@@ -1649,7 +1716,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     </div>
 
                     {quotas.length > 0 ? (
-                      <div className="mt-3.5 space-y-2.5 pt-3 border-t border-[var(--tm-border-subtle)]">
+                      <div className="mt-3 space-y-2 pt-3 border-t border-[var(--tm-border-subtle)]">
                         {quotas.map(({ win, q }, wIdx) => {
                           const winWarning = MonitorModel.limitWarning(q);
                           const winExhausted = winWarning === 'exhausted';
@@ -1670,25 +1737,25 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                             return (
                               <div
                                 key={`${win.kind || 'win'}-${wIdx}`}
-                                className="rounded-[10px] border border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] p-3.5 space-y-1.5"
+                                className="rounded-[12px] glass-inset p-3 space-y-1.5"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-xs font-medium text-[var(--tm-text-secondary)] min-w-0 break-words">
                                     {q.label}
                                   </span>
                                   {countdown && (
-                                    <span className="px-2 py-0.5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[11px] text-[var(--tm-accent-text)] font-medium tabular-nums shrink-0">
+                                    <Badge tone="accent" size="xs" className="shrink-0">
                                       {countdown}
-                                    </span>
+                                    </Badge>
                                   )}
                                 </div>
                                 <div
-                                  className={`text-xl font-bold font-mono-tabular leading-tight break-words ${
+                                  className={`text-xl font-bold font-display-tabular leading-tight break-words ${
                                     q.value === '无限额'
                                       ? 'text-[var(--tm-accent-text)]'
                                       : q.remaining
                                         ? 'text-[var(--tm-success-text)]'
-                                        : 'text-[var(--tm-text-primary)]'
+                                        : 'text-[var(--tm-number)]'
                                   }`}
                                 >
                                   {needsRemainingPrefix ? (
@@ -1739,20 +1806,20 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                             <div
                               key={`${win.kind || 'win'}-${wIdx}`}
                               data-limit-warning={winWarning || undefined}
-                              className={`rounded-[10px] border p-3.5 space-y-2 ${
+                              className={`rounded-[12px] border p-3 space-y-2 ${
                                 winExhausted
                                   ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)]'
                                   : winLow
                                     ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)]'
-                                    : 'bg-[var(--tm-bg-row)] border-[var(--tm-border-subtle)]'
+                                    : 'glass-inset'
                               }`}
                             >
                               <div className="flex items-baseline justify-between gap-2 text-xs">
-                                <span className="text-[var(--tm-text-primary)] font-medium min-w-0 break-words">
+                                <span className="text-[var(--tm-text-primary)] font-semibold min-w-0 break-words">
                                   {q.label}
                                 </span>
                                 <span
-                                  className={`font-semibold font-mono-tabular shrink-0 ${
+                                  className={`font-bold font-mono-tabular shrink-0 ${
                                     winExhausted
                                       ? 'text-[var(--tm-danger-text)]'
                                       : winLow
@@ -1791,7 +1858,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                                     </span>
                                   </span>
                                   {countdown && (
-                                    <span className="text-[var(--tm-accent-text)] font-medium">
+                                    <span className="text-[var(--tm-accent-text)] font-semibold">
                                       {countdown}
                                     </span>
                                   )}
@@ -1818,14 +1885,14 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         data-balance-details=""
                         summary="余额组成"
                         className="mt-3 pt-1 border-t border-[var(--tm-border-subtle)]"
-                        summaryClassName="text-[var(--tm-accent-text)]"
+                        summaryClassName="text-[var(--tm-accent-text)] font-semibold"
                         bodyClassName="mt-1"
                       >
-                        <dl className="space-y-2 text-xs p-3 rounded-[10px] glass-inset">
+                        <dl className="space-y-2 text-xs p-3 rounded-[11px] glass-inset">
                           {balanceDetails.map((row) => (
                             <div key={row.key} className="flex justify-between gap-2">
                               <dt className="text-[var(--tm-text-muted)]">{row.label}</dt>
-                              <dd className="font-mono-tabular text-[var(--tm-text-primary)]">
+                              <dd className="font-mono-tabular font-medium text-[var(--tm-text-primary)]">
                                 {row.value}
                               </dd>
                             </div>
@@ -1842,7 +1909,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         <p className="text-xs font-semibold text-[var(--tm-text-primary)] mb-2">
                           API 现金消费
                         </p>
-                        <dl className="grid grid-cols-2 gap-2.5 p-3 rounded-[10px] glass-inset text-xs">
+                        <dl className="grid grid-cols-2 gap-2.5 p-3 rounded-[11px] glass-inset text-xs">
                           {spend.map((row) => (
                             <div key={row.key} className="min-w-0">
                               <dt className="text-[var(--tm-text-muted)] text-[11px]">
@@ -1885,7 +1952,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           onClick={() => toggleManualHide(accountHash, displayTitle)}
                           aria-label={`隐藏 ${displayTitle}`}
                           title="隐藏此工具"
-                          className="min-w-[44px] min-h-[44px] rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] active:scale-[0.97] flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] transition-all"
+                          className="tm-pressable min-w-[40px] min-h-[40px] rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]"
                         >
                           <EyeOff className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -1895,7 +1962,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           data-quota-history-toggle={account.key}
                           aria-expanded={isHistoryOpen}
                           onClick={() => setOpenHistory(isHistoryOpen ? '' : itemKey)}
-                          className={`min-h-[44px] px-3 rounded-[9px] border flex items-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+                          className={`tm-pressable min-h-[40px] px-3 rounded-[10px] border flex items-center gap-1.5 text-xs font-semibold ${
                             isHistoryOpen
                               ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                               : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
@@ -1905,7 +1972,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           <span>额度历史</span>
                           <ChevronDown
                             aria-hidden="true"
-                            className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                            className={`w-3.5 h-3.5 transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] ${
                               isHistoryOpen ? 'rotate-180' : ''
                             }`}
                           />
@@ -1946,7 +2013,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         }}
                       />
                     )}
-                  </section>
+                  </MotionSection>
                 );
               },
             )}
@@ -1954,11 +2021,12 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         ))
       )}
 
-      {/* 4. 已隐藏工具收纳条 */}
+      {/* 4. Hidden / Unconfigured Accounts Drawer */}
       {(autoHiddenItems.length > 0 || manualHiddenItems.length > 0) && (
-        <section
+        <MotionSection
+          variant="fade"
           data-limits-hidden-banner="true"
-          className="glass-panel rounded-[14px] p-4 space-y-3"
+          className="glass-panel rounded-[16px] p-4 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2 text-xs text-[var(--tm-text-secondary)] min-w-0 tabular-nums">
@@ -1976,7 +2044,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   type="button"
                   data-limits-show-hidden="true"
                   onClick={() => setHideUncollected(false)}
-                  className="min-h-[44px] px-3.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] transition-all"
+                  className="tm-pressable min-h-[40px] px-3.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] hover:bg-[var(--tm-bg-control-hover)]"
                 >
                   显示无历史
                 </button>
@@ -1987,61 +2055,69 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                   data-limits-manage-hidden="true"
                   onClick={() => setShowHiddenDrawer((prev) => !prev)}
                   aria-expanded={showHiddenDrawer}
-                  className="min-h-[44px] px-3.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)] active:scale-[0.98] transition-all"
+                  className="tm-pressable min-h-[40px] px-3.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)] inline-flex items-center gap-1"
                 >
-                  {showHiddenDrawer ? '收起管理' : '管理隐藏'}
+                  <span>{showHiddenDrawer ? '收起管理' : '管理隐藏'}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`w-3.5 h-3.5 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] ${
+                      showHiddenDrawer ? 'rotate-180 text-[var(--tm-accent-text)]' : ''
+                    }`}
+                  />
                 </button>
               )}
             </div>
           </div>
 
-          {showHiddenDrawer && manualHiddenItems.length > 0 && (
-            <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] space-y-2">
-              {manualHiddenItems.map((item) => (
-                <div
-                  key={item.itemKey}
-                  className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-[10px] glass-inset text-xs"
-                >
-                  <div className="min-w-0 flex-1">
-                    <span className="font-medium text-[var(--tm-text-primary)] truncate block">
-                      {item.displayTitle}
-                    </span>
-                    {(item.provider.accountName ||
-                      item.provider.accountEmail ||
-                      item.account.sourceLabel) && (
-                      <span className="text-[11px] text-[var(--tm-text-muted)] truncate block mt-0.5">
-                        {[
-                          item.provider.accountName || item.provider.accountEmail,
-                          item.account.sourceLabel,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleManualHide(item.accountHash)}
-                    className="min-h-[44px] px-3.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-[0.98] transition-all shrink-0"
+          {manualHiddenItems.length > 0 && (
+            <AnimatedCollapse open={showHiddenDrawer}>
+              <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] space-y-2">
+                {manualHiddenItems.map((item) => (
+                  <div
+                    key={item.itemKey}
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-[11px] glass-inset text-xs"
                   >
-                    恢复
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  onChangePrefs({ ...prefs, hiddenAccountHashes: [] });
-                  setShowHiddenDrawer(false);
-                  setLastHidden(null);
-                }}
-                className="w-full min-h-[44px] rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] transition-all"
-              >
-                全部恢复显示
-              </button>
-            </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="font-semibold text-[var(--tm-text-primary)] truncate block">
+                        {item.displayTitle}
+                      </span>
+                      {(item.provider.accountName ||
+                        item.provider.accountEmail ||
+                        item.account.sourceLabel) && (
+                        <span className="text-[11px] text-[var(--tm-text-muted)] truncate block mt-0.5">
+                          {[
+                            item.provider.accountName || item.provider.accountEmail,
+                            item.account.sourceLabel,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleManualHide(item.accountHash)}
+                      className="tm-pressable min-h-[40px] px-3.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] shrink-0"
+                    >
+                      恢复
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChangePrefs({ ...prefs, hiddenAccountHashes: [] });
+                    setShowHiddenDrawer(false);
+                    setLastHidden(null);
+                  }}
+                  className="tm-pressable w-full min-h-[42px] rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)]"
+                >
+                  全部恢复显示
+                </button>
+              </div>
+            </AnimatedCollapse>
           )}
-        </section>
+        </MotionSection>
       )}
 
       <p className="text-[11px] text-[var(--tm-text-muted)] text-center leading-relaxed pt-2 pb-2">

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { MonitorModel } from '../model/monitorModel';
 import type { LimitProvider, QuotaHistoryPayload, QuotaHistoryPoint } from '../types/monitor';
 import { formatShortTime } from '../utils/formatters';
-import { InlineAlert } from './ui/Primitives';
+import { Badge, InlineAlert, StatusBeacon } from './ui/Primitives';
 
 interface HistoryModel {
   segments(points: QuotaHistoryPoint[]): QuotaHistoryPoint[][];
@@ -158,28 +158,30 @@ export function QuotaHistoryPreview({
   return (
     <div
       data-quota-history={key || 'preview'}
-      className="mt-3 pt-3 border-t border-[var(--tm-border-subtle)] space-y-3"
+      className="tm-enter-fade mt-3 pt-3 border-t border-[var(--tm-border-subtle)] space-y-3"
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--tm-accent-text)]">
-          <i aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--tm-accent)]" />
+        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--tm-accent-text)]">
+          <StatusBeacon tone="accent" size="sm" pulse />
           <span>本机观测记录</span>
         </span>
-        <span className="text-[11px] text-[var(--tm-text-muted)]">本机缓存历史 · 按需读取</span>
+        <Badge tone="neutral" size="xs" className="text-[var(--tm-text-muted)] font-medium">
+          本机缓存历史 · 按需读取
+        </Badge>
       </div>
 
       {!key && (
-        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[10px] p-3">
+        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[11px] p-3">
           历史从安卓客户端成功读取额度后开始记录。
         </p>
       )}
       {key && !data && canLoadNative && (
-        <p role="status" className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[10px] p-3">
+        <p role="status" className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[11px] p-3">
           正在读取额度历史…
         </p>
       )}
       {key && !data && !canLoadNative && (
-        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[10px] p-3">
+        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[11px] p-3">
           当前预览模式暂无此账户的本机历史记录；在 Android 客户端运行后会自动记录。
         </p>
       )}
@@ -189,7 +191,7 @@ export function QuotaHistoryPreview({
         </InlineAlert>
       )}
       {data && !entry && (
-        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[10px] p-3">
+        <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[11px] p-3">
           暂无可观测的额度窗口；失败或过期读数不会新增记录。
         </p>
       )}
@@ -200,9 +202,7 @@ export function QuotaHistoryPreview({
             ref={windowStripRef}
             onScroll={updateWindowFade}
             className={`flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 ${
-              windowFadeRight
-                ? 'pr-4 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]'
-                : ''
+              windowFadeRight ? 'pr-5 tm-scroll-fade-right' : ''
             }`}
             role="group"
             aria-label="历史额度窗口"
@@ -220,7 +220,7 @@ export function QuotaHistoryPreview({
                     setActivePointKey('');
                     onSelectWindow?.(row.key);
                   }}
-                  className={`shrink-0 min-h-[40px] px-3 rounded-[9px] text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
+                  className={`tm-pressable shrink-0 min-h-[38px] px-3 rounded-full text-xs font-semibold border whitespace-nowrap ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                       : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
@@ -232,22 +232,23 @@ export function QuotaHistoryPreview({
             })}
           </div>
 
-          <div className="glass-inset rounded-[11px] p-3.5 space-y-2.5">
+          <div className="glass-inset rounded-[12px] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-[var(--tm-text-primary)] font-medium">
+              <span className="text-[var(--tm-text-primary)] font-semibold">
                 {percent ? '剩余额度趋势' : entry.balance ? '余额趋势' : '累计消费趋势'}
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[11px] text-[var(--tm-text-secondary)]">
-                <span>{bounds.cycle ? '当前额度周期' : '近 14 天'}</span>
-              </span>
+              <Badge tone="neutral" size="xs">
+                {bounds.cycle ? '当前额度周期' : '近 14 天'}
+              </Badge>
             </div>
 
             {activePoint && (
-              <div className="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] font-mono-tabular">
-                <span className="text-[var(--tm-text-secondary)]">
-                  {formatShortTime(activePoint.point.at)}
+              <div className="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] font-mono-tabular">
+                <span className="inline-flex items-center gap-1.5 text-[var(--tm-text-secondary)]">
+                  <StatusBeacon tone="accent" size="sm" />
+                  <span>{formatShortTime(activePoint.point.at)}</span>
                 </span>
-                <span className="text-[var(--tm-accent-text)] font-semibold">
+                <span className="text-[var(--tm-accent-text)] font-bold">
                   {value(remaining(activePoint.point))}
                 </span>
               </div>
@@ -272,7 +273,7 @@ export function QuotaHistoryPreview({
                 >
                   <defs>
                     <linearGradient id={`qh-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
+                      <stop offset="0%" stopColor="currentColor" stopOpacity="0.26" />
                       <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
@@ -289,6 +290,18 @@ export function QuotaHistoryPreview({
                       strokeOpacity="0.34"
                       strokeDasharray="4 4"
                       fill="none"
+                    />
+                  )}
+                  {activePoint && (
+                    <line
+                      x1={activePoint.cx}
+                      y1={activePoint.cy}
+                      x2={activePoint.cx}
+                      y2={PLOT_BOTTOM}
+                      stroke="currentColor"
+                      strokeOpacity="0.30"
+                      strokeWidth="1.2"
+                      strokeDasharray="2.5 3"
                     />
                   )}
                   {segments.map((segment, index) => {
@@ -354,19 +367,27 @@ export function QuotaHistoryPreview({
                                 className="qh-focus-ring opacity-0 transition-opacity"
                                 cx={cx}
                                 cy={cy}
-                                r="7"
+                                r="7.5"
                                 fill="none"
                                 stroke="var(--tm-focus-ring)"
                                 strokeWidth="1.8"
                               />
                               {isActive && (
-                                <circle cx={cx} cy={cy} r="5.5" fill="currentColor" fillOpacity="0.24" />
+                                <circle
+                                  cx={cx}
+                                  cy={cy}
+                                  r="6.2"
+                                  fill="currentColor"
+                                  fillOpacity="0.22"
+                                />
                               )}
                               <circle
                                 cx={cx}
                                 cy={cy}
-                                r={isActive ? '3.4' : '2.3'}
+                                r={isActive ? '3.5' : '2.3'}
                                 fill="currentColor"
+                                stroke={isActive ? 'var(--tm-bg-inset)' : 'none'}
+                                strokeWidth={isActive ? '1.2' : '0'}
                               >
                                 <title>
                                   {formatShortTime(point.at)}：{value(remaining(point))}
@@ -393,9 +414,9 @@ export function QuotaHistoryPreview({
             )}
           </div>
 
-          <div className="glass-inset rounded-[11px] p-3.5 space-y-2.5">
+          <div className="glass-inset rounded-[12px] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-[var(--tm-text-primary)] font-medium">近 14 天观测净变化</span>
+              <span className="text-[var(--tm-text-primary)] font-semibold">近 14 天观测净变化</span>
               <span className="text-[11px] text-[var(--tm-text-muted)]">左右滑动 · 轻触日期</span>
             </div>
 
@@ -408,7 +429,7 @@ export function QuotaHistoryPreview({
                   : barFade.left
                     ? '[mask-image:linear-gradient(to_right,transparent,black_20px)]'
                     : barFade.right
-                      ? '[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)]'
+                      ? 'tm-scroll-fade-right'
                       : ''
               }`}
               role="group"
@@ -432,9 +453,9 @@ export function QuotaHistoryPreview({
                       bucket.value === null ? '数据不足' : value(bucket.value)
                     }${bucket.uncertain ? '，观测不完整' : ''}`}
                     aria-pressed={isSelected}
-                    className={`shrink-0 min-w-[36px] min-h-[44px] flex-1 h-full rounded-lg px-1 pb-1 flex flex-col justify-end items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--tm-focus-ring)] ${
+                    className={`tm-pressable shrink-0 min-w-[36px] min-h-[44px] flex-1 h-full rounded-[10px] px-1 pb-1.5 flex flex-col justify-end items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--tm-focus-ring)] ${
                       isSelected
-                        ? 'bg-[var(--tm-accent-soft-bg)] ring-1 ring-[var(--tm-accent-soft-border)]'
+                        ? 'bg-[var(--tm-accent-soft-bg)] ring-1 ring-[var(--tm-accent-soft-border)] shadow-[var(--tm-shadow-panel)]'
                         : 'hover:bg-[var(--tm-bg-row-hover)] active:bg-[var(--tm-bg-control-hover)]'
                     }`}
                   >
@@ -444,11 +465,11 @@ export function QuotaHistoryPreview({
                       <span className="w-full max-w-[14px] h-[3px] rounded-full bg-[var(--tm-border-strong)]" />
                     ) : (
                       <span
-                        className={`w-full max-w-[16px] rounded-t transition-all ${
+                        className={`w-full max-w-[16px] rounded-t-[4px] transition-[height,background-color] duration-[220ms] ease-[var(--tm-ease-spring)] ${
                           bucket.uncertain
                             ? 'bg-[var(--tm-accent-soft-bg)] border-t-2 border-dashed border-[var(--tm-chart-primary)]'
                             : isSelected
-                              ? 'bg-[var(--tm-chart-primary)]'
+                              ? 'bg-[var(--tm-chart-primary)] shadow-[0_0_8px_-2px_var(--tm-meter-glow)]'
                               : 'bg-[var(--tm-chart-bar-idle-end)]'
                         }`}
                         style={{ height: positiveHeight }}
@@ -457,7 +478,7 @@ export function QuotaHistoryPreview({
                     <span
                       className={`text-[11px] font-mono-tabular leading-none ${
                         isSelected
-                          ? 'text-[var(--tm-accent-text)] font-semibold'
+                          ? 'text-[var(--tm-accent-text)] font-bold'
                           : 'text-[var(--tm-text-muted)]'
                       }`}
                     >
@@ -470,14 +491,20 @@ export function QuotaHistoryPreview({
 
             <p
               aria-live="polite"
-              className="text-xs text-[var(--tm-accent-text)] min-h-[1.75rem] leading-relaxed tabular-nums"
+              className="text-xs text-[var(--tm-accent-text)] font-medium min-h-[2rem] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-surface)] border border-[var(--tm-border-subtle)] flex items-center gap-1.5 leading-relaxed tabular-nums"
             >
               {chosenDay ? (
                 <>
-                  <span className="font-mono-tabular">{chosenDay.key}</span>
-                  {' · '}
-                  {chosenDay.value == null ? '数据不足' : value(chosenDay.value)}
-                  {chosenDay.uncertain && ' · 观测不完整'}
+                  <StatusBeacon
+                    tone={chosenDay.value == null ? 'muted' : chosenDay.uncertain ? 'warning' : 'accent'}
+                    size="sm"
+                  />
+                  <span>
+                    <span className="font-mono-tabular font-semibold">{chosenDay.key}</span>
+                    {' · '}
+                    {chosenDay.value == null ? '数据不足' : value(chosenDay.value)}
+                    {chosenDay.uncertain && ' · 观测不完整'}
+                  </span>
                 </>
               ) : (
                 '暂无可展示的每日净变化'

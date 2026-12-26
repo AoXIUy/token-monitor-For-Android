@@ -34,10 +34,16 @@ import type {
 } from '../types/monitor';
 import { copyTextToClipboard, formatShortTime } from '../utils/formatters';
 import {
+  AnimatedCollapse,
+  Badge,
   EmptyState,
   InlineAlert,
+  MotionSection,
   ProgressMeter,
   SearchField,
+  StatusBeacon,
+  type BadgeTone,
+  type MotionStagger,
 } from './ui/Primitives';
 
 interface AntigravityManagerViewProps {
@@ -55,11 +61,15 @@ interface AntigravityManagerViewProps {
 
 type AgAccountSortId = 'default' | 'quota' | 'gemini5h' | 'geminiWeekly' | 'claude5h' | 'claudeWeekly';
 
-const CAPABILITY_TONE_CLASSES: Record<AgManagerCapabilityPill['tone'], string> = {
-  violet: 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]',
-  amber: 'bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border-[var(--tm-warning-soft-border)]',
-  emerald: 'bg-[var(--tm-success-soft-bg)] text-[var(--tm-success-text)] border-[var(--tm-success-soft-border)]',
+const CAPABILITY_BADGE_TONES: Record<AgManagerCapabilityPill['tone'], BadgeTone> = {
+  violet: 'violet',
+  amber: 'warning',
+  emerald: 'success',
 };
+
+function clampStagger(index: number): MotionStagger {
+  return Math.min(8, Math.max(1, index)) as MotionStagger;
+}
 
 function quotaPercentTextClass(pct: number): string {
   if (pct <= 15) return 'text-[var(--tm-danger-text)]';
@@ -244,7 +254,7 @@ function AgDevicePickerDialog({
               type="button"
               aria-label="关闭主机选择"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
+              className="tm-pressable min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -275,15 +285,15 @@ function AgDevicePickerDialog({
                   data-agm-picker-device={dev.deviceId}
                   aria-pressed={isSelected}
                   onClick={() => choose(dev.deviceId)}
-                  className={`w-full text-left rounded-[11px] p-3.5 border transition-all active:scale-[0.99] ${
+                  className={`tm-pressable w-full text-left rounded-[12px] p-3.5 border ${
                     isSelected
-                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] shadow-sm'
+                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] shadow-[var(--tm-shadow-panel)]'
                       : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-default)]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="w-9 h-9 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0 mt-0.5">
+                      <div className="tm-icon-badge w-9 h-9 rounded-[10px] shrink-0 mt-0.5">
                         <Server className="w-4 h-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -303,11 +313,11 @@ function AgDevicePickerDialog({
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--tm-border-default)] bg-[var(--tm-bg-control)] text-[var(--tm-text-secondary)] tabular-nums whitespace-nowrap">
+                      <Badge tone="neutral" size="xs">
                         可用 {summary.available}/{summary.total}
-                      </span>
+                      </Badge>
                       {isSelected && (
-                        <span className="w-5 h-5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)]">
+                        <span className="tm-pop-in w-5 h-5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)]">
                           <Check className="w-3 h-3" />
                         </span>
                       )}
@@ -317,24 +327,24 @@ function AgDevicePickerDialog({
                   <div className="mt-2.5 pt-2 border-t border-[var(--tm-border-subtle)] flex items-center justify-between gap-2 text-[11px] tabular-nums flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {summary.ultra > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border border-[var(--tm-violet-soft-border)]">
+                        <Badge tone="violet" size="xs">
                           Ultra {summary.ultra}
-                        </span>
+                        </Badge>
                       )}
                       {summary.pro > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] border border-[var(--tm-info-soft-border)]">
+                        <Badge tone="info" size="xs">
                           Pro {summary.pro}
-                        </span>
+                        </Badge>
                       )}
                       {summary.free > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--tm-bg-control)] text-[var(--tm-text-secondary)] border border-[var(--tm-border-default)]">
+                        <Badge tone="neutral" size="xs">
                           Free {summary.free}
-                        </span>
+                        </Badge>
                       )}
                       {summary.abnormal > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border border-[var(--tm-warning-soft-border)]">
+                        <Badge tone="warning" size="xs">
                           异常 {summary.abnormal}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     {updatedText && (
@@ -349,7 +359,7 @@ function AgDevicePickerDialog({
                       {summary.activeSlots.map((item) => (
                         <span
                           key={item.slot}
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] max-w-full"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] max-w-full"
                         >
                           <span className="font-semibold shrink-0">{item.label}</span>
                           <span className="text-[var(--tm-text-secondary)] truncate max-w-[160px]">
@@ -376,11 +386,13 @@ function AccountCard({
   activeClients,
   nowMs,
   hideClaudeGpt,
+  stagger,
 }: {
   account: AgManagerAccountSummary;
   activeClients: string[];
   nowMs: number;
   hideClaudeGpt: boolean;
+  stagger: MotionStagger;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -411,13 +423,14 @@ function AccountCard({
   const isActive = activeClients.length > 0;
   const abnormal = isAgAccountAbnormal(account);
   const models = useMemo(
-    () => (account.quota?.models || []).filter((m) => {
-      const nl = String(m?.name || '').trim().toLowerCase();
-      if (!nl || nl === 'gpt' || nl.startsWith('gpt-') || nl.startsWith('gpt_') || nl.startsWith('openai/')) {
-        return false;
-      }
-      return !hideClaudeGpt || !nl.startsWith('claude');
-    }),
+    () =>
+      (account.quota?.models || []).filter((m) => {
+        const nl = String(m?.name || '').trim().toLowerCase();
+        if (!nl || nl === 'gpt' || nl.startsWith('gpt-') || nl.startsWith('gpt_') || nl.startsWith('openai/')) {
+          return false;
+        }
+        return !hideClaudeGpt || !nl.startsWith('claude');
+      }),
     [account.quota?.models, hideClaudeGpt],
   );
   const quotaGroups = useMemo(
@@ -444,63 +457,27 @@ function AccountCard({
 
   const timestampText = formatAgCompactTimestamp(account.quota?.lastUpdated || account.lastUsedAt);
 
-  const abnormalPill = account.banned
-    ? {
-        label: '已封禁',
-        className:
-          'bg-[var(--tm-danger-soft-bg)] text-[var(--tm-danger-text)] border-[var(--tm-danger-soft-border)]',
-      }
+  const abnormalPill: { label: string; tone: BadgeTone } | null = account.banned
+    ? { label: '已封禁', tone: 'danger' }
     : account.validationBlocked
-      ? {
-          label: '待验证',
-          className:
-            'bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border-[var(--tm-warning-soft-border)]',
-        }
+      ? { label: '待验证', tone: 'warning' }
       : account.disabled
-        ? {
-            label: '已停用',
-            className:
-              'bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border-[var(--tm-warning-soft-border)]',
-          }
+        ? { label: '已停用', tone: 'warning' }
         : account.quota?.isForbidden
-          ? {
-              label: '403',
-              className:
-                'bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border-[var(--tm-warning-soft-border)]',
-            }
+          ? { label: '403', tone: 'warning' }
           : null;
 
   const tier = (account.subscriptionTier || 'FREE').toUpperCase();
-  const tierBadge =
+  const tierBadge: { label: string; tone: BadgeTone } =
     tier === 'ULTRA'
-      ? {
-          label: '◆ ULTRA',
-          className:
-            'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]',
-        }
+      ? { label: '◆ ULTRA', tone: 'violet' }
       : tier === 'PRO'
-        ? {
-            label: '◆ PRO',
-            className:
-              'bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] border-[var(--tm-info-soft-border)]',
-          }
+        ? { label: '◆ PRO', tone: 'info' }
         : tier === 'PLUS'
-          ? {
-              label: '◆ PLUS',
-              className:
-                'bg-[var(--tm-success-soft-bg)] text-[var(--tm-success-text)] border-[var(--tm-success-soft-border)]',
-            }
+          ? { label: '◆ PLUS', tone: 'success' }
           : tier === 'ENTERPRISE'
-            ? {
-                label: '◆ ENT',
-                className:
-                  'bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border-[var(--tm-warning-soft-border)]',
-              }
-            : {
-                label: tier || 'FREE',
-                className:
-                  'bg-[var(--tm-bg-control)] text-[var(--tm-text-secondary)] border-[var(--tm-border-default)]',
-              };
+            ? { label: '◆ ENT', tone: 'warning' }
+            : { label: tier || 'FREE', tone: 'neutral' };
 
   const errorNote =
     account.validationBlocked && account.validationMessage
@@ -512,42 +489,49 @@ function AccountCard({
           : '';
 
   const cardSurfaceClass = isActive
-    ? 'glass-panel border-[var(--tm-border-accent)] ring-1 ring-[var(--tm-accent-soft-border)]'
+    ? 'glass-panel border-[var(--tm-border-accent)] ring-1 ring-[var(--tm-accent-soft-border)] shadow-[var(--tm-shadow-panel-hover)]'
     : `glass-panel${abnormal ? ' border-[var(--tm-danger-soft-border)]' : ''}`;
 
+  const beaconTone = abnormal ? 'danger' : isActive ? 'accent' : 'success';
+
   return (
-    <article
+    <MotionSection
+      as="article"
+      stagger={stagger}
       data-agm-account={account.id}
       data-agm-active={isActive ? 'true' : undefined}
-      className={`relative rounded-[14px] border p-3.5 flex flex-col gap-2.5 transition-colors ${cardSurfaceClass}`}
+      className={`relative rounded-[16px] border p-3.5 flex flex-col gap-2.5 transition-colors ${cardSurfaceClass}`}
     >
-      {/* Header: truncated email + touch-friendly copy button */}
+      {/* Header: live health beacon + truncated email + touch-friendly copy button */}
       <div className="flex items-center justify-between gap-2 min-w-0">
-        <div className="min-w-0 flex-1">
-          <span
-            data-selectable="true"
-            title={
-              account.name && account.name !== account.email
-                ? `${account.name} (${account.email})`
-                : account.email
-            }
-            className={`block text-[13.5px] font-semibold leading-tight truncate ${
-              isActive ? 'text-[var(--tm-accent-text)]' : 'text-[var(--tm-text-primary)]'
-            }`}
-          >
-            {account.email}
-          </span>
-          {account.name && account.name !== account.email && (
-            <span className="block text-[11px] text-[var(--tm-text-muted)] truncate mt-0.5">
-              {account.name}
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <StatusBeacon tone={beaconTone} size="sm" pulse={isActive && !abnormal} />
+          <div className="min-w-0 flex-1">
+            <span
+              data-selectable="true"
+              title={
+                account.name && account.name !== account.email
+                  ? `${account.name} (${account.email})`
+                  : account.email
+              }
+              className={`block text-[13.5px] font-bold leading-tight truncate ${
+                isActive ? 'text-[var(--tm-accent-text)]' : 'text-[var(--tm-text-primary)]'
+              }`}
+            >
+              {account.email}
             </span>
-          )}
+            {account.name && account.name !== account.email && (
+              <span className="block text-[11px] text-[var(--tm-text-muted)] truncate mt-0.5">
+                {account.name}
+              </span>
+            )}
+          </div>
         </div>
         <button
           type="button"
           onClick={handleCopyEmail}
           aria-label={copyState === 'copied' ? `已复制 ${account.email}` : `复制邮箱 ${account.email}`}
-          className={`shrink-0 inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 rounded-[9px] border text-[11px] font-medium transition-all active:scale-95 ${
+          className={`tm-pressable shrink-0 inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 rounded-[10px] border text-[11px] font-semibold ${
             copyState === 'copied'
               ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
               : copyState === 'failed'
@@ -556,10 +540,10 @@ function AccountCard({
           }`}
         >
           {copyState === 'copied' ? (
-            <>
+            <span className="tm-pop-in inline-flex items-center gap-1">
               <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>已复制</span>
-            </>
+            </span>
           ) : copyState === 'failed' ? (
             <span>复制失败</span>
           ) : (
@@ -572,29 +556,22 @@ function AccountCard({
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
           {slotLabels.map((label) => (
-            <span
-              key={label}
-              className="inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold leading-tight bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border-[var(--tm-accent-soft-border)]"
-            >
+            <Badge key={label} tone="accent" size="xs">
               {label}
-            </span>
+            </Badge>
           ))}
           {abnormalPill && (
-            <span
-              className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold leading-tight ${abnormalPill.className}`}
-            >
+            <Badge tone={abnormalPill.tone} size="xs">
               {abnormalPill.label}
-            </span>
+            </Badge>
           )}
-          <span
-            className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold leading-tight ${tierBadge.className}`}
-          >
+          <Badge tone={tierBadge.tone} size="xs">
             {tierBadge.label}
-          </span>
+          </Badge>
           {account.hasDeviceProfile && (
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium leading-tight bg-[var(--tm-bg-control)] text-[var(--tm-text-muted)]">
+            <Badge tone="neutral" size="xs" className="text-[var(--tm-text-muted)] font-medium">
               独立指纹
-            </span>
+            </Badge>
           )}
         </div>
         {timestampText && (
@@ -608,12 +585,14 @@ function AccountCard({
       {capabilityPills.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
           {capabilityPills.map((pill) => (
-            <span
+            <Badge
               key={pill.label}
-              className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[11px] font-medium leading-tight ${CAPABILITY_TONE_CLASSES[pill.tone]}`}
+              tone={CAPABILITY_BADGE_TONES[pill.tone]}
+              size="xs"
+              className="font-medium"
             >
               {pill.label}
-            </span>
+            </Badge>
           ))}
         </div>
       )}
@@ -622,7 +601,7 @@ function AccountCard({
       {errorNote && (
         <div
           role="status"
-          className="text-[11px] leading-snug text-[var(--tm-danger-text)] bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-danger-soft-border)] rounded-[9px] px-2.5 py-1.5 break-words"
+          className="text-[11px] leading-snug text-[var(--tm-danger-text)] bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-danger-soft-border)] rounded-[10px] px-2.5 py-1.5 break-words"
         >
           {errorNote}
         </div>
@@ -630,7 +609,7 @@ function AccountCard({
 
       {/* Grouped quota pools or compact models-only fallback grid */}
       {quotaGroups.length > 0 ? (
-        <div className="flex flex-col gap-2.5 pt-1 border-t border-[var(--tm-border-subtle)]">
+        <div className="flex flex-col gap-2.5 pt-2 border-t border-[var(--tm-border-subtle)]">
           {quotaGroups.map((group, gIdx) => (
             <React.Fragment key={group.id}>
               {gIdx > 0 && <div className="tm-feathered-divider" aria-hidden="true" />}
@@ -674,10 +653,10 @@ function AccountCard({
                         aria-label={cell.ariaLabel}
                         data-agm-disabled={isDisabled ? 'true' : undefined}
                         data-agm-superseded={isSuperseded ? 'true' : undefined}
-                        className={`rounded-[9px] border px-2.5 py-2 flex flex-col gap-1.5 min-w-0 ${
+                        className={`rounded-[11px] px-2.5 py-2 flex flex-col gap-1.5 min-w-0 ${
                           isDisabled
-                            ? 'border-dashed border-[var(--tm-border-default)] bg-[var(--tm-bg-row)]'
-                            : 'border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)]'
+                            ? 'border border-dashed border-[var(--tm-border-default)] bg-[var(--tm-bg-inset)]'
+                            : 'glass-inset'
                         } ${cell.isFull ? 'col-span-2' : ''}`}
                       >
                         <div className="flex items-center justify-between gap-1.5 min-w-0">
@@ -700,7 +679,7 @@ function AccountCard({
                           <ProgressMeter
                             percent={pct}
                             tone={quotaMeterTone(pct)}
-                            heightClass="h-1.5"
+                            heightClass="h-[5px]"
                             ariaLabel={cell.ariaLabel || label}
                           />
                         )}
@@ -712,9 +691,9 @@ function AccountCard({
                             <span>{cell.resetText}</span>
                           </span>
                           {isSuperseded && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border border-[var(--tm-warning-soft-border)] truncate min-w-0">
+                            <Badge tone="warning" size="xs" className="text-[10px] px-1.5 py-0 truncate min-w-0">
                               受5h限制
-                            </span>
+                            </Badge>
                           )}
                         </div>
                       </div>
@@ -726,7 +705,7 @@ function AccountCard({
           ))}
         </div>
       ) : quotaCells.length > 0 ? (
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-[var(--tm-border-subtle)]">
           {quotaCells.map((cell) => {
             const pct = Math.max(0, Math.min(100, Math.round(cell.pct)));
             const label = quotaCellLabel(cell);
@@ -735,7 +714,7 @@ function AccountCard({
               <div
                 key={cell.id}
                 aria-label={cell.ariaLabel}
-                className={`rounded-[9px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-2 flex flex-col gap-1.5 min-w-0 ${
+                className={`rounded-[11px] glass-inset px-2.5 py-2 flex flex-col gap-1.5 min-w-0 ${
                   cell.isFull ? 'col-span-2' : ''
                 }`}
               >
@@ -755,7 +734,7 @@ function AccountCard({
                 <ProgressMeter
                   percent={pct}
                   tone={quotaMeterTone(pct)}
-                  heightClass="h-1.5"
+                  heightClass="h-[5px]"
                   ariaLabel={cell.ariaLabel || label}
                 />
                 <div className="flex items-center justify-between gap-1 min-w-0">
@@ -782,30 +761,32 @@ function AccountCard({
         <p className="text-[11px] text-[var(--tm-text-muted)] py-0.5">暂无模型额度快照</p>
       )}
 
-      {/* Expanded full per-model quota list */}
-      {expanded && models.length > 0 && (
-        <div className="rounded-[9px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-2 space-y-2 max-h-52 overflow-y-auto">
-          {models.map((model) => {
-            const pct = Math.max(0, Math.min(100, Math.round(model.percentage)));
-            const reset = formatCompactModelCountdown(model.resetTime, nowMs);
-            return (
-              <div key={model.name} className="space-y-1">
-                <div className="flex items-center justify-between gap-2 text-[11px] leading-snug">
-                  <span className="text-[var(--tm-text-primary)] truncate min-w-0 flex-1">
-                    {model.displayName || model.name}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap">
-                    {reset && <span className="text-[var(--tm-text-muted)]">{reset}</span>}
-                    <span className={`font-semibold font-mono-tabular ${quotaPercentTextClass(pct)}`}>
-                      {pct}%
+      {/* Smoothly animated full per-model quota list */}
+      {models.length > 0 && (
+        <AnimatedCollapse open={expanded}>
+          <div className="rounded-[11px] glass-inset px-2.5 py-2 space-y-2 max-h-52 overflow-y-auto">
+            {models.map((model) => {
+              const pct = Math.max(0, Math.min(100, Math.round(model.percentage)));
+              const reset = formatCompactModelCountdown(model.resetTime, nowMs);
+              return (
+                <div key={model.name} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-[11px] leading-snug">
+                    <span className="text-[var(--tm-text-primary)] truncate min-w-0 flex-1">
+                      {model.displayName || model.name}
                     </span>
-                  </span>
+                    <span className="inline-flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap">
+                      {reset && <span className="text-[var(--tm-text-muted)]">{reset}</span>}
+                      <span className={`font-semibold font-mono-tabular ${quotaPercentTextClass(pct)}`}>
+                        {pct}%
+                      </span>
+                    </span>
+                  </div>
+                  <ProgressMeter percent={pct} tone={quotaMeterTone(pct)} heightClass="h-1" />
                 </div>
-                <ProgressMeter percent={pct} tone={quotaMeterTone(pct)} heightClass="h-1" />
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </AnimatedCollapse>
       )}
 
       {/* Read-only footer action bar */}
@@ -815,19 +796,19 @@ function AccountCard({
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded((prev) => !prev)}
-            className="w-full min-h-[44px] px-3 rounded-[9px] border border-[var(--tm-border-default)] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 transition-all"
+            className="tm-pressable w-full min-h-[42px] px-3 rounded-[10px] border border-[var(--tm-border-default)] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] text-xs font-semibold text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5"
           >
             <span>{expanded ? `收起模型 (${models.length})` : `展开模型 (${models.length})`}</span>
             <ChevronDown
               aria-hidden="true"
-              className={`w-3.5 h-3.5 text-[var(--tm-text-muted)] transition-transform duration-150 ${
+              className={`w-3.5 h-3.5 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] ${
                 expanded ? 'rotate-180 text-[var(--tm-accent-text)]' : ''
               }`}
             />
           </button>
         </div>
       )}
-    </article>
+    </MotionSection>
   );
 }
 
@@ -858,8 +839,12 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
   const [devicePickerOpen, setDevicePickerOpen] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [filterCanFadeRight, setFilterCanFadeRight] = useState(false);
+  const [slotCanFadeRight, setSlotCanFadeRight] = useState(false);
   const [clock, setClock] = useState(() => Date.now());
   const railRef = useRef<HTMLDivElement>(null);
+  const filterStripRef = useRef<HTMLDivElement>(null);
+  const slotStripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (now !== undefined) return;
@@ -918,13 +903,34 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
     setCanScrollRight(maxScroll - rail.scrollLeft > 4);
   }, []);
 
+  const updateFilterStripFade = useCallback(() => {
+    const el = filterStripRef.current;
+    if (!el) {
+      setFilterCanFadeRight(false);
+      return;
+    }
+    const overflow = el.scrollWidth > el.clientWidth + 2;
+    setFilterCanFadeRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  const updateSlotStripFade = useCallback(() => {
+    const el = slotStripRef.current;
+    if (!el) {
+      setSlotCanFadeRight(false);
+      return;
+    }
+    const overflow = el.scrollWidth > el.clientWidth + 2;
+    setSlotCanFadeRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
   useEffect(() => {
     const rail = railRef.current;
-    if (!rail) return;
     updateRailScrollState();
+    updateFilterStripFade();
+    updateSlotStripFade();
 
     const activeId = activeDevice?.deviceId;
-    if (activeId) {
+    if (rail && activeId) {
       const btn = Array.from(rail.querySelectorAll<HTMLButtonElement>('button[data-agm-device]')).find(
         (el) => el.dataset.agmDevice === activeId,
       );
@@ -950,15 +956,25 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
 
     const observer =
       typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => updateRailScrollState())
+        ? new ResizeObserver(() => {
+            updateRailScrollState();
+            updateFilterStripFade();
+            updateSlotStripFade();
+          })
         : null;
-    observer?.observe(rail);
+    if (rail) observer?.observe(rail);
+    if (filterStripRef.current) observer?.observe(filterStripRef.current);
+    if (slotStripRef.current) observer?.observe(slotStripRef.current);
     window.addEventListener('resize', updateRailScrollState);
+    window.addEventListener('resize', updateFilterStripFade);
+    window.addEventListener('resize', updateSlotStripFade);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', updateRailScrollState);
+      window.removeEventListener('resize', updateFilterStripFade);
+      window.removeEventListener('resize', updateSlotStripFade);
     };
-  }, [activeDevice?.deviceId, state.devices.length, updateRailScrollState]);
+  }, [activeDevice?.deviceId, state.devices.length, activeDeviceSummary?.plus, activeDeviceSummary?.enterprise, activeDeviceSummary?.activeSlots.length, updateRailScrollState, updateFilterStripFade, updateSlotStripFade]);
 
   if (!connected) {
     return (
@@ -983,33 +999,41 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
   return (
     <div id="ag-manager-view" className="space-y-3">
       {/* Hero Summary & Bounded Multi-Host Switcher */}
-      <section className="glass-hero rounded-[14px] p-4 space-y-3">
+      <MotionSection
+        stagger={1}
+        className="glass-hero rounded-[16px] p-3.5 space-y-2.5"
+      >
         <div className="flex items-start justify-between gap-2.5">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h2 className="text-[15px] font-bold text-[var(--tm-text-primary)] leading-tight">
-                Antigravity 账号池
-              </h2>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-secondary)]">
-                <Eye className="w-3 h-3 text-[var(--tm-accent-text)]" aria-hidden="true" />
-                <span>只读</span>
-              </span>
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+            <span className="tm-icon-badge w-8 h-8 rounded-[10px] shrink-0 mt-0.5" aria-hidden="true">
+              <Server className="w-4 h-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h2 className="text-[15px] font-bold tracking-[-0.01em] text-[var(--tm-text-primary)] leading-tight">
+                  Antigravity 账号池
+                </h2>
+                <Badge tone="neutral" size="xs" className="font-medium">
+                  <Eye className="w-3 h-3 text-[var(--tm-accent-text)]" aria-hidden="true" />
+                  <span>只读</span>
+                </Badge>
+              </div>
+              <p className="text-[11px] text-[var(--tm-text-secondary)] mt-1 truncate">
+                {activeDevice ? (
+                  <>
+                    {state.devices.length === 1 && (
+                      <>主机 {deviceLabels[activeDevice.deviceId] || activeDevice.hostname} · </>
+                    )}
+                    {activeDevice.settings.autoRefresh
+                      ? `自动刷新 ${activeDevice.settings.refreshIntervalMinutes}m`
+                      : '自动刷新已关闭'}
+                    {updatedLabel ? ` · 更新于 ${updatedLabel}` : ''}
+                  </>
+                ) : (
+                  '尚未收到桌面端账号池快照'
+                )}
+              </p>
             </div>
-            <p className="text-[11px] text-[var(--tm-text-secondary)] mt-1 truncate">
-              {activeDevice ? (
-                <>
-                  {state.devices.length === 1 && (
-                    <>主机 {deviceLabels[activeDevice.deviceId] || activeDevice.hostname} · </>
-                  )}
-                  {activeDevice.settings.autoRefresh
-                    ? `自动刷新 ${activeDevice.settings.refreshIntervalMinutes}m`
-                    : '自动刷新已关闭'}
-                  {updatedLabel ? ` · 更新于 ${updatedLabel}` : ''}
-                </>
-              ) : (
-                '尚未收到桌面端账号池快照'
-              )}
-            </p>
           </div>
           <button
             type="button"
@@ -1017,7 +1041,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
             onClick={onRefreshSnapshot}
             disabled={state.loading}
             aria-label={state.loading ? '正在刷新账号池快照' : '刷新账号池快照'}
-            className="min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-accent)] text-xs font-semibold text-[var(--tm-accent-text)] active:scale-95 transition-all inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+            className="tm-pressable min-h-[40px] px-3 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-accent)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${state.loading ? 'animate-spin' : ''}`}
@@ -1042,7 +1066,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   aria-haspopup="dialog"
                   aria-expanded={devicePickerOpen}
                   onClick={() => setDevicePickerOpen(true)}
-                  className="min-h-[40px] px-3 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[11px] font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 active:scale-95 transition-all shrink-0"
+                  className="tm-pressable min-h-[36px] px-3 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[11px] font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 shrink-0"
                 >
                   <span>切换主机</span>
                   <ChevronDown className="w-3 h-3" aria-hidden="true" />
@@ -1062,7 +1086,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   : canScrollLeft
                     ? '[mask-image:linear-gradient(to_right,transparent,black_24px)]'
                     : canScrollRight
-                      ? '[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]'
+                      ? 'tm-scroll-fade-right'
                       : ''
               }`}
             >
@@ -1070,13 +1094,13 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                 const isSelected = dev.deviceId === activeDevice?.deviceId;
                 const summary = deviceSummaries[dev.deviceId];
                 const label = deviceLabels[dev.deviceId] || dev.hostname || dev.deviceId;
-                const dotClass = isSelected
-                  ? 'bg-[var(--tm-accent)]'
+                const beaconTone = isSelected
+                  ? 'accent'
                   : summary && summary.abnormal > 0 && summary.available === 0
-                    ? 'bg-[var(--tm-danger)]'
+                    ? 'danger'
                     : summary && summary.abnormal > 0
-                      ? 'bg-[var(--tm-warning)]'
-                      : 'bg-[var(--tm-success)]';
+                      ? 'warning'
+                      : 'success';
 
                 return (
                   <button
@@ -1085,16 +1109,16 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                     data-agm-device={dev.deviceId}
                     aria-pressed={isSelected}
                     onClick={() => onFilterChange({ deviceId: dev.deviceId })}
-                    className={`shrink-0 min-h-[40px] max-w-[220px] px-3 rounded-[9px] border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all active:scale-[0.98] ${
+                    className={`tm-pressable shrink-0 min-h-[38px] max-w-[220px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap ${
                       isSelected
                         ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] text-[var(--tm-text-primary)]'
                         : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
                     }`}
                   >
-                    <i aria-hidden="true" className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
+                    <StatusBeacon tone={beaconTone} size="sm" pulse={isSelected} />
                     <span className="truncate">{label}</span>
                     <span
-                      className={`px-1.5 py-0.5 rounded-md text-[11px] font-mono-tabular shrink-0 ${
+                      className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono-tabular shrink-0 ${
                         isSelected
                           ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)]'
                           : 'bg-[var(--tm-bg-row)] text-[var(--tm-text-muted)]'
@@ -1109,22 +1133,24 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
           </div>
         )}
 
-        {/* Equalized KPI Telemetry Strip */}
+        {/* Responsive Equalized KPI Telemetry Strip */}
         {activeDevice && activeDeviceSummary && (
-          <div className={`grid ${(activeDeviceSummary.plus || 0) > 0 ? 'grid-cols-6' : 'grid-cols-5'} gap-1 p-1 rounded-[12px] glass-inset tabular-nums`}>
+          <div
+            className={`grid ${(activeDeviceSummary.plus || 0) > 0 ? 'grid-cols-6' : 'grid-cols-5'} gap-1 p-1 rounded-[12px] glass-inset tabular-nums`}
+          >
             <button
               type="button"
               aria-pressed={!hasActiveFilter}
               onClick={resetFilters}
-              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
                 hasActiveFilter
-                  ? 'hover:bg-[var(--tm-bg-row-hover)] text-[var(--tm-text-secondary)]'
-                  : 'bg-[var(--tm-selection-bg)] ring-1 ring-[var(--tm-selection-border)] text-[var(--tm-selection-text)]'
+                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)] text-[var(--tm-text-secondary)]'
+                  : 'bg-[var(--tm-selection-bg)] border-[var(--tm-selection-border)] shadow-[var(--tm-seg-indicator-shadow)] text-[var(--tm-selection-text)]'
               }`}
             >
-              <div className="text-sm font-bold font-mono-tabular leading-tight">{counts.total}</div>
+              <div className="text-[15px] font-bold font-display-tabular leading-tight">{counts.total}</div>
               <div
-                className={`text-[11px] font-medium mt-0.5 ${
+                className={`text-[11px] font-medium leading-none mt-0.5 ${
                   hasActiveFilter ? 'text-[var(--tm-text-muted)]' : 'text-[var(--tm-text-secondary)]'
                 }`}
               >
@@ -1137,16 +1163,18 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               onClick={() =>
                 onFilterChange({ tierFilter: state.tierFilter === 'ULTRA' ? 'all' : 'ULTRA' })
               }
-              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
                 state.tierFilter === 'ULTRA'
-                  ? 'bg-[var(--tm-violet-soft-bg)] ring-1 ring-[var(--tm-violet-soft-border)]'
-                  : 'hover:bg-[var(--tm-bg-row-hover)]'
+                  ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)]'
+                  : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
               }`}
             >
-              <div className="text-sm font-bold font-mono-tabular text-[var(--tm-violet-text)] leading-tight">
+              <div className="text-[15px] font-bold font-display-tabular text-[var(--tm-violet-text)] leading-tight">
                 {activeDeviceSummary.ultra}
               </div>
-              <div className="text-[11px] text-[var(--tm-violet-text)] font-medium mt-0.5">Ultra</div>
+              <div className="text-[11px] text-[var(--tm-violet-text)] font-medium leading-none mt-0.5">
+                Ultra
+              </div>
             </button>
             <button
               type="button"
@@ -1154,16 +1182,18 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               onClick={() =>
                 onFilterChange({ tierFilter: state.tierFilter === 'PRO' ? 'all' : 'PRO' })
               }
-              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
                 state.tierFilter === 'PRO'
-                  ? 'bg-[var(--tm-info-soft-bg)] ring-1 ring-[var(--tm-info-soft-border)]'
-                  : 'hover:bg-[var(--tm-bg-row-hover)]'
+                  ? 'bg-[var(--tm-info-soft-bg)] border-[var(--tm-info-soft-border)]'
+                  : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
               }`}
             >
-              <div className="text-sm font-bold font-mono-tabular text-[var(--tm-info-text)] leading-tight">
+              <div className="text-[15px] font-bold font-display-tabular text-[var(--tm-info-text)] leading-tight">
                 {activeDeviceSummary.pro}
               </div>
-              <div className="text-[11px] text-[var(--tm-info-text)] font-medium mt-0.5">Pro</div>
+              <div className="text-[11px] text-[var(--tm-info-text)] font-medium leading-none mt-0.5">
+                Pro
+              </div>
             </button>
             {(activeDeviceSummary.plus || 0) > 0 && (
               <button
@@ -1172,16 +1202,18 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                 onClick={() =>
                   onFilterChange({ tierFilter: state.tierFilter === 'PLUS' ? 'all' : 'PLUS' })
                 }
-                className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+                className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
                   state.tierFilter === 'PLUS'
-                    ? 'bg-[var(--tm-success-soft-bg)] ring-1 ring-[var(--tm-success-soft-border)]'
-                    : 'hover:bg-[var(--tm-bg-row-hover)]'
+                    ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)]'
+                    : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
                 }`}
               >
-                <div className="text-sm font-bold font-mono-tabular text-[var(--tm-success-text)] leading-tight">
+                <div className="text-[15px] font-bold font-display-tabular text-[var(--tm-success-text)] leading-tight">
                   {activeDeviceSummary.plus}
                 </div>
-                <div className="text-[11px] text-[var(--tm-success-text)] font-medium mt-0.5">Plus</div>
+                <div className="text-[11px] text-[var(--tm-success-text)] font-medium leading-none mt-0.5">
+                  Plus
+                </div>
               </button>
             )}
             <button
@@ -1190,16 +1222,18 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               onClick={() =>
                 onFilterChange({ tierFilter: state.tierFilter === 'FREE' ? 'all' : 'FREE' })
               }
-              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
                 state.tierFilter === 'FREE'
-                  ? 'bg-[var(--tm-selection-bg)] ring-1 ring-[var(--tm-selection-border)]'
-                  : 'hover:bg-[var(--tm-bg-row-hover)]'
+                  ? 'bg-[var(--tm-selection-bg)] border-[var(--tm-selection-border)] shadow-[var(--tm-seg-indicator-shadow)]'
+                  : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
               }`}
             >
-              <div className="text-sm font-bold font-mono-tabular text-[var(--tm-text-primary)] leading-tight">
+              <div className="text-[15px] font-bold font-display-tabular text-[var(--tm-text-primary)] leading-tight">
                 {activeDeviceSummary.free}
               </div>
-              <div className="text-[11px] text-[var(--tm-text-muted)] font-medium mt-0.5">Free</div>
+              <div className="text-[11px] text-[var(--tm-text-muted)] font-medium leading-none mt-0.5">
+                Free
+              </div>
             </button>
             <button
               type="button"
@@ -1209,14 +1243,14 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   statusFilter: state.statusFilter === 'abnormal' ? 'all' : 'abnormal',
                 })
               }
-              className={`min-h-[44px] rounded-[8px] py-1.5 px-1 text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
                 state.statusFilter === 'abnormal'
-                  ? 'bg-[var(--tm-warning-soft-bg)] ring-1 ring-[var(--tm-warning-soft-border)]'
-                  : 'hover:bg-[var(--tm-bg-row-hover)]'
+                  ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)]'
+                  : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
               }`}
             >
               <div
-                className={`text-sm font-bold font-mono-tabular leading-tight ${
+                className={`text-[15px] font-bold font-display-tabular leading-tight ${
                   counts.abnormal > 0
                     ? 'text-[var(--tm-warning-text)]'
                     : 'text-[var(--tm-text-subtle)]'
@@ -1225,7 +1259,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                 {counts.abnormal}
               </div>
               <div
-                className={`text-[11px] font-medium mt-0.5 ${
+                className={`text-[11px] font-medium leading-none mt-0.5 ${
                   counts.abnormal > 0
                     ? 'text-[var(--tm-warning-text)]'
                     : 'text-[var(--tm-text-subtle)]'
@@ -1239,29 +1273,42 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
 
         {/* Active client slots spotlight */}
         {activeDeviceSummary && activeDeviceSummary.activeSlots.length > 0 && (
-          <div className="rounded-[10px] glass-inset px-3 py-2 flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-medium text-[var(--tm-text-muted)] shrink-0 mr-0.5">
-              当前槽位
+          <div className="rounded-[11px] glass-inset px-2.5 py-2 flex items-center gap-1.5 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--tm-text-muted)] shrink-0">
+              <StatusBeacon tone="success" size="sm" pulse />
+              <span>当前槽位</span>
             </span>
-            {activeDeviceSummary.activeSlots.map((slot) => (
-              <span
-                key={slot.slot}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[11px] max-w-full"
-              >
-                <span className="font-semibold text-[var(--tm-accent-text)] shrink-0">
-                  {slot.label}
+            <div
+              ref={slotStripRef}
+              onScroll={updateSlotStripFade}
+              className={`flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar ${
+                slotCanFadeRight ? 'pr-4 tm-scroll-fade-right' : ''
+              }`}
+            >
+              {activeDeviceSummary.activeSlots.map((slot) => (
+                <span
+                  key={slot.slot}
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[11px] whitespace-nowrap"
+                >
+                  <span className="font-semibold text-[var(--tm-accent-text)] shrink-0">
+                    {slot.label}
+                  </span>
+                  <span className="text-[var(--tm-text-primary)] truncate max-w-[140px]">
+                    {slot.email}
+                  </span>
                 </span>
-                <span className="text-[var(--tm-text-primary)] truncate max-w-[155px]">
-                  {slot.email}
-                </span>
-              </span>
-            ))}
+              ))}
+            </div>
           </div>
         )}
-      </section>
+      </MotionSection>
 
-      {/* Search, Filter & Sort Toolbar */}
-      <div className="glass-panel rounded-[14px] p-3 space-y-2.5">
+      {/* Search, Scroll-Fade Filter Chips & Sort Toolbar */}
+      <MotionSection
+        as="div"
+        stagger={2}
+        className="glass-panel rounded-[14px] p-2.5 space-y-2"
+      >
         <SearchField
           id="ag-manager-search"
           ariaLabel="搜索 Antigravity 账号"
@@ -1270,8 +1317,14 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
           onChange={(searchQuery) => onFilterChange({ searchQuery })}
         />
 
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <div role="group" aria-label="按状态筛选" className="inline-flex items-center gap-1.5 flex-wrap">
+        <div
+          ref={filterStripRef}
+          onScroll={updateFilterStripFade}
+          className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 ${
+            filterCanFadeRight ? 'pr-5 tm-scroll-fade-right' : ''
+          }`}
+        >
+          <div role="group" aria-label="按状态筛选" className="inline-flex items-center gap-1.5 shrink-0">
             {(
               [
                 ['all', `全部 ${counts.total}`],
@@ -1280,15 +1333,21 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               ] as const
             ).map(([statusKey, label]) => {
               const active = state.statusFilter === statusKey;
+              const activeTone =
+                statusKey === 'abnormal'
+                  ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
+                  : statusKey === 'available'
+                    ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
+                    : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]';
               return (
                 <button
                   key={statusKey}
                   type="button"
                   aria-pressed={active}
                   onClick={() => onFilterChange({ statusFilter: statusKey })}
-                  className={`min-h-[40px] px-3 rounded-[9px] border text-xs font-semibold tabular-nums transition-all active:scale-95 ${
+                  className={`tm-pressable shrink-0 min-h-[36px] px-3 rounded-full border text-xs font-semibold tabular-nums whitespace-nowrap ${
                     active
-                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                      ? activeTone
                       : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
                   }`}
                 >
@@ -1300,10 +1359,10 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
 
           <span
             aria-hidden="true"
-            className="h-4 w-px bg-[var(--tm-border-default)] mx-0.5 hidden sm:inline-block"
+            className="h-4 w-px bg-[var(--tm-border-default)] mx-1 shrink-0"
           />
 
-          <div role="group" aria-label="按套餐筛选" className="inline-flex items-center gap-1.5 flex-wrap">
+          <div role="group" aria-label="按套餐筛选" className="inline-flex items-center gap-1.5 shrink-0">
             {(
               [
                 ['all', '全套餐'],
@@ -1321,7 +1380,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onFilterChange({ tierFilter: tierKey })}
-                  className={`min-h-[40px] px-3 rounded-[9px] border text-xs font-semibold transition-all active:scale-95 ${
+                  className={`tm-pressable shrink-0 min-h-[36px] px-3 rounded-full border text-xs font-semibold whitespace-nowrap ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                       : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
@@ -1334,8 +1393,8 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--tm-border-subtle)] flex-wrap">
-          <div className="flex items-center gap-2 text-[11px] text-[var(--tm-text-muted)] tabular-nums">
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--tm-border-subtle)] flex-wrap">
+          <div className="flex items-center gap-2 text-[11.5px] text-[var(--tm-text-muted)] tabular-nums">
             <span>
               显示{' '}
               <strong className="text-[var(--tm-text-primary)] font-semibold">
@@ -1347,7 +1406,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-accent-text)] active:scale-95 transition-all"
+                className="tm-pressable inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)]"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>重置筛选</span>
@@ -1360,7 +1419,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               type="button"
               aria-pressed={hideClaudeGpt}
               onClick={toggleHideClaudeGpt}
-              className={`min-h-[38px] px-2.5 rounded-[9px] border text-[11px] font-semibold transition-all active:scale-95 ${
+              className={`tm-pressable min-h-[36px] px-2.5 rounded-[10px] border text-[11px] font-semibold ${
                 hideClaudeGpt
                   ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
                   : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
@@ -1372,7 +1431,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               aria-label="账号排序"
               value={sortBy}
               onChange={(ev) => setSortBy(ev.target.value as AgAccountSortId)}
-              className="min-h-[38px] px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--tm-border-accent)]"
+              className="min-h-[36px] px-2.5 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--tm-border-accent)]"
             >
               <option value="default">默认排序</option>
               <option value="quota">综合配额</option>
@@ -1383,7 +1442,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
             </select>
           </div>
         </div>
-      </div>
+      </MotionSection>
 
       {state.error && (
         <InlineAlert
@@ -1396,13 +1455,14 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
 
       {sortedAccounts.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {sortedAccounts.map((account) => (
+          {sortedAccounts.map((account, idx) => (
             <AccountCard
               key={`${activeDevice?.deviceId || 'none'}:${account.id}`}
               account={account}
               activeClients={activeByAccountKey[account.id] || []}
               nowMs={effectiveNow}
               hideClaudeGpt={hideClaudeGpt}
+              stagger={clampStagger(idx + 3)}
             />
           ))}
         </div>
@@ -1421,7 +1481,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="min-h-[44px] px-4 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all"
+                className="tm-pressable min-h-[44px] px-4 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>重置筛选</span>
