@@ -145,4 +145,6 @@ sh ./gradlew connectedDebugAndroidTest
 
 后一个命令需要专用设备或模拟器，并会清空本 App 的测试连接配置。GitHub Actions 使用 Android 15 模拟器，以提供 Chromium 111+ 的 WebView。SDK setup 明确只请求 `platform-tools`，避免安装已下线的旧 `tools` 包。
 
+本地启动 Android 15 模拟器时，使用与 CI 相同的 `-gpu swangle -feature -Vulkan` 参数，完整命令见 [AGENTS.md](../AGENTS.md#local-android-development-on-ubuntu-x86_64)。模拟器 37.3.10 使用默认 SwiftShader 后端时，可能在 WebView 测试期间崩溃，导致 ADB 设备消失且测试报告没有断言信息。该设置仅影响模拟器，应用仍使用设备自身的图形配置。
+
 原生验收应包括：本地资源白名单、认证读取、Keystore、通知允许 / 拒绝、后台完成 / 去重 / 点击跳转、常驻通知停止按钮、连接替换、服务超时，以及微件添加 / 调整 / 移除、刷新、断网和跨日读数。浏览器截图只能验证显示效果；不同系统版本、桌面启动器及字体缩放仍需真机检查。

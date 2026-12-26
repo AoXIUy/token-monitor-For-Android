@@ -54,6 +54,8 @@ jobs:
           cores: 4
           ram-size: 4096M
           heap-size: 512M
+          # Emulator 37.3.10 can crash during WebView tests with the default SwiftShader backend.
+          emulator-options: -no-window -gpu swangle -feature -Vulkan -no-snapshot -no-audio -no-boot-anim
           script: |
             adb shell input keyevent KEYCODE_WAKEUP || true
             adb shell wm dismiss-keyguard || true

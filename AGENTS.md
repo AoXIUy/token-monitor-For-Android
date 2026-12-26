@@ -78,7 +78,7 @@ printf 'no\n' | avdmanager create avd --name token-monitor-api35 \
   --package 'system-images;android-35;google_apis;x86_64' --device pixel_2
 
 # Start in a separate terminal. Omit -no-window for interactive UI checks.
-emulator -avd token-monitor-api35 -port 5554 -accel on -gpu swiftshader \
+emulator -avd token-monitor-api35 -port 5554 -accel on -gpu swangle -feature -Vulkan \
   -cores 4 -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot
 ```
 
