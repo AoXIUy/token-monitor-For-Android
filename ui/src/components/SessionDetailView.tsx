@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Clock,
   Cpu,
+  FolderGit2,
   GitBranch,
   Layers,
   Laptop,
@@ -25,11 +26,14 @@ import { DeviceIcon } from './DeviceIcon';
 import { SessionConversation } from './SessionConversation';
 import { SessionRealtime } from './SessionRealtime';
 import {
+  Badge,
   CopyButton,
   EmptyState,
   InlineAlert,
+  MotionSection,
   ProgressMeter,
   SectionHeader,
+  StatusBeacon,
 } from './ui/Primitives';
 
 interface SessionDetailViewProps {
@@ -80,9 +84,9 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
       type="button"
       onClick={onBack}
       data-back-sessions="true"
-      className="min-h-[44px] px-3.5 py-2 rounded-[9px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] transition-all"
+      className="tm-pressable min-h-[44px] px-3.5 py-2 rounded-[12px] glass-pill-bar hover:border-[var(--tm-border-strong)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)]"
     >
-      <ArrowLeft className="w-4 h-4 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
+      <ArrowLeft className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
       <span>返回会话列表</span>
     </button>
   );
@@ -90,7 +94,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
   if (!data) {
     return (
       <div className="space-y-3">
-        {backButton}
+        <div className="flex items-center justify-between gap-2">{backButton}</div>
         <EmptyState
           icon={<MessageSquare className="w-6 h-6" />}
           title="Hub 未提供这条会话的明细"
@@ -140,9 +144,14 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
       mono?: boolean;
       breakAll?: boolean;
       toggleExact?: boolean;
+      highlightClass?: string;
     },
   ) => (
-    <div className={`min-w-0 ${options?.fullWidth ? 'col-span-2' : ''}`}>
+    <div
+      className={`min-w-0 ${
+        options?.fullWidth ? 'col-span-2 pt-2 border-t border-[var(--tm-border-subtle)]' : ''
+      }`}
+    >
       <dt className="text-[11px] text-[var(--tm-text-muted)] flex items-center justify-between gap-2">
         <span className="truncate">{label}</span>
         {options?.copyValue && (
@@ -150,7 +159,9 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
         )}
       </dt>
       <dd
-        className={`text-xs font-medium text-[var(--tm-text-primary)] mt-0.5 ${
+        className={`text-xs font-medium mt-0.5 ${
+          options?.highlightClass || 'text-[var(--tm-text-primary)]'
+        } ${
           options?.breakAll ? 'break-all' : 'break-words [overflow-wrap:anywhere]'
         } ${options?.mono ? 'font-mono-tabular' : 'tabular-nums'}`}
       >
@@ -204,36 +215,71 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
   const usageDisplay = MonitorModel.sessionUsageDisplay(row);
   const presentation = MonitorModel.sessionListPresentation(row);
   const timedDurationNum = MonitorModel.numeric(row.timedDurationMs);
+  const totalModelTokens = data.models.reduce(
+    (sum, item) => sum + Math.max(0, MonitorModel.count(item.tokens)),
+    0,
+  );
+  const messageCountNum = MonitorModel.numeric(row.messageCount);
 
   return (
     <div className="space-y-3.5">
-      {backButton}
+      {/* Crisp back-navigation header bar */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        {backButton}
+        <Badge tone="neutral" size="sm" className="glass-pill-bar !py-1.5 !px-3">
+          <span
+            aria-hidden="true"
+            className={`w-1.5 h-1.5 rounded-full shrink-0 ${tone.dot}`}
+          />
+          <span>{PERIOD_LABELS[data.period]}快照</span>
+        </Badge>
+      </div>
 
-      <section className="glass-hero rounded-[14px] p-4 sm:p-5">
+      {/* Flagship Session Hero */}
+      <MotionSection
+        as="section"
+        stagger={1}
+        className="glass-hero rounded-[20px] p-4 sm:p-5 space-y-3.5"
+      >
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={`text-xs font-semibold ${tone.text}`}>
-            {clientName(row.client)}
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)]">
+            <span
+              aria-hidden="true"
+              className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}`}
+            />
+            <span className={`text-xs font-semibold ${tone.text}`}>
+              {clientName(row.client)}
+            </span>
           </span>
           {renderStatusText(status)}
-          <span className="px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[11px] font-medium text-[var(--tm-text-secondary)]">
-            {PERIOD_LABELS[data.period]}快照
-          </span>
+          {reasoningEffort && (
+            <Badge tone="info" size="xs">
+              推理 {reasoningEffort}
+            </Badge>
+          )}
         </div>
 
-        <h2 className="text-lg font-bold text-[var(--tm-text-primary)] leading-snug mt-2.5 mb-1 break-words">
-          {presentation.detailHeading}
-        </h2>
+        <div className="space-y-1.5">
+          <h2 className="text-[18px] sm:text-[19px] font-bold tracking-[-0.015em] text-[var(--tm-text-primary)] leading-snug break-words">
+            {presentation.detailHeading}
+          </h2>
 
-        <p className="text-xs text-[var(--tm-text-secondary)] leading-relaxed break-words">
-          项目：{row.projectLabel || '未提供项目'}
-        </p>
+          <p className="text-xs text-[var(--tm-text-secondary)] leading-relaxed break-words inline-flex items-center gap-1.5">
+            <FolderGit2 className="w-3.5 h-3.5 text-[var(--tm-text-muted)] shrink-0" aria-hidden="true" />
+            <span>项目：{row.projectLabel || '未提供项目'}</span>
+          </p>
+        </div>
 
-        <div className="glass-inset rounded-[10px] p-3.5 mt-4 grid grid-cols-2 gap-3">
-          <div className="min-w-0">
-            <div className="text-xl sm:text-2xl font-bold text-[var(--tm-text-primary)] font-mono-tabular break-words">
+        {/* Well-proportioned KPI summary strip */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="glass-inset rounded-[14px] p-3.5 min-w-0">
+            <span className="text-[11px] font-medium text-[var(--tm-text-muted)] block">
+              总用量
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-[var(--tm-number)] font-display-tabular mt-0.5 break-words">
               {usageDisplay.tokensText}
             </div>
-            <div className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular mt-0.5 break-all">
+            <div className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular mt-1 break-all">
               {usageDisplay.pending && MonitorModel.numeric(row.totalTokens) === null ? (
                 '0'
               ) : compactDetailTokens ? (
@@ -251,37 +297,59 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
               Tokens
             </div>
           </div>
-          <div className="min-w-0">
-            <div className="text-xl sm:text-2xl font-bold text-[var(--tm-success-text)] font-mono-tabular break-words">
+
+          <div className="glass-inset rounded-[14px] p-3.5 min-w-0">
+            <span className="text-[11px] font-medium text-[var(--tm-text-muted)] block">
+              已知费用 · USD
+            </span>
+            <div className="text-2xl font-bold tracking-tight text-[var(--tm-success-text)] font-display-tabular mt-0.5 break-words">
               {usageDisplay.costText}
             </div>
-            <div className="text-[11px] text-[var(--tm-text-muted)] mt-0.5">已知费用 · USD</div>
+            <div className="flex items-center gap-2 text-[11px] text-[var(--tm-text-muted)] font-mono-tabular mt-1 flex-wrap">
+              {cache && <span>缓存 {cache.percent.toFixed(0)}%</span>}
+              {cache && messageCountNum !== null && <span aria-hidden="true">·</span>}
+              {messageCountNum !== null && <span>{MonitorModel.compact(row.messageCount)} 消息</span>}
+              {!cache && messageCountNum === null && <span>按已计价模型汇总</span>}
+            </div>
           </div>
         </div>
 
         {row.unpricedTokens ? (
-          <InlineAlert tone="amber" className="mt-3">
+          <InlineAlert tone="amber">
             {MonitorModel.compact(row.unpricedTokens)} tokens 暂无定价；费用为已知小计。
           </InlineAlert>
         ) : null}
-      </section>
+      </MotionSection>
 
       {onQueryConversation && onClearConversation && (
-        <SessionConversation
-          key={detailKey}
-          detailKey={detailKey}
-          client={row.client}
-          owners={data.owners}
-          available={liveAvailable}
-          conversation={conversation}
-          onQuery={onQueryConversation}
-          onClear={onClearConversation}
-        />
+        <MotionSection as="div" stagger={2}>
+          <SessionConversation
+            key={detailKey}
+            detailKey={detailKey}
+            client={row.client}
+            owners={data.owners}
+            available={liveAvailable}
+            conversation={conversation}
+            onQuery={onQueryConversation}
+            onClear={onClearConversation}
+          />
+        </MotionSection>
       )}
 
-      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
-        <SectionHeader icon={<Clock className="w-4 h-4" />} title="活动与身份" />
-        <dl className="grid grid-cols-2 gap-3.5 pt-3 border-t border-[var(--tm-border-subtle)]">
+      <MotionSection
+        as="section"
+        stagger={3}
+        className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3.5"
+      >
+        <SectionHeader
+          icon={
+            <span className="tm-icon-badge w-7 h-7">
+              <Clock className="w-3.5 h-3.5" />
+            </span>
+          }
+          title="活动与身份"
+        />
+        <dl className="glass-inset rounded-[13px] p-3.5 grid grid-cols-2 gap-3.5">
           {renderField('当前状态', status.label)}
           {renderField('状态依据', status.detail)}
           {renderField('状态观测', formatFullTime(status.observedAt), { mono: true })}
@@ -324,15 +392,33 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
             : null}
           {row.sessionKind ? renderField('会话类型', row.sessionKind, { mono: true }) : null}
         </dl>
-      </section>
+      </MotionSection>
 
-      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
-        <SectionHeader icon={<Layers className="w-4 h-4" />} title="Token 组成" />
+      <MotionSection
+        as="section"
+        stagger={4}
+        className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3.5"
+      >
+        <SectionHeader
+          icon={
+            <span className="tm-icon-badge w-7 h-7">
+              <Layers className="w-3.5 h-3.5" />
+            </span>
+          }
+          title="Token 组成"
+          badge={
+            cache ? (
+              <Badge tone="success" size="xs">
+                命中 {cache.percent.toFixed(1)}%
+              </Badge>
+            ) : undefined
+          }
+        />
 
         {tokenPartsSum > 0 && (
-          <div className="pt-3 border-t border-[var(--tm-border-subtle)] space-y-2">
+          <div className="pt-3 border-t border-[var(--tm-border-subtle)] space-y-2.5">
             <div
-              className="h-2 w-full rounded-full bg-[var(--tm-track-bg)] overflow-hidden flex gap-px"
+              className="h-2.5 w-full rounded-full tm-meter-track overflow-hidden flex gap-px"
               role="img"
               aria-label="Token 组成比例条"
             >
@@ -343,15 +429,18 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                     width: `${(part.tokens / tokenPartsSum) * 100}%`,
                     backgroundColor: part.colorVar,
                   }}
-                  className="h-full min-w-[3px]"
+                  className="h-full min-w-[3px] transition-[width] duration-[420ms] ease-[var(--tm-ease-spring)]"
                 />
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums text-[var(--tm-text-secondary)]">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums text-[var(--tm-text-secondary)]">
               {tokenParts.map((part) => {
                 const pct = ((part.tokens / tokenPartsSum) * 100).toFixed(1);
                 return (
-                  <span key={part.id} className="inline-flex items-center gap-1.5">
+                  <span
+                    key={part.id}
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)]"
+                  >
                     <i
                       className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: part.colorVar }}
@@ -366,7 +455,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           </div>
         )}
 
-        <dl className="grid grid-cols-2 gap-3.5 pt-2.5 border-t border-[var(--tm-border-subtle)]">
+        <dl className="glass-inset rounded-[13px] p-3.5 grid grid-cols-2 gap-3.5">
           {renderField(
             '输入 Tokens',
             formatDetailTokens(row.inputTokens, compactDetailTokens, transientExactDetail),
@@ -380,14 +469,21 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           {renderField(
             '缓存读取',
             formatDetailTokens(row.cacheReadTokens, compactDetailTokens, transientExactDetail),
-            { mono: true, toggleExact: MonitorModel.numeric(row.cacheReadTokens) !== null },
+            {
+              mono: true,
+              toggleExact: MonitorModel.numeric(row.cacheReadTokens) !== null,
+              highlightClass: 'text-[var(--tm-success-text)]',
+            },
           )}
           {renderField(
             '缓存写入',
             formatDetailTokens(row.cacheWriteTokens, compactDetailTokens, transientExactDetail),
             { mono: true, toggleExact: MonitorModel.numeric(row.cacheWriteTokens) !== null },
           )}
-          {renderField('输入缓存命中率', cache ? `${cache.percent.toFixed(1)}%` : '—', { mono: true })}
+          {renderField('输入缓存命中率', cache ? `${cache.percent.toFixed(1)}%` : '—', {
+            mono: true,
+            highlightClass: cache ? 'text-[var(--tm-success-text)]' : undefined,
+          })}
           <div className="min-w-0">
             <dt className="text-[11px] text-[var(--tm-text-muted)] truncate">最近使用模型</dt>
             <dd className="text-xs font-medium text-[var(--tm-text-primary)] font-mono-tabular mt-0.5 break-words [overflow-wrap:anywhere]">
@@ -416,13 +512,24 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
               : '—',
           )}
         </dl>
-        <p className="text-[11px] text-[var(--tm-text-muted)] leading-relaxed pt-2.5 border-t border-[var(--tm-border-subtle)]">
+        <p className="text-[11px] text-[var(--tm-text-muted)] leading-relaxed">
           计时是生成速率测算的依据，不等于会话从开始到结束的持续时间。
         </p>
-      </section>
+      </MotionSection>
 
-      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3.5">
-        <SectionHeader icon={<Zap className="w-4 h-4" />} title="上下文与性能" />
+      <MotionSection
+        as="section"
+        stagger={5}
+        className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3.5"
+      >
+        <SectionHeader
+          icon={
+            <span className="tm-icon-badge w-7 h-7">
+              <Zap className="w-3.5 h-3.5" />
+            </span>
+          }
+          title="上下文与性能"
+        />
 
         <div className="pt-3 border-t border-[var(--tm-border-subtle)] space-y-3.5">
           {['antigravity', 'codex'].includes(row.client || '') && (
@@ -436,27 +543,31 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
             />
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="glass-inset rounded-[10px] p-3.5 min-w-0">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="glass-inset rounded-[13px] p-3.5 min-w-0">
               <span className="text-[11px] text-[var(--tm-text-muted)] block">历史匹配均速</span>
-              <div className="text-lg font-bold text-[var(--tm-accent-text)] font-mono-tabular mt-1 break-words">
+              <div className="text-xl font-bold text-[var(--tm-accent-text)] font-display-tabular mt-1 break-words">
                 {MonitorModel.numeric(data.tokensPerSecond) !== null ? (
                   <>
                     {data.tokensPerSecond!.toFixed(1)}{' '}
-                    <span className="text-xs text-[var(--tm-text-muted)] font-normal">tok/s</span>
+                    <span className="text-xs text-[var(--tm-text-muted)] font-mono-tabular font-normal">
+                      tok/s
+                    </span>
                   </>
                 ) : (
                   '—'
                 )}
               </div>
             </div>
-            <div className="glass-inset rounded-[10px] p-3.5 min-w-0">
+            <div className="glass-inset rounded-[13px] p-3.5 min-w-0">
               <span className="text-[11px] text-[var(--tm-text-muted)] block">提示缓存租约</span>
-              <div className="text-lg font-bold text-[var(--tm-success-text)] font-mono-tabular mt-1 break-words">
+              <div className="text-xl font-bold text-[var(--tm-success-text)] font-display-tabular mt-1 break-words">
                 {data.promptCache ? (
                   <>
                     {data.promptCache.minutes}{' '}
-                    <span className="text-xs text-[var(--tm-text-muted)] font-sans font-normal">分钟</span>
+                    <span className="text-xs text-[var(--tm-text-muted)] font-sans font-normal">
+                      分钟
+                    </span>
                   </>
                 ) : (
                   '—'
@@ -470,12 +581,12 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           </p>
 
           {data.context ? (
-            <div className="pt-3 border-t border-[var(--tm-border-subtle)] space-y-2">
+            <div className="glass-inset rounded-[13px] p-3.5 space-y-2.5">
               <div className="space-y-0.5">
                 <div className="flex items-baseline justify-between gap-2 text-xs">
-                  <span className="text-[var(--tm-text-primary)] font-medium">上下文窗口</span>
+                  <span className="text-[var(--tm-text-primary)] font-semibold">上下文窗口</span>
                   <span
-                    className={`font-semibold shrink-0 font-mono-tabular ${
+                    className={`font-bold shrink-0 font-mono-tabular ${
                       data.context.percentUsed > 80
                         ? 'text-[var(--tm-danger-text)]'
                         : 'text-[var(--tm-accent-text)]'
@@ -508,120 +619,180 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
             上下文占用不计入累计 Token 总量。
           </p>
         </div>
-      </section>
+      </MotionSection>
 
-      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3">
-        <SectionHeader icon={<Cpu className="w-4 h-4" />} title="模型与提供方" />
-        <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] space-y-2.5">
+      <MotionSection
+        as="section"
+        stagger={6}
+        className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3"
+      >
+        <SectionHeader
+          icon={
+            <span className="tm-icon-badge w-7 h-7">
+              <Cpu className="w-3.5 h-3.5" />
+            </span>
+          }
+          title="模型与提供方"
+          badge={
+            data.models.length > 0 ? (
+              <Badge tone="neutral" size="xs">
+                {data.models.length} 个模型
+              </Badge>
+            ) : undefined
+          }
+        />
+        <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] space-y-3">
           {data.models.length > 0 ? (
-            data.models.map((model) => (
-              <div key={model.id} className="space-y-1.5 text-xs">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[var(--tm-text-primary)] font-mono-tabular truncate min-w-0">
-                    {model.label}
-                  </span>
-                  <div className="flex items-baseline gap-2 shrink-0 font-mono-tabular">
-                    <span className="font-semibold text-[var(--tm-text-primary)]">
-                      {MonitorModel.compact(model.tokens)}
-                    </span>
-                    <span className="text-[11px] text-[var(--tm-success-text)]">
-                      {MonitorModel.money(model.cost)}
-                    </span>
-                  </div>
-                </div>
-                {model.components && (
-                  <div
-                    data-model-components={model.id}
-                    className="glass-inset rounded-[10px] p-3 text-[11px] text-[var(--tm-text-secondary)] space-y-2"
-                  >
-                    <p className="text-[var(--tm-text-muted)] tabular-nums">
-                      已观测组成：
-                      <span className="font-mono-tabular text-[var(--tm-text-primary)]">
-                        {formatExact(model.components.totalTokens)} / {formatExact(model.tokens)} Tokens
+            data.models.map((model) => {
+              const modelTokCount = Math.max(0, MonitorModel.count(model.tokens));
+              const modelSharePct =
+                totalModelTokens > 0 ? (modelTokCount / totalModelTokens) * 100 : null;
+              return (
+                <div key={model.id} className="space-y-2 text-xs">
+                  <div className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[var(--tm-text-primary)] font-mono-tabular font-medium truncate min-w-0">
+                        {model.label}
                       </span>
-                    </p>
-                    <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 tabular-nums">
-                      <div className="min-w-0 flex items-baseline justify-between gap-1">
-                        <dt className="text-[var(--tm-text-muted)]">输入</dt>
-                        <dd className="font-mono-tabular text-[var(--tm-text-primary)]">
-                          {formatExact(model.components.inputTokens)}
-                        </dd>
+                      <div className="flex items-baseline gap-2 shrink-0 font-mono-tabular">
+                        <span className="font-bold text-[var(--tm-number)]">
+                          {MonitorModel.compact(model.tokens)}
+                        </span>
+                        <span className="text-[11px] font-medium text-[var(--tm-success-text)]">
+                          {MonitorModel.money(model.cost)}
+                        </span>
                       </div>
-                      <div className="min-w-0 flex items-baseline justify-between gap-1">
-                        <dt className="text-[var(--tm-text-muted)]">输出</dt>
-                        <dd className="font-mono-tabular text-[var(--tm-text-primary)]">
-                          {formatExact(model.components.outputTokens)}
-                        </dd>
-                      </div>
-                      <div className="min-w-0 flex items-baseline justify-between gap-1">
-                        <dt className="text-[var(--tm-text-muted)]">缓存读取</dt>
-                        <dd className="font-mono-tabular text-[var(--tm-success-text)]">
-                          {formatExact(model.components.cacheReadTokens)}
-                        </dd>
-                      </div>
-                      <div className="min-w-0 flex items-baseline justify-between gap-1">
-                        <dt className="text-[var(--tm-text-muted)]">缓存写入</dt>
-                        <dd className="font-mono-tabular text-[var(--tm-warning-text)]">
-                          {formatExact(model.components.cacheWriteTokens)}
-                        </dd>
-                      </div>
-                    </dl>
-                    {model.components.totalTokens < model.tokens && (
-                      <p className="text-[var(--tm-warning-text)]">其余 Tokens 的组成未知</p>
+                    </div>
+                    {modelSharePct !== null && (
+                      <ProgressMeter
+                        percent={modelSharePct}
+                        tone="sky"
+                        heightClass="h-[5px]"
+                      />
                     )}
                   </div>
-                )}
-              </div>
-            ))
+                  {model.components && (
+                    <div
+                      data-model-components={model.id}
+                      className="glass-inset rounded-[12px] p-3 text-[11px] text-[var(--tm-text-secondary)] space-y-2"
+                    >
+                      <p className="text-[var(--tm-text-muted)] tabular-nums">
+                        已观测组成：
+                        <span className="font-mono-tabular text-[var(--tm-text-primary)] font-medium">
+                          {formatExact(model.components.totalTokens)} / {formatExact(model.tokens)} Tokens
+                        </span>
+                      </p>
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 tabular-nums">
+                        <div className="min-w-0 flex items-baseline justify-between gap-1">
+                          <dt className="text-[var(--tm-text-muted)]">输入</dt>
+                          <dd className="font-mono-tabular text-[var(--tm-text-primary)]">
+                            {formatExact(model.components.inputTokens)}
+                          </dd>
+                        </div>
+                        <div className="min-w-0 flex items-baseline justify-between gap-1">
+                          <dt className="text-[var(--tm-text-muted)]">输出</dt>
+                          <dd className="font-mono-tabular text-[var(--tm-text-primary)]">
+                            {formatExact(model.components.outputTokens)}
+                          </dd>
+                        </div>
+                        <div className="min-w-0 flex items-baseline justify-between gap-1">
+                          <dt className="text-[var(--tm-text-muted)]">缓存读取</dt>
+                          <dd className="font-mono-tabular text-[var(--tm-success-text)]">
+                            {formatExact(model.components.cacheReadTokens)}
+                          </dd>
+                        </div>
+                        <div className="min-w-0 flex items-baseline justify-between gap-1">
+                          <dt className="text-[var(--tm-text-muted)]">缓存写入</dt>
+                          <dd className="font-mono-tabular text-[var(--tm-warning-text)]">
+                            {formatExact(model.components.cacheWriteTokens)}
+                          </dd>
+                        </div>
+                      </dl>
+                      {model.components.totalTokens < model.tokens && (
+                        <p className="text-[var(--tm-warning-text)] font-medium">
+                          其余 Tokens 的组成未知
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
           ) : (
             <p className="text-xs text-[var(--tm-text-muted)]">未提供模型明细</p>
           )}
 
-          {data.providers.map((prov) => (
-            <p
-              key={prov.label}
-              className="text-[11px] text-[var(--tm-text-secondary)] font-mono-tabular pt-2 border-t border-[var(--tm-border-subtle)]"
-            >
-              {prov.label} · {formatExact(prov.tokens)} tokens
-            </p>
-          ))}
+          {data.providers.length > 0 && (
+            <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] flex flex-wrap gap-1.5">
+              {data.providers.map((prov) => (
+                <span
+                  key={prov.label}
+                  className="inline-flex items-center px-2.5 py-1 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] text-[11px] text-[var(--tm-text-secondary)] font-mono-tabular"
+                >
+                  {prov.label} · {formatExact(prov.tokens)} tokens
+                </span>
+              ))}
+            </div>
+          )}
         </div>
-      </section>
+      </MotionSection>
 
-      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3">
-        <SectionHeader icon={<Laptop className="w-4 h-4" />} title="来源设备" />
-        <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] divide-y divide-[var(--tm-border-subtle)]">
+      <MotionSection
+        as="section"
+        stagger={7}
+        className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3"
+      >
+        <SectionHeader
+          icon={
+            <span className="tm-icon-badge w-7 h-7">
+              <Laptop className="w-3.5 h-3.5" />
+            </span>
+          }
+          title="来源设备"
+          badge={
+            data.owners.length > 0 ? (
+              <Badge tone="neutral" size="xs">
+                {data.owners.length} 台
+              </Badge>
+            ) : undefined
+          }
+        />
+        <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] tm-feathered-list">
           {data.owners.length > 0 ? (
             data.owners.map((owner) => (
-              <div key={owner.deviceId} className="py-3 first:pt-0 last:pb-0 space-y-2">
+              <div key={owner.deviceId} className="py-3 first:pt-0 last:pb-0 space-y-2.5">
                 <div className="flex items-start justify-between gap-2 text-xs">
-                  <div className="inline-flex items-center gap-1.5 min-w-0 flex-1">
-                    <DeviceIcon kind={owner.deviceKind} className="w-4 h-4 text-[var(--tm-accent)] shrink-0" />
+                  <div className="inline-flex items-center gap-2 min-w-0 flex-1">
+                    <span className="w-7 h-7 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] inline-flex items-center justify-center shrink-0">
+                      <DeviceIcon
+                        kind={owner.deviceKind}
+                        className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0"
+                      />
+                    </span>
                     <span className="font-semibold text-[var(--tm-text-primary)] break-words min-w-0">
                       {owner.hostname}
                       {owner.platform ? (
-                        <span className="text-[var(--tm-text-muted)] font-normal ml-1.5">{owner.platform}</span>
+                        <span className="text-[var(--tm-text-muted)] font-normal ml-1.5">
+                          {owner.platform}
+                        </span>
                       ) : null}
                     </span>
                   </div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-medium shrink-0 whitespace-nowrap ${
-                      owner.stale
-                        ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
-                        : 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
-                    }`}
+                  <Badge
+                    tone={owner.stale ? 'warning' : 'success'}
+                    size="xs"
+                    className="shrink-0"
                   >
-                    <i
-                      aria-hidden="true"
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        owner.stale ? 'bg-[var(--tm-warning)]' : 'bg-[var(--tm-success)]'
-                      }`}
+                    <StatusBeacon
+                      tone={owner.stale ? 'warning' : 'success'}
+                      pulse={!owner.stale}
+                      size="sm"
                     />
                     <span>{owner.stale ? '上报过期' : '近期上报'}</span>
-                  </span>
+                  </Badge>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-2 p-3 rounded-[10px] glass-inset text-[11px]">
+                <dl className="grid grid-cols-2 gap-2.5 p-3 rounded-[12px] glass-inset text-[11px]">
                   <div className="col-span-2 min-w-0">
                     <dt className="text-[var(--tm-text-muted)]">设备 ID</dt>
                     <dd className="font-mono-tabular text-[var(--tm-text-secondary)] mt-0.5 break-all">
@@ -640,9 +811,9 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                       {formatFullTime(owner.receivedAt)}
                     </dd>
                   </div>
-                  <div className="col-span-2 min-w-0 pt-1.5 border-t border-[var(--tm-border-subtle)] flex items-baseline justify-between gap-2 flex-wrap">
+                  <div className="col-span-2 min-w-0 pt-2 border-t border-[var(--tm-border-subtle)] flex items-baseline justify-between gap-2 flex-wrap">
                     <dt className="text-[var(--tm-text-muted)]">此设备的会话用量</dt>
-                    <dd className="font-mono-tabular text-[var(--tm-text-primary)] font-medium">
+                    <dd className="font-mono-tabular text-[var(--tm-number)] font-semibold">
                       {owner.session.tokenDataUnavailable === true &&
                       MonitorModel.numeric(owner.session.totalTokens) === null
                         ? '0'
@@ -660,27 +831,40 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
             <p className="text-xs text-[var(--tm-text-muted)]">未提供来源明细</p>
           )}
         </div>
-      </section>
+      </MotionSection>
 
-      <section className="glass-panel rounded-[14px] p-4 sm:p-5 space-y-3">
-        <SectionHeader icon={<GitBranch className="w-4 h-4" />} title="父子会话关系" />
+      <MotionSection
+        as="section"
+        stagger={8}
+        className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3"
+      >
+        <SectionHeader
+          icon={
+            <span className="tm-icon-badge w-7 h-7">
+              <GitBranch className="w-3.5 h-3.5" />
+            </span>
+          }
+          title="父子会话关系"
+        />
         <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] space-y-2">
           {data.parentKey ? (
             parentResolvable ? (
               <button
                 type="button"
                 onClick={() => onSelectSession(data.parentKey)}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.99] border border-[var(--tm-accent-soft-border)] flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-accent-text)] transition-all text-left"
+                className="tm-pressable w-full min-h-[44px] px-3.5 py-2.5 rounded-[12px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] flex items-center justify-between gap-2 text-xs font-semibold text-[var(--tm-accent-text)] text-left"
               >
                 <span className="min-w-0 flex-1 truncate">父会话 {row.parentSessionId}</span>
-                <ArrowRight className="w-4 h-4 shrink-0 text-[var(--tm-accent)]" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4 shrink-0 text-[var(--tm-accent-text)]" aria-hidden="true" />
               </button>
             ) : (
-              <div className="w-full px-3.5 py-2.5 rounded-[10px] glass-inset text-xs text-[var(--tm-text-muted)] flex items-center justify-between gap-2">
+              <div className="w-full px-3.5 py-2.5 rounded-[12px] glass-inset text-xs text-[var(--tm-text-muted)] flex items-center justify-between gap-2">
                 <span className="min-w-0 flex-1 truncate font-mono-tabular">
                   父会话 {row.parentSessionId}
                 </span>
-                <span className="text-[11px] shrink-0">不在当前快照中</span>
+                <Badge tone="neutral" size="xs" className="shrink-0">
+                  不在当前快照中
+                </Badge>
               </div>
             )
           ) : (
@@ -693,10 +877,10 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                 key={child.key}
                 type="button"
                 onClick={() => onSelectSession(child.key)}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] active:scale-[0.99] flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-accent-text)] transition-all text-left"
+                className="tm-pressable w-full min-h-[44px] px-3.5 py-2.5 rounded-[12px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] border-l-2 border-l-[var(--tm-violet)] flex items-center justify-between gap-2 text-xs font-semibold text-[var(--tm-accent-text)] text-left"
               >
                 <span className="min-w-0 flex-1 truncate">子会话：{child.label}</span>
-                <ArrowRight className="w-4 h-4 shrink-0 text-[var(--tm-accent)]" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4 shrink-0 text-[var(--tm-accent-text)]" aria-hidden="true" />
               </button>
             ))
           ) : (
@@ -707,9 +891,9 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
             每条会话保留自己的用量，父子关系不会重复累加 Token。
           </p>
         </div>
-      </section>
+      </MotionSection>
 
-      <p className="text-[11px] text-[var(--tm-text-muted)] text-center leading-relaxed pt-2 pb-2">
+      <p className="text-[11px] text-[var(--tm-text-muted)] text-center leading-relaxed pt-1 pb-2">
         统计与元数据来自 Hub 快照；Antigravity 与 Codex 对话仅在查看时向在线设备查询。
         <br />
         缺失字段显示为 —，不代表零。

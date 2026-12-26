@@ -1,5 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react';
+import { Activity, Gauge, Zap } from 'lucide-react';
 import type { MonitorStats } from '../types/monitor';
+import {
+  Badge,
+  ProgressMeter,
+  StatusBeacon,
+  StatusBeaconTone,
+} from './ui/Primitives';
 
 interface Point {
   start: number;
@@ -38,37 +45,48 @@ const rates = (window as typeof window & { TokenMonitorSessionRealtime: RateApi 
 
 const STATE_META: Record<
   Reading['state'],
-  { label: string; pillClass: string; dotClass: string }
+  {
+    label: string;
+    badgeTone: 'success' | 'info' | 'warning' | 'neutral';
+    beaconTone: StatusBeaconTone;
+    pulse: boolean;
+    frameClass: string;
+  }
 > = {
   live: {
     label: '实时观测中',
-    pillClass:
-      'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]',
-    dotClass: 'bg-[var(--tm-success)]',
+    badgeTone: 'success',
+    beaconTone: 'success',
+    pulse: true,
+    frameClass: 'border-[var(--tm-success-soft-border)] bg-[var(--tm-bg-row)]',
   },
   idle: {
     label: '本次采样无新增输出',
-    pillClass:
-      'bg-[var(--tm-info-soft-bg)] border-[var(--tm-info-soft-border)] text-[var(--tm-info-text)]',
-    dotClass: 'bg-[var(--tm-info)]',
+    badgeTone: 'info',
+    beaconTone: 'info',
+    pulse: false,
+    frameClass: 'border-[var(--tm-info-soft-border)] bg-[var(--tm-bg-row)]',
   },
   waiting: {
     label: '等待下一次来源采样',
-    pillClass:
-      'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]',
-    dotClass: 'bg-[var(--tm-warning)] animate-pulse',
+    badgeTone: 'warning',
+    beaconTone: 'warning',
+    pulse: true,
+    frameClass: 'border-[var(--tm-warning-soft-border)] bg-[var(--tm-bg-row)]',
   },
   stale: {
     label: '来源尚未更新',
-    pillClass:
-      'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]',
-    dotClass: 'bg-[var(--tm-warning)]',
+    badgeTone: 'warning',
+    beaconTone: 'warning',
+    pulse: false,
+    frameClass: 'border-[var(--tm-border-default)] bg-[var(--tm-bg-row)]',
   },
   unavailable: {
     label: '来源数据不可用',
-    pillClass:
-      'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)]',
-    dotClass: 'bg-[var(--tm-text-muted)]',
+    badgeTone: 'neutral',
+    beaconTone: 'muted',
+    pulse: false,
+    frameClass: 'border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)]',
   },
 };
 
@@ -168,21 +186,35 @@ export function SessionRealtime({
   const stateMeta = STATE_META[reading.state];
   const hasChartData = reading.points.length > 0 && drawing.segments.length > 0;
   const showSourceSelect = sources.length > 1 || (Boolean(selected) && !owner);
+  const throughputPct =
+    hasChartData && reading.tokensPerSecond !== null && drawing.peak > 0
+      ? Math.max(0, Math.min(100, (reading.tokensPerSecond / drawing.peak) * 100))
+      : null;
 
   return (
     <div
-      className="space-y-3"
+      className={`rounded-[15px] border p-3.5 space-y-3 transition-[border-color,background-color] duration-[240ms] ease-[var(--tm-ease-smooth)] ${stateMeta.frameClass}`}
       data-session-realtime="true"
       data-realtime-state={reading.state}
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h4 className="text-xs font-semibold text-[var(--tm-accent-text)]">实时观测速率</h4>
-        <p
-          role="status"
-          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium ${stateMeta.pillClass}`}
-        >
-          <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${stateMeta.dotClass}`} aria-hidden="true" />
-          <span>{stateMeta.label}</span>
+        <div className="inline-flex items-center gap-2 min-w-0">
+          <span className="tm-icon-badge w-6 h-6 shrink-0" aria-hidden="true">
+            <Activity className="w-3.5 h-3.5" />
+          </span>
+          <h4 className="text-xs font-semibold tracking-tight text-[var(--tm-text-primary)]">
+            实时观测速率
+          </h4>
+        </div>
+        <p role="status" className="m-0">
+          <Badge tone={stateMeta.badgeTone} size="xs">
+            <StatusBeacon
+              tone={stateMeta.beaconTone}
+              pulse={stateMeta.pulse}
+              size="sm"
+            />
+            <span>{stateMeta.label}</span>
+          </Badge>
         </p>
       </div>
 
@@ -205,41 +237,68 @@ export function SessionRealtime({
         </label>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-3.5 min-w-0">
-          <span className="text-[11px] text-[var(--tm-text-muted)] block">实时输出</span>
-          <div className="text-lg font-bold text-[var(--tm-accent-text)] font-mono-tabular mt-1 break-words">
+      <div className="grid grid-cols-2 gap-2.5">
+        <div
+          className={`glass-inset rounded-[12px] p-3 min-w-0 space-y-1.5 transition-opacity duration-200 ${
+            reading.state === 'unavailable' ? 'opacity-65' : ''
+          }`}
+        >
+          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--tm-text-muted)]">
+            <Zap className="w-3 h-3 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
+            <span>实时输出</span>
+          </span>
+          <div className="text-xl font-bold text-[var(--tm-accent-text)] font-display-tabular break-words leading-tight">
             <span data-rate-output="second">{format(reading.tokensPerSecond)}</span>{' '}
-            <span className="text-xs text-[var(--tm-text-muted)] font-normal">tok/s</span>
+            <span className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular font-normal">
+              tok/s
+            </span>
           </div>
+          {throughputPct !== null && (
+            <ProgressMeter
+              percent={throughputPct}
+              tone={reading.state === 'live' ? 'emerald' : 'sky'}
+              heightClass="h-[3px]"
+            />
+          )}
         </div>
-        <div className="rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] p-3.5 min-w-0">
-          <span className="text-[11px] text-[var(--tm-text-muted)] block">同一采样间隔折算</span>
-          <div className="text-lg font-bold text-[var(--tm-success-text)] font-mono-tabular mt-1 break-words">
+
+        <div
+          className={`glass-inset rounded-[12px] p-3 min-w-0 space-y-1.5 transition-opacity duration-200 ${
+            reading.state === 'unavailable' ? 'opacity-65' : ''
+          }`}
+        >
+          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--tm-text-muted)]">
+            <Gauge className="w-3 h-3 text-[var(--tm-success)] shrink-0" aria-hidden="true" />
+            <span>同一采样间隔折算</span>
+          </span>
+          <div className="text-xl font-bold text-[var(--tm-success-text)] font-display-tabular break-words leading-tight">
             <span data-rate-output="minute">{format(reading.tokensPerMinute)}</span>{' '}
-            <span className="text-xs text-[var(--tm-text-muted)] font-normal">tok/min</span>
+            <span className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular font-normal">
+              tok/min
+            </span>
           </div>
         </div>
       </div>
 
-      <div className="glass-inset rounded-[11px] p-3.5 space-y-2">
+      <div className="glass-inset rounded-[12px] p-3 space-y-2">
         <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--tm-text-secondary)] flex-wrap">
           <span>最近五分钟 · 输出 tok/s</span>
           {hasChartData && (
-            <span className="font-mono-tabular text-[var(--tm-accent-text)] font-medium">
+            <Badge tone="accent" size="xs" className="font-mono-tabular">
               峰值 {format(drawing.peak)} tok/s
-            </span>
+            </Badge>
           )}
         </div>
 
         {hasChartData ? (
-          <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-stretch">
+          <div className="tm-enter-fade grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-stretch">
             {/* Dedicated Y-axis gutter outside SVG plot so scale labels never collide with curve */}
             <div
               aria-hidden="true"
-              className="flex flex-col justify-between text-right text-[11px] font-mono-tabular text-[var(--tm-chart-axis)] min-w-[26px] py-0.5 select-none"
+              className="flex flex-col justify-between text-right text-[10.5px] font-mono-tabular text-[var(--tm-chart-axis)] min-w-[26px] py-0.5 select-none"
             >
               <span>{drawing.peak > 0 ? format(drawing.peak) : ''}</span>
+              <span>{drawing.peak > 0 ? format(drawing.peak / 2) : ''}</span>
               <span>0</span>
             </div>
             <div className="min-w-0">
@@ -253,8 +312,9 @@ export function SessionRealtime({
               >
                 <defs>
                   <linearGradient id={`rt-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
-                    <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
+                    <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+                    <stop offset="65%" stopColor="currentColor" stopOpacity="0.08" />
+                    <stop offset="100%" stopColor="currentColor" stopOpacity="0.01" />
                   </linearGradient>
                 </defs>
                 <line
@@ -295,7 +355,7 @@ export function SessionRealtime({
                     points={points}
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.8"
+                    strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
@@ -304,15 +364,31 @@ export function SessionRealtime({
                 {lastCoord && (
                   <>
                     {reading.state === 'live' && (
-                      <circle
-                        cx={lastCoord.cx}
-                        cy={lastCoord.cy}
-                        r="5.5"
-                        fill="currentColor"
-                        fillOpacity="0.24"
-                      />
+                      <>
+                        <circle
+                          cx={lastCoord.cx}
+                          cy={lastCoord.cy}
+                          r="8"
+                          fill="currentColor"
+                          fillOpacity="0.14"
+                        />
+                        <circle
+                          cx={lastCoord.cx}
+                          cy={lastCoord.cy}
+                          r="5"
+                          fill="currentColor"
+                          fillOpacity="0.28"
+                        />
+                      </>
                     )}
-                    <circle cx={lastCoord.cx} cy={lastCoord.cy} r="2.8" fill="currentColor" />
+                    <circle
+                      cx={lastCoord.cx}
+                      cy={lastCoord.cy}
+                      r="3"
+                      fill="currentColor"
+                      stroke="var(--tm-bg-inset)"
+                      strokeWidth="1.2"
+                    />
                   </>
                 )}
               </svg>
@@ -327,9 +403,16 @@ export function SessionRealtime({
             data-realtime-chart="true"
             role="img"
             aria-label="最近五分钟实时输出速率趋势"
-            className="rounded-[10px] border border-dashed border-[var(--tm-border-default)] bg-[var(--tm-bg-row)] px-3 py-4 text-center"
+            className="tm-enter-fade rounded-[10px] border border-dashed border-[var(--tm-border-default)] bg-[var(--tm-bg-row)] px-3 py-4 flex items-center justify-center gap-2 text-center"
           >
-            <p className="text-xs text-[var(--tm-text-muted)]">获得两个有效读数后开始绘制趋势。</p>
+            <StatusBeacon
+              tone={stateMeta.beaconTone}
+              pulse={stateMeta.pulse}
+              size="sm"
+            />
+            <p className="text-xs text-[var(--tm-text-muted)]">
+              获得两个有效读数后开始绘制趋势。
+            </p>
           </div>
         )}
 
