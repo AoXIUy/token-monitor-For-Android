@@ -46,8 +46,8 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
     polarityLabel: '深色',
     swatches: {
       canvas: '#090C10',
-      surface: '#121519',
-      hero: '#13171C',
+      surface: '#12161C',
+      hero: '#141920',
       border: 'rgba(232, 238, 244, 0.14)',
       textPrimary: '#EEF5FB',
       textMuted: '#9AA5B4',
@@ -83,7 +83,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
     swatches: {
       canvas: '#0D0B09',
       surface: '#15120F',
-      hero: '#17130F',
+      hero: '#181410',
       border: 'rgba(255, 238, 214, 0.14)',
       textPrimary: '#FAF5EE',
       textMuted: '#A39689',
@@ -101,7 +101,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
     swatches: {
       canvas: '#060E0C',
       surface: '#0D1714',
-      hero: '#0F1B17',
+      hero: '#0F1C18',
       border: 'rgba(204, 251, 241, 0.14)',
       textPrimary: '#EFFCF7',
       textMuted: '#8CAEA2',
@@ -118,8 +118,8 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
     polarityLabel: '深色',
     swatches: {
       canvas: '#090914',
-      surface: '#121222',
-      hero: '#141427',
+      surface: '#121223',
+      hero: '#151529',
       border: 'rgba(233, 213, 255, 0.15)',
       textPrimary: '#F4F3FF',
       textMuted: '#9694BC',
@@ -165,6 +165,7 @@ export function detectBrowserSystemDark(): boolean {
   }
 }
 
+const THEME_TRANSITION_MS = 260;
 let themeTransitionTimer: number | null = null;
 
 export function applyDocumentTheme(resolvedId: ThemeId, animate = false): void {
@@ -184,7 +185,7 @@ export function applyDocumentTheme(resolvedId: ThemeId, animate = false): void {
       themeTransitionTimer = window.setTimeout(() => {
         root.classList.remove('tm-theme-transitioning');
         themeTransitionTimer = null;
-      }, 180);
+      }, THEME_TRANSITION_MS);
     }
   }
 

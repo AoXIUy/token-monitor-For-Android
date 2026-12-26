@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Activity,
   ChevronDown,
@@ -31,7 +31,13 @@ import { ReportsView } from './components/ReportsView';
 import { SessionDetailView } from './components/SessionDetailView';
 import { SessionsView } from './components/SessionsView';
 import { SettingsView } from './components/SettingsView';
-import { EmptyState, InlineAlert, SegmentedControl } from './components/ui/Primitives';
+import {
+  EmptyState,
+  InlineAlert,
+  SegmentedControl,
+  StatusBeacon,
+  type StatusBeaconTone,
+} from './components/ui/Primitives';
 import { fixedRangeStatsSignature, isDerivedPeriodId, needsPagedSessions } from './fixedRangeState';
 import { allTimeProjectsStatsSignature } from './allTimeProjectsState.js';
 import { computeRecapInvite } from './recapState.js';
@@ -50,6 +56,48 @@ import type {
 import { formatShortTime, PAGE_LABELS, PERIOD_LABELS, PERIOD_SHORT_LABELS } from './utils/formatters';
 
 type Monitor = ReturnType<typeof useNativeMonitor>;
+
+type NavTabId = 'overview' | 'devices' | 'limits' | 'sessions' | 'settings';
+
+const NAV_TABS = [
+  ['overview', '总览', LayoutGrid],
+  ['devices', '设备', Laptop],
+  ['limits', '额度', Gauge],
+  ['sessions', '会话', MessageSquare],
+  ['settings', '设置', Settings],
+] as const;
+
+const MAIN_TAB_INDEX: Record<NavTabId, number> = {
+  overview: 0,
+  devices: 1,
+  limits: 2,
+  sessions: 3,
+  settings: 4,
+};
+
+const QUOTA_TAB_INDEX: Record<QuotaTabId, number> = {
+  limits: 0,
+  subscriptions: 1,
+  antigravityManager: 2,
+};
+
+type ViewTransitionClass =
+  | 'tm-view-enter-right'
+  | 'tm-view-enter-left'
+  | 'tm-view-enter-up'
+  | 'tm-view-enter-fade'
+  | 'tm-view-enter-fade-alt';
+
+function isMainNavTab(value: PageId): value is NavTabId {
+  return value in MAIN_TAB_INDEX;
+}
+
+function activeNavTabForPage(page: PageId): NavTabId {
+  if (page === 'sessionDetail') return 'sessions';
+  if (page === 'reports') return 'overview';
+  if (isMainNavTab(page)) return page;
+  return 'overview';
+}
 
 export default function App() {
   const monitor = useNativeMonitor();
@@ -150,6 +198,121 @@ function Dashboard({
   const [inputFocused, setInputFocused] = useState(false);
   const [previewViewportKeyboard, setPreviewViewportKeyboard] = useState(false);
   const [transientExactDetail, setTransientExactDetail] = useState(false);
+  const [viewMotion, setViewMotion] = useState<{
+    page: PageId;
+    quotaTab: QuotaTabId;
+    detailKey: string;
+    period: PeriodId;
+    device: string;
+    anim: ViewTransitionClass;
+  }>(() => ({
+    page,
+    quotaTab,
+    detailKey,
+    period,
+    device,
+    anim: 'tm-view-enter-fade',
+  }));
+
+  if (
+    viewMotion.page !== page ||
+    viewMotion.quotaTab !== quotaTab ||
+    viewMotion.detailKey !== detailKey ||
+    viewMotion.period !== period ||
+    viewMotion.device !== device
+  ) {
+    let nextAnim: ViewTransitionClass = 'tm-view-enter-fade';
+    if (viewMotion.page !== page) {
+      if (page === 'sessionDetail' || page === 'reports') {
+        nextAnim = 'tm-view-enter-up';
+      } else if (isMainNavTab(page) && viewMotion.page !== 'recap') {
+        const prevNavTab = activeNavTabForPage(viewMotion.page);
+        if (prevNavTab !== page) {
+          nextAnim =
+            MAIN_TAB_INDEX[page] > MAIN_TAB_INDEX[prevNavTab]
+              ? 'tm-view-enter-right'
+              : 'tm-view-enter-left';
+        } else {
+          nextAnim = 'tm-view-enter-fade';
+        }
+      } else {
+        nextAnim = 'tm-view-enter-fade';
+      }
+    } else if (page === 'limits' && viewMotion.quotaTab !== quotaTab) {
+      nextAnim =
+        QUOTA_TAB_INDEX[quotaTab] > QUOTA_TAB_INDEX[viewMotion.quotaTab]
+          ? 'tm-view-enter-right'
+          : 'tm-view-enter-left';
+    } else if (page === 'sessionDetail' && viewMotion.detailKey !== detailKey) {
+      nextAnim = 'tm-view-enter-up';
+    } else if (viewMotion.period !== period || viewMotion.device !== device) {
+      nextAnim =
+        viewMotion.anim === 'tm-view-enter-fade'
+          ? 'tm-view-enter-fade-alt'
+          : 'tm-view-enter-fade';
+    }
+    setViewMotion({
+      page,
+      quotaTab,
+      detailKey,
+      period,
+      device,
+      anim: nextAnim,
+    });
+  }
+
+  const activeNavTab = activeNavTabForPage(page);
+  const navTrackRef = useRef<HTMLDivElement | null>(null);
+  const navIconRefs = useRef<Partial<Record<NavTabId, HTMLSpanElement | null>>>({});
+  const [navIndicator, setNavIndicator] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    ready: boolean;
+  }>({ left: 0, top: 0, width: 0, height: 0, ready: false });
+
+  const syncNavIndicator = useCallback(() => {
+    const track = navTrackRef.current;
+    const activeIcon = navIconRefs.current[activeNavTab];
+    if (!track || !activeIcon) {
+      setNavIndicator((prev) =>
+        prev.ready ? { left: 0, top: 0, width: 0, height: 0, ready: false } : prev,
+      );
+      return;
+    }
+    const width = activeIcon.offsetWidth;
+    const height = activeIcon.offsetHeight;
+    if (width <= 0 || height <= 0) {
+      setNavIndicator((prev) =>
+        prev.ready ? { left: 0, top: 0, width: 0, height: 0, ready: false } : prev,
+      );
+      return;
+    }
+    let left = 0;
+    let top = 0;
+    let node: HTMLElement | null = activeIcon;
+    while (node && node !== track) {
+      left += node.offsetLeft;
+      top += node.offsetTop;
+      node = node.offsetParent as HTMLElement | null;
+    }
+    if (node !== track) {
+      const trackRect = track.getBoundingClientRect();
+      const iconRect = activeIcon.getBoundingClientRect();
+      left = iconRect.left - trackRect.left;
+      top = iconRect.top - trackRect.top;
+    }
+    setNavIndicator((prev) =>
+      prev.ready &&
+      prev.left === left &&
+      prev.top === top &&
+      prev.width === width &&
+      prev.height === height
+        ? prev
+        : { left, top, width, height, ready: true },
+    );
+  }, [activeNavTab]);
 
   useEffect(() => {
     if (!state.displayPrefs.compactDetailTokens) {
@@ -814,6 +977,22 @@ function Dashboard({
   const isAgManagerView = page === 'limits' && quotaTab === 'antigravityManager';
   const containerWidth = isAgManagerView ? 'max-w-[460px] sm:max-w-2xl lg:max-w-5xl' : 'max-w-[460px]';
   const isRefreshing = isAgManagerView ? state.agManager.loading : status === 'loading';
+
+  useLayoutEffect(() => {
+    if (page === 'recap') return;
+    syncNavIndicator();
+    const track = navTrackRef.current;
+    if (!track || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      syncNavIndicator();
+    });
+    observer.observe(track);
+    for (const [tabId] of NAV_TABS) {
+      const iconSlot = navIconRefs.current[tabId];
+      if (iconSlot) observer.observe(iconSlot);
+    }
+    return () => observer.disconnect();
+  }, [page, containerWidth, syncNavIndicator]);
   const showFilters =
     page !== 'settings' &&
     page !== 'devices' &&
@@ -845,14 +1024,21 @@ function Dashboard({
       disconnected: '未连接',
     } as Record<ConnectionStatus, string>)[status] || '未连接';
 
-  const statusDotColor =
+  const statusBeaconTone: StatusBeaconTone =
     status === 'online'
-      ? 'bg-[var(--tm-success)]'
+      ? 'success'
       : status === 'loading'
-        ? 'bg-[var(--tm-warning)] animate-pulse'
+        ? 'warning'
         : status === 'offline'
-          ? 'bg-[var(--tm-danger)]'
-          : 'bg-[var(--tm-text-subtle)]';
+          ? 'danger'
+          : 'muted';
+
+  const contentRouteKey =
+    page === 'limits'
+      ? `limits:${quotaTab}`
+      : page === 'sessionDetail'
+        ? `sessionDetail:${detailKey}`
+        : page;
 
   const devicesList = stats?.devices || [];
   const activeDevicesCount = devicesList.filter((d) => !d.stale).length;
@@ -914,26 +1100,29 @@ function Dashboard({
           <button
             type="button"
             onClick={() => setPage('overview')}
-            className="min-w-0 flex items-center gap-2 text-left rounded-[10px] px-1 -ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] min-h-[44px] active:scale-[0.98] transition-transform group"
+            className="tm-pressable min-w-0 flex items-center gap-2 text-left rounded-[12px] px-1 -ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] min-h-[44px] group"
           >
-            <span aria-hidden="true" className="tm-brand-sigma">
+            <span
+              aria-hidden="true"
+              className="tm-brand-sigma group-hover:scale-[1.04] group-active:scale-[0.95]"
+            >
               Σ
             </span>
-            <span className="text-base font-bold tracking-[-0.025em] text-[var(--tm-text-primary)] truncate">
+            <span className="text-[16px] font-bold tracking-[-0.03em] text-[var(--tm-text-primary)] truncate">
               Token Monitor
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             {connection && stats && (
               <button
                 id="header-recap-button"
                 type="button"
                 aria-label="打开年度回顾"
                 onClick={() => openRecap(false)}
-                className="min-h-[44px] py-1 inline-flex items-center shrink-0 active:scale-[0.97] transition-transform"
+                className="tm-pressable min-h-[44px] py-1 inline-flex items-center shrink-0 group"
               >
-                <span className="h-8 min-w-10 justify-center px-2 rounded-full inline-flex items-center gap-1 text-[13px] font-medium text-[var(--tm-accent-text)] transition-colors whitespace-nowrap">
+                <span className="h-8 min-w-10 justify-center px-2 rounded-full inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--tm-accent-text)] group-hover:bg-[var(--tm-accent-soft-bg)] transition-colors whitespace-nowrap">
                   <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="max-[430px]:sr-only">回顾</span>
                 </span>
@@ -945,9 +1134,9 @@ function Dashboard({
                 type="button"
                 aria-label="打开报告专区"
                 onClick={() => openReportsZone('daily', false)}
-                className="min-h-[44px] py-1 inline-flex items-center shrink-0 active:scale-[0.97] transition-transform"
+                className="tm-pressable min-h-[44px] py-1 inline-flex items-center shrink-0 group"
               >
-                <span className="h-8 min-w-11 justify-center px-2 rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--tm-text-secondary)] transition-colors whitespace-nowrap">
+                <span className="h-8 min-w-11 justify-center px-2 rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--tm-text-secondary)] group-hover:bg-[var(--tm-bg-control-hover)] group-hover:text-[var(--tm-text-primary)] transition-colors whitespace-nowrap">
                   <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="max-[360px]:sr-only">报告</span>
                 </span>
@@ -959,10 +1148,15 @@ function Dashboard({
               type="button"
               onClick={() => setPage('settings')}
               aria-label="连接设置"
-              className="min-h-[44px] py-1 inline-flex items-center shrink-0 active:scale-[0.97] transition-transform"
+              className="tm-pressable min-h-[44px] py-1 inline-flex items-center shrink-0 group"
             >
-              <span className="h-8 px-3 rounded-full bg-[var(--tm-bg-control)] inline-flex items-center gap-2 text-xs font-medium text-[var(--tm-text-secondary)] transition-colors whitespace-nowrap">
-                <i id="status-dot" className={`w-2 h-2 rounded-full shrink-0 ${statusDotColor}`} />
+              <span className="h-8 px-3 rounded-full bg-[var(--tm-bg-control)] group-hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] group-hover:border-[var(--tm-border-default)] inline-flex items-center gap-2 text-xs font-medium text-[var(--tm-text-secondary)] group-hover:text-[var(--tm-text-primary)] transition-colors whitespace-nowrap">
+                <StatusBeacon
+                  id="status-dot"
+                  tone={statusBeaconTone}
+                  pulse={status === 'loading'}
+                  size="md"
+                />
                 <span id="status-label">{statusLabel}</span>
               </span>
             </button>
@@ -971,12 +1165,12 @@ function Dashboard({
       </header>
 
       <div className={`w-full mx-auto flex-1 flex flex-col relative z-10 ${containerWidth}`}>
-        <main className="flex-1 px-4 pt-3 pb-24">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <div className="shrink-0">
+        <main className="flex-1 px-4 pt-2.5 pb-24">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div key={page} className="tm-enter-fade shrink-0">
               <h1
                 id="page-title"
-                className="text-[clamp(20px,6.15vw,24px)] leading-tight font-bold tracking-tight"
+                className="text-[clamp(21px,6.15vw,25px)] leading-tight font-bold tracking-[-0.025em]"
               >
                 {PAGE_LABELS[page]}
               </h1>
@@ -1006,10 +1200,12 @@ function Dashboard({
                   aria-haspopup="dialog"
                   aria-expanded={devicePickerOpen}
                   onClick={() => setDevicePickerOpen(true)}
-                  className={`min-h-[44px] px-2 min-[360px]:px-3 py-1.5 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1 min-[360px]:gap-1.5 text-xs min-[360px]:text-[13px] font-medium max-w-full min-w-0 transition-all ${
+                  className={`tm-pressable min-h-[44px] px-2.5 min-[360px]:px-3 py-1.5 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] inline-flex items-center gap-1.5 text-xs min-[360px]:text-[13px] font-medium max-w-full min-w-0 ${
                     isSelectedDeviceRemoved
                       ? 'border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
-                      : 'text-[var(--tm-text-primary)]'
+                      : devicePickerOpen
+                        ? 'border-[var(--tm-border-accent)] text-[var(--tm-text-primary)]'
+                        : 'text-[var(--tm-text-primary)]'
                   }`}
                 >
                   {selectedDeviceObj ? (
@@ -1018,11 +1214,9 @@ function Dashboard({
                         kind={selectedDeviceObj.deviceKind}
                         className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0"
                       />
-                      <i
-                        aria-hidden="true"
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          selectedDeviceObj.stale ? 'bg-[var(--tm-warning)]' : 'bg-[var(--tm-success)]'
-                        }`}
+                      <StatusBeacon
+                        tone={selectedDeviceObj.stale ? 'warning' : 'success'}
+                        size="sm"
                       />
                       <span className="truncate">
                         {selectedDeviceObj.hostname || selectedDeviceObj.deviceId}
@@ -1039,7 +1233,12 @@ function Dashboard({
                       <span className="truncate">全部设备</span>
                     </>
                   )}
-                  <ChevronDown className="w-4 h-4 text-[var(--tm-text-muted)] shrink-0" aria-hidden="true" />
+                  <ChevronDown
+                    className={`w-4 h-4 text-[var(--tm-text-muted)] shrink-0 transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] ${
+                      devicePickerOpen ? 'rotate-180 text-[var(--tm-accent-text)]' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
                 </button>
                 {/* Retained hidden select for programmatic test/automation compatibility */}
                 <select
@@ -1073,11 +1272,13 @@ function Dashboard({
                 disabled={isRefreshing}
                 onClick={handleRefresh}
                 aria-label="刷新数据"
-                className="w-11 h-11 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-95 flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-all disabled:opacity-45 shrink-0"
+                className="group tm-pressable w-11 h-11 rounded-full glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.93] flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] disabled:opacity-45 shrink-0"
               >
                 <RefreshCw
-                  className={`w-[18px] h-[18px] ${
-                    isRefreshing ? 'animate-spin text-[var(--tm-accent)]' : ''
+                  className={`w-[18px] h-[18px] transition-transform duration-[240ms] ease-[var(--tm-ease-spring)] ${
+                    isRefreshing
+                      ? 'animate-spin text-[var(--tm-accent-text)]'
+                      : 'group-active:rotate-45'
                   }`}
                 />
               </button>
@@ -1168,7 +1369,7 @@ function Dashboard({
           )}
 
           {showFilters && showPeriods && (
-            <div className="mb-3.5 space-y-2">
+            <div className="mb-3 space-y-2">
               <div className="flex items-stretch gap-2">
                 <SegmentedControl<PeriodId>
                   id="periods"
@@ -1221,9 +1422,9 @@ function Dashboard({
                     aria-expanded={rangeMenuOpen || isDerivedPeriodId(period)}
                     aria-label="切换昨日、本周、近7天或近30天统计范围"
                     onClick={() => setRangeMenuOpen((prev) => !prev)}
-                    className={`min-h-[44px] px-2.5 py-1.5 rounded-[14px] glass-pill-bar hover:border-[var(--tm-border-strong)] active:scale-[0.98] inline-flex items-center gap-1 text-xs font-medium shrink-0 transition-all ${
+                    className={`tm-pressable min-h-[44px] px-2.5 py-1.5 rounded-[14px] glass-pill-bar hover:border-[var(--tm-border-strong)] inline-flex items-center gap-1.5 text-xs font-medium shrink-0 ${
                       isDerivedPeriodId(period) || rangeMenuOpen
-                        ? 'border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                        ? 'border-[var(--tm-accent-soft-border)] bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)]'
                         : 'text-[var(--tm-text-secondary)]'
                     }`}
                   >
@@ -1237,7 +1438,7 @@ function Dashboard({
                   id="period-range-options"
                   role="group"
                   aria-label="选择固定统计范围"
-                  className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
+                  className="tm-chip-strip-enter flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
                 >
                   {(['yesterday', 'week', 'last7', 'month', 'last30'] as PeriodId[]).map(
                     (rangeId) => {
@@ -1253,10 +1454,10 @@ function Dashboard({
                             setOpenSessions(new Set());
                             if (rangeId === 'month') setRangeMenuOpen(false);
                           }}
-                          className={`min-h-[40px] shrink-0 px-3 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap ${
+                          className={`tm-pressable min-h-[40px] shrink-0 px-3 rounded-full text-xs font-semibold border whitespace-nowrap ${
                             active
-                              ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                              : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)]'
+                              ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] shadow-[var(--tm-shadow-panel)]'
+                              : 'glass-inset text-[var(--tm-text-secondary)] hover:border-[var(--tm-border-strong)] hover:text-[var(--tm-text-primary)]'
                           }`}
                         >
                           {PERIOD_LABELS[rangeId]}
@@ -1287,47 +1488,49 @@ function Dashboard({
           )}
 
           {page === 'settings' ? (
-            <SettingsView
-              appUpdate={state.appUpdate}
-              stats={stats}
-              fetchedAt={fetchedAt}
-              connectionUrl={connection}
-              allowHttpInitial={allowHttp}
-              hasCustomCaInitial={hasCustomCa}
-              hubProfiles={hubProfiles}
-              activeHubProfileId={activeHubProfileId}
-              caDraft={caDraft}
-              connectPending={connectPending}
-              formError={formError}
-              displayPrefs={state.displayPrefs}
-              systemDark={state.systemDark}
-              onChangeDisplayPrefs={saveDisplayPrefs}
-              notifications={notifications}
-              monitorPending={monitorPending}
-              approvals={approvals}
-              approvalsPending={approvalsPending}
-              isBrowserPreview={isBrowserPreview}
-              onConnect={handleConnect}
-              onSelectHubProfile={handleSelectHubProfile}
-              onAddHubProfile={handleAddHubProfile}
-              onSaveHubProfile={handleSaveHubProfile}
-              onDeleteHubProfile={handleDeleteHubProfile}
-              onPickCaCertificate={pickCaCertificate}
-              onValidateCaPem={validateCaCertificatePem}
-              onClearCaDraft={clearCaCertificateDraft}
-              onDisconnect={handleDisconnect}
-              onLoadDemo={() => loadBrowserDemo()}
-              onToggleMonitor={handleToggleMonitor}
-              onToggleApprovalAlerts={handleToggleApprovalAlerts}
-              onTestNotification={handleTestNotification}
-              onOpenSystemSettings={handleOpenNotificationSettings}
-              onSimulateUpdateCheck={isBrowserPreview ? handleSimulateUpdateCheck : undefined}
-              onSimulateAutoUpdateToggle={
-                isBrowserPreview ? handleSimulateAutoUpdateToggle : undefined
-              }
-            />
+            <div key="settings" className={viewMotion.anim}>
+              <SettingsView
+                appUpdate={state.appUpdate}
+                stats={stats}
+                fetchedAt={fetchedAt}
+                connectionUrl={connection}
+                allowHttpInitial={allowHttp}
+                hasCustomCaInitial={hasCustomCa}
+                hubProfiles={hubProfiles}
+                activeHubProfileId={activeHubProfileId}
+                caDraft={caDraft}
+                connectPending={connectPending}
+                formError={formError}
+                displayPrefs={state.displayPrefs}
+                systemDark={state.systemDark}
+                onChangeDisplayPrefs={saveDisplayPrefs}
+                notifications={notifications}
+                monitorPending={monitorPending}
+                approvals={approvals}
+                approvalsPending={approvalsPending}
+                isBrowserPreview={isBrowserPreview}
+                onConnect={handleConnect}
+                onSelectHubProfile={handleSelectHubProfile}
+                onAddHubProfile={handleAddHubProfile}
+                onSaveHubProfile={handleSaveHubProfile}
+                onDeleteHubProfile={handleDeleteHubProfile}
+                onPickCaCertificate={pickCaCertificate}
+                onValidateCaPem={validateCaCertificatePem}
+                onClearCaDraft={clearCaCertificateDraft}
+                onDisconnect={handleDisconnect}
+                onLoadDemo={() => loadBrowserDemo()}
+                onToggleMonitor={handleToggleMonitor}
+                onToggleApprovalAlerts={handleToggleApprovalAlerts}
+                onTestNotification={handleTestNotification}
+                onOpenSystemSettings={handleOpenNotificationSettings}
+                onSimulateUpdateCheck={isBrowserPreview ? handleSimulateUpdateCheck : undefined}
+                onSimulateAutoUpdateToggle={
+                  isBrowserPreview ? handleSimulateAutoUpdateToggle : undefined
+                }
+              />
+            </div>
           ) : page === 'reports' ? (
-            <div id="content">
+            <div id="content" key="reports" className={viewMotion.anim}>
               <ReportsView
                 reports={state.reports}
                 providers={selected.providers}
@@ -1353,7 +1556,7 @@ function Dashboard({
               />
             </div>
           ) : page === 'limits' && quotaTab === 'antigravityManager' ? (
-            <div id="content">
+            <div id="content" key="limits:antigravityManager" className={viewMotion.anim}>
               <AntigravityManagerView
                 state={state.agManager}
                 connected={Boolean(connection)}
@@ -1363,7 +1566,7 @@ function Dashboard({
               />
             </div>
           ) : !stats ? (
-            <>
+            <div key={`empty:${contentRouteKey}`} className={viewMotion.anim}>
               {page === 'overview' && connection && (
                 <ApprovalsPanel approvals={approvals} />
               )}
@@ -1382,7 +1585,7 @@ function Dashboard({
                       <button
                         type="button"
                         onClick={() => setPage('settings')}
-                        className="w-full min-h-[44px] rounded-[10px] [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-xs active:scale-[0.985] transition-transform"
+                        className="tm-pressable w-full min-h-[44px] rounded-[11px] [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-xs shadow-[var(--tm-shadow-panel)]"
                       >
                         前往配置 Hub 连接
                       </button>
@@ -1390,7 +1593,7 @@ function Dashboard({
                         <button
                           type="button"
                           onClick={() => loadBrowserDemo()}
-                          className="w-full min-h-[44px] rounded-[10px] glass-inset hover:border-[var(--tm-border-accent)] text-[var(--tm-accent-text)] font-semibold text-xs active:scale-[0.985] transition-all"
+                          className="tm-pressable w-full min-h-[44px] rounded-[11px] glass-inset hover:border-[var(--tm-border-accent)] text-[var(--tm-accent-text)] font-semibold text-xs"
                         >
                           加载演示数据 (Web 预览)
                         </button>
@@ -1399,9 +1602,9 @@ function Dashboard({
                   ) : undefined
                 }
               />
-            </>
+            </div>
           ) : (
-            <div id="content">
+            <div id="content" key={contentRouteKey} className={viewMotion.anim}>
               {page === 'overview' && (
                 <>
                   <ApprovalsPanel approvals={approvals} />
@@ -1583,24 +1786,27 @@ function Dashboard({
       <nav
         aria-label="主导航"
         aria-hidden={hideBottomNav || undefined}
-        className={`bottom-nav fixed bottom-0 inset-x-0 z-40 tm-chrome-bar border-t border-[var(--tm-border-subtle)] transition-all duration-150 ${
+        className={`bottom-nav fixed bottom-0 inset-x-0 z-40 tm-chrome-bar border-t border-[var(--tm-border-subtle)] transition-[transform,opacity] duration-[200ms] ease-[var(--tm-ease-spring)] ${
           hideBottomNav ? 'opacity-0 pointer-events-none translate-y-full' : ''
         }`}
       >
-        <div className={`${containerWidth} mx-auto px-2 py-1.5 grid grid-cols-5 gap-1`}>
-          {(
-            [
-              ['overview', '总览', LayoutGrid],
-              ['devices', '设备', Laptop],
-              ['limits', '额度', Gauge],
-              ['sessions', '会话', MessageSquare],
-              ['settings', '设置', Settings],
-            ] as const
-          ).map(([tabId, label, Icon]) => {
-            const isActive =
-              page === tabId ||
-              (page === 'sessionDetail' && tabId === 'sessions') ||
-              (page === 'reports' && tabId === 'overview');
+        <div
+          ref={navTrackRef}
+          className={`relative ${containerWidth} mx-auto px-2 py-1.5 grid grid-cols-5 gap-1`}
+        >
+          {navIndicator.ready && (
+            <span
+              aria-hidden="true"
+              style={{
+                width: `${navIndicator.width}px`,
+                height: `${navIndicator.height}px`,
+                transform: `translate3d(${navIndicator.left}px, ${navIndicator.top}px, 0)`,
+              }}
+              className="tm-nav-indicator rounded-full motion-reduce:transition-none"
+            />
+          )}
+          {NAV_TABS.map(([tabId, label, Icon]) => {
+            const isActive = activeNavTab === tabId;
             return (
               <button
                 key={tabId}
@@ -1609,23 +1815,32 @@ function Dashboard({
                 aria-current={isActive ? 'page' : undefined}
                 tabIndex={hideBottomNav ? -1 : undefined}
                 onClick={() => setPage(tabId)}
-                className="group min-h-[54px] rounded-[10px] flex flex-col items-center justify-center gap-0.5 transition-transform duration-150 active:scale-[0.96]"
+                className="relative z-[1] group min-h-[54px] rounded-[12px] flex flex-col items-center justify-center gap-0.5 transition-transform duration-150 ease-[var(--tm-ease-spring)] active:scale-[0.94]"
               >
                 <span
+                  ref={(el) => {
+                    navIconRefs.current[tabId] = el;
+                  }}
                   aria-hidden="true"
-                  className={`w-full max-w-14 h-8 rounded-full flex items-center justify-center transition-colors duration-150 ${
+                  className={`w-full max-w-14 h-8 rounded-full flex items-center justify-center transition-[color,background-color] duration-150 ${
                     isActive
-                      ? 'bg-[var(--tm-nav-active-bg)] text-[var(--tm-nav-active-text)]'
+                      ? `${!navIndicator.ready ? 'bg-[var(--tm-nav-active-bg)]' : ''} text-[var(--tm-nav-active-text)]`
                       : 'text-[var(--tm-text-muted)] group-hover:text-[var(--tm-text-primary)]'
                   }`}
                 >
-                  <Icon size={21} strokeWidth={isActive ? 2.4 : 1.8} />
+                  <Icon
+                    size={21}
+                    strokeWidth={isActive ? 2.35 : 1.8}
+                    className={`transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] ${
+                      isActive ? '-translate-y-[0.5px] scale-[1.06]' : 'group-hover:scale-[1.04]'
+                    }`}
+                  />
                 </span>
                 <span
-                  className={`text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
+                  className={`text-[11.5px] whitespace-nowrap transition-colors duration-150 ${
                     isActive
-                      ? 'text-[var(--tm-nav-active-text)]'
-                      : 'text-[var(--tm-text-muted)] group-hover:text-[var(--tm-text-primary)]'
+                      ? 'font-semibold text-[var(--tm-nav-active-text)]'
+                      : 'font-medium text-[var(--tm-text-muted)] group-hover:text-[var(--tm-text-primary)]'
                   }`}
                 >
                   {label}

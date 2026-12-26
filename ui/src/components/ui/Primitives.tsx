@@ -43,7 +43,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   inputProps,
 }) => (
   <label
-    className={`inline-flex items-center gap-2 min-h-[44px] shrink-0 select-none ${
+    className={`group inline-flex items-center gap-2 min-h-[44px] shrink-0 select-none ${
       disabled ? 'cursor-default' : 'cursor-pointer'
     } ${className}`}
   >
@@ -59,17 +59,21 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
     />
     <span
       aria-hidden="true"
-      className={`w-10 h-[22px] rounded-full transition-colors duration-200 relative inline-block shrink-0 border peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--tm-focus-ring)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--tm-bg-surface)] ${
+      className={`w-[42px] h-[24px] rounded-full transition-[background-color,border-color,box-shadow] duration-[200ms] ease-[var(--tm-ease-smooth)] relative inline-block shrink-0 border peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--tm-focus-ring)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--tm-bg-surface)] ${
         checked
-          ? '[background-image:var(--tm-accent-gradient)] border-transparent'
-          : 'bg-[var(--tm-track-bg)] border-[var(--tm-border-default)]'
+          ? `[background-image:var(--tm-accent-gradient)] border-transparent ${
+              disabled ? '' : 'shadow-[0_0_12px_-3px_var(--tm-accent)]'
+            }`
+          : 'bg-[var(--tm-track-bg)] border-[var(--tm-border-default)] shadow-[var(--tm-shadow-inset)]'
       } ${disabled ? 'opacity-45' : ''}`}
     >
       <span
-        className={`w-4 h-4 rounded-full border shadow-xs absolute top-[2px] left-[2px] transition-transform duration-200 ${
+        className={`w-[18px] h-[18px] rounded-full border absolute top-[2px] left-[2px] transition-transform duration-[240ms] ease-[var(--tm-ease-bounce)] ${
+          disabled ? '' : 'group-active:scale-x-[1.12] group-active:scale-y-[0.94]'
+        } ${
           checked
-            ? 'translate-x-[18px] bg-[var(--tm-text-inverse)] border-black/15'
-            : 'translate-x-0 bg-[var(--tm-text-secondary)] border-black/10'
+            ? 'translate-x-[18px] bg-[var(--tm-text-inverse)] border-black/15 shadow-[0_1px_3px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.45)]'
+            : 'translate-x-0 bg-[var(--tm-text-secondary)] border-black/10 shadow-[0_1px_2px_rgba(0,0,0,0.26),inset_0_1px_0_rgba(255,255,255,0.32)]'
         }`}
       />
     </span>
@@ -112,10 +116,10 @@ export const SearchField: React.FC<SearchFieldProps> = ({
   inputClassName = '',
   inputProps,
 }) => (
-  <div className={`relative flex items-center ${className}`}>
+  <div className={`group tm-search-field relative flex items-center ${className}`}>
     <Search
       aria-hidden="true"
-      className="w-4 h-4 text-[var(--tm-text-muted)] absolute left-3.5 pointer-events-none"
+      className="w-4 h-4 text-[var(--tm-text-muted)] group-focus-within:text-[var(--tm-accent-text)] transition-colors duration-150 absolute left-3.5 pointer-events-none"
     />
     <input
       {...inputProps}
@@ -126,16 +130,18 @@ export const SearchField: React.FC<SearchFieldProps> = ({
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
       autoComplete="off"
-      className={`w-full min-h-[44px] pl-10 pr-10 py-1.5 rounded-[13px] glass-inset text-[13px] text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors ${inputClassName}`}
+      className={`w-full min-h-[44px] pl-10 pr-10 py-1.5 rounded-[13px] glass-inset text-[13px] text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:border-[var(--tm-border-accent)] focus-visible:bg-[var(--tm-bg-surface)] transition-[background-color,border-color,box-shadow] duration-150 ease-[var(--tm-ease-smooth)] ${inputClassName}`}
     />
     {value && (
       <button
         type="button"
         onClick={() => onChange('')}
         aria-label={clearAriaLabel}
-        className="w-10 h-10 flex items-center justify-center absolute right-0 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] active:scale-95 rounded-[8px] transition-all"
+        className="tm-pop-in tm-pressable w-10 h-10 flex items-center justify-center absolute right-0 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] rounded-[10px]"
       >
-        <X className="w-3.5 h-3.5" />
+        <span className="w-5 h-5 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] flex items-center justify-center transition-colors">
+          <X className="w-3 h-3" />
+        </span>
       </button>
     )}
   </div>
@@ -230,7 +236,7 @@ export function SegmentedControl<T extends string>({
       className={`${
         isFullWidth ? 'flex w-full' : 'inline-flex max-w-full overflow-x-auto no-scrollbar'
       } tm-seg-track ${
-        isSm ? 'p-[3px] rounded-[10px] gap-0.5' : 'p-[3px] rounded-[14px] gap-0.5'
+        isSm ? 'p-[3px] rounded-[11px] gap-0.5' : 'p-[3px] rounded-[14px] gap-0.5'
       } ${className}`}
     >
       {indicator.ready && (
@@ -241,7 +247,7 @@ export function SegmentedControl<T extends string>({
             transform: `translateX(${indicator.left}px)`,
           }}
           className={`tm-seg-indicator top-[3px] bottom-[3px] left-0 motion-reduce:transition-none ${
-            isSm ? 'rounded-[7px]' : 'rounded-[10px]'
+            isSm ? 'rounded-[8px]' : 'rounded-[11px]'
           } ${
             tone === 'accent'
               ? '!bg-[var(--tm-accent-soft-bg)] !border-[var(--tm-accent-soft-border)]'
@@ -272,9 +278,9 @@ export function SegmentedControl<T extends string>({
             {...option.dataAttrs}
             className={`relative z-[1] ${isFullWidth ? 'flex-1 min-w-0' : 'shrink-0'} ${
               isSm
-                ? `min-h-[36px] rounded-[7px] text-xs ${isFullWidth ? 'px-1' : 'px-2.5'}`
-                : 'min-h-[40px] px-2 rounded-[10px] text-xs'
-            } font-semibold border transition-colors duration-150 whitespace-nowrap inline-flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-45 ${
+                ? `min-h-[36px] rounded-[8px] text-xs ${isFullWidth ? 'px-1' : 'px-2.5'}`
+                : 'min-h-[40px] px-2 rounded-[11px] text-xs'
+            } font-semibold border transition-[color,transform] duration-150 ease-[var(--tm-ease-spring)] whitespace-nowrap inline-flex items-center justify-center gap-1 active:scale-[0.975] disabled:opacity-45 ${
               active
                 ? fallbackActiveClasses
                 : 'border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)]'
@@ -361,23 +367,20 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
         const ok = await copy(text, 'btn');
         if (ok) onCopied?.();
       }}
-      className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 py-1.5 rounded-[9px] border text-[11.5px] font-semibold transition-all active:scale-[0.97] disabled:opacity-40 shrink-0 whitespace-nowrap ${
+      className={`tm-pressable inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 py-1.5 rounded-[10px] border text-[11.5px] font-semibold disabled:opacity-40 shrink-0 whitespace-nowrap ${
         copied
           ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
           : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-accent-text)]'
       } ${className}`}
     >
-      {copied ? (
-        <>
-          <Check className="w-3.5 h-3.5 text-[var(--tm-success)] shrink-0" aria-hidden="true" />
-          <span>{copiedLabel}</span>
-        </>
-      ) : (
-        <>
-          <Copy className="w-3.5 h-3.5 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
-          <span>{label}</span>
-        </>
-      )}
+      <span key={copied ? 'check' : 'copy'} className="tm-pop-in inline-flex items-center justify-center shrink-0" aria-hidden="true">
+        {copied ? (
+          <Check className="w-3.5 h-3.5 text-[var(--tm-success)]" />
+        ) : (
+          <Copy className="w-3.5 h-3.5 text-[var(--tm-accent-text)]" />
+        )}
+      </span>
+      <span>{copied ? copiedLabel : label}</span>
     </button>
   );
 };
@@ -447,7 +450,7 @@ export const InlineAlert: React.FC<InlineAlertProps> = ({
       id={id}
       role={role}
       aria-live={ariaLive}
-      className={`rounded-[10px] border px-3.5 py-2.5 text-xs leading-relaxed flex items-center justify-between gap-2.5 flex-wrap ${palette.container} ${className}`}
+      className={`tm-enter-fade rounded-[12px] border px-3.5 py-2.5 text-xs leading-relaxed shadow-[var(--tm-shadow-panel)] flex items-center justify-between gap-2.5 flex-wrap ${palette.container} ${className}`}
     >
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
         <span className={`shrink-0 mt-0.5 ${palette.icon}`} aria-hidden="true">
@@ -465,11 +468,18 @@ export const InlineAlert: React.FC<InlineAlertProps> = ({
 /* -------------------------------------------------------------------------- */
 
 const EMPTY_ICON_TONES = {
-  sky: 'bg-[var(--tm-info-soft-bg)] border-[var(--tm-info-soft-border)] text-[var(--tm-info-text)]',
-  violet:
-    'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]',
-  slate:
-    'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)]',
+  sky: {
+    badge: 'bg-[var(--tm-info-soft-bg)] border-[var(--tm-info-soft-border)] text-[var(--tm-info-text)]',
+    halo: 'bg-[var(--tm-info-soft-bg)] border-[var(--tm-info-soft-border)]',
+  },
+  violet: {
+    badge: 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]',
+    halo: 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)]',
+  },
+  slate: {
+    badge: 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)]',
+    halo: 'bg-[var(--tm-bg-row)] border-[var(--tm-border-subtle)]',
+  },
 };
 
 export interface EmptyStateProps {
@@ -492,30 +502,41 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   tone = 'sky',
   compact = false,
   className = '',
-}) => (
-  <div
-    id={id}
-    className={`glass-panel rounded-[14px] text-center space-y-2.5 ${
-      compact ? 'p-4' : 'p-6 my-2.5'
-    } ${className}`}
-  >
-    {icon && (
-      <div
-        className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${EMPTY_ICON_TONES[tone]}`}
-        aria-hidden="true"
-      >
-        {icon}
-      </div>
-    )}
-    <div className="space-y-1">
-      <p className="text-base font-semibold text-[var(--tm-text-primary)]">{title}</p>
-      {description && (
-        <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed">{description}</p>
+}) => {
+  const palette = EMPTY_ICON_TONES[tone];
+  return (
+    <div
+      id={id}
+      className={`tm-enter-scale glass-panel rounded-[16px] text-center space-y-3 ${
+        compact ? 'p-4' : 'p-6 my-2.5'
+      } ${className}`}
+    >
+      {icon && (
+        <div className="relative inline-flex items-center justify-center mx-auto" aria-hidden="true">
+          <span
+            className={`absolute -inset-2 rounded-[22px] border opacity-45 blur-[1px] pointer-events-none ${palette.halo}`}
+          />
+          <div
+            className={`relative w-12 h-12 rounded-2xl border flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ${palette.badge}`}
+          >
+            {icon}
+          </div>
+        </div>
       )}
+      <div className="space-y-1">
+        <p className="text-base font-semibold tracking-tight text-[var(--tm-text-primary)]">
+          {title}
+        </p>
+        {description && (
+          <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed max-w-[34ch] mx-auto">
+            {description}
+          </p>
+        )}
+      </div>
+      {action && <div className="pt-1">{action}</div>}
     </div>
-    {action && <div className="pt-1">{action}</div>}
-  </div>
-);
+  );
+};
 
 /* -------------------------------------------------------------------------- */
 /* SectionHeader                                                              */
@@ -542,16 +563,19 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 }) => {
   const HeadingTag = headingLevel;
   return (
-    <div className={`flex items-start justify-between gap-2.5 ${className}`}>
+    <div className={`flex items-start justify-between gap-3 ${className}`}>
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
         {icon && (
-          <span className="shrink-0 mt-0.5 text-[var(--tm-accent-text)]" aria-hidden="true">
+          <span
+            className="shrink-0 mt-0.5 inline-flex items-center justify-center text-[var(--tm-accent-text)] leading-none"
+            aria-hidden="true"
+          >
             {icon}
           </span>
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-            <HeadingTag className="text-[15px] font-semibold text-[var(--tm-text-primary)] tracking-tight min-w-0 break-words">
+            <HeadingTag className="text-[15px] font-semibold text-[var(--tm-text-primary)] tracking-[-0.015em] leading-snug min-w-0 break-words">
               {title}
             </HeadingTag>
             {badge}
@@ -623,7 +647,7 @@ export const ProgressMeter: React.FC<ProgressMeterProps> = ({
       <div
         data-meter-empty={clamped <= 0 ? 'true' : undefined}
         style={{ width: `${clamped}%` }}
-        className={`h-full rounded-full tm-meter-fill transition-[width] duration-300 ${fillClass}`}
+        className={`h-full rounded-full tm-meter-fill transition-[width] duration-[420ms] ease-[var(--tm-ease-spring)] ${fillClass}`}
       />
     </div>
   );
@@ -654,17 +678,236 @@ export const DetailsDisclosure: React.FC<DetailsDisclosureProps> = ({
 }) => (
   <details {...rest} className={`group ${className}`}>
     <summary
-      className={`list-none [&::-webkit-details-marker]:hidden min-h-[44px] py-2.5 flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-text-primary)] select-none ${summaryClassName}`}
+      className={`list-none [&::-webkit-details-marker]:hidden min-h-[44px] py-2.5 flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-text-primary)] select-none transition-colors duration-150 ${summaryClassName}`}
     >
       <span className="min-w-0 flex-1 flex items-center gap-2">{summary}</span>
       <span className="inline-flex items-center gap-1.5 shrink-0 text-[11.5px] text-[var(--tm-text-muted)]">
         {summaryMeta}
         <ChevronDown
           aria-hidden="true"
-          className="w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-150 group-open:rotate-180 group-open:text-[var(--tm-accent-text)] shrink-0"
+          className="w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] group-open:rotate-180 group-open:text-[var(--tm-accent-text)] shrink-0"
         />
       </span>
     </summary>
-    <div className={bodyClassName}>{children}</div>
+    <div className={`tm-details-body ${bodyClassName}`}>{children}</div>
   </details>
 );
+
+/* -------------------------------------------------------------------------- */
+/* MotionSection (Zero inline style — safe everywhere incl. limit accounts)   */
+/* -------------------------------------------------------------------------- */
+
+export type MotionStagger = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type MotionVariant = 'up' | 'fade' | 'scale';
+
+const MOTION_VARIANT_CLASSES: Record<MotionVariant, string> = {
+  up: 'tm-enter-up',
+  fade: 'tm-enter-fade',
+  scale: 'tm-enter-scale',
+};
+
+const MOTION_STAGGER_CLASSES: Record<MotionStagger, string> = {
+  1: 'tm-stagger-1',
+  2: 'tm-stagger-2',
+  3: 'tm-stagger-3',
+  4: 'tm-stagger-4',
+  5: 'tm-stagger-5',
+  6: 'tm-stagger-6',
+  7: 'tm-stagger-7',
+  8: 'tm-stagger-8',
+};
+
+export interface MotionSectionProps
+  extends Omit<React.HTMLAttributes<HTMLElement>, 'style'> {
+  as?: 'section' | 'div' | 'article';
+  stagger?: MotionStagger;
+  variant?: MotionVariant;
+  className?: string;
+  children?: React.ReactNode;
+  [dataAttr: `data-${string}`]: unknown;
+}
+
+export const MotionSection: React.FC<MotionSectionProps> = ({
+  as = 'section',
+  stagger,
+  variant = 'up',
+  className = '',
+  children,
+  ...rest
+}) => {
+  const Tag = as;
+  const motionClass = MOTION_VARIANT_CLASSES[variant];
+  const staggerClass = stagger ? MOTION_STAGGER_CLASSES[stagger] : '';
+  return (
+    <Tag
+      {...rest}
+      className={`${motionClass}${staggerClass ? ` ${staggerClass}` : ''}${className ? ` ${className}` : ''}`}
+    >
+      {children}
+    </Tag>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* AnimatedCollapse (CSS Grid 0fr -> 1fr, zero inline style)                  */
+/* -------------------------------------------------------------------------- */
+
+export interface AnimatedCollapseProps {
+  open: boolean;
+  className?: string;
+  innerClassName?: string;
+  id?: string;
+  children: React.ReactNode;
+}
+
+export const AnimatedCollapse: React.FC<AnimatedCollapseProps> = ({
+  open,
+  className = '',
+  innerClassName = '',
+  id,
+  children,
+}) => (
+  <div
+    id={id}
+    data-open={open ? 'true' : 'false'}
+    aria-hidden={!open || undefined}
+    className={`tm-collapse ${className}`}
+  >
+    <div
+      className={`tm-collapse-inner ${innerClassName}`}
+      inert={!open ? true : undefined}
+    >
+      {children}
+    </div>
+  </div>
+);
+
+/* -------------------------------------------------------------------------- */
+/* StatusBeacon (Zero inline style)                                           */
+/* -------------------------------------------------------------------------- */
+
+export type StatusBeaconTone = 'success' | 'warning' | 'danger' | 'info' | 'muted' | 'accent';
+
+const BEACON_COLORS: Record<StatusBeaconTone, string> = {
+  success: 'bg-[var(--tm-success)]',
+  warning: 'bg-[var(--tm-warning)]',
+  danger: 'bg-[var(--tm-danger)]',
+  info: 'bg-[var(--tm-info)]',
+  muted: 'bg-[var(--tm-text-subtle)]',
+  accent: 'bg-[var(--tm-accent)]',
+};
+
+const BEACON_SIZES: Record<'sm' | 'md', string> = {
+  sm: 'w-1.5 h-1.5',
+  md: 'w-2 h-2',
+};
+
+export interface StatusBeaconProps {
+  tone: StatusBeaconTone;
+  pulse?: boolean;
+  size?: 'sm' | 'md';
+  id?: string;
+  ariaLabel?: string;
+  className?: string;
+}
+
+export const StatusBeacon: React.FC<StatusBeaconProps> = ({
+  tone,
+  pulse = false,
+  size = 'md',
+  id,
+  ariaLabel,
+  className = '',
+}) => {
+  const dotColor = BEACON_COLORS[tone];
+  const sizeClass = BEACON_SIZES[size];
+
+  return (
+    <span
+      id={id}
+      role={ariaLabel ? 'img' : undefined}
+      aria-label={ariaLabel}
+      aria-hidden={ariaLabel ? undefined : true}
+      className={`relative inline-flex items-center justify-center shrink-0 ${sizeClass} ${className}`}
+    >
+      {pulse && <span className={`tm-beacon-ring ${dotColor}`} />}
+      <span className={`relative inline-block rounded-full w-full h-full ${dotColor}`} />
+    </span>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* Badge (Zero inline style)                                                  */
+/* -------------------------------------------------------------------------- */
+
+export type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info' | 'violet';
+
+const BADGE_TONES: Record<BadgeTone, { pill: string; dot: string }> = {
+  neutral: {
+    pill: 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)]',
+    dot: 'bg-[var(--tm-text-muted)]',
+  },
+  accent: {
+    pill: 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]',
+    dot: 'bg-[var(--tm-accent)]',
+  },
+  success: {
+    pill: 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]',
+    dot: 'bg-[var(--tm-success)]',
+  },
+  warning: {
+    pill: 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]',
+    dot: 'bg-[var(--tm-warning)]',
+  },
+  danger: {
+    pill: 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]',
+    dot: 'bg-[var(--tm-danger)]',
+  },
+  info: {
+    pill: 'bg-[var(--tm-info-soft-bg)] border-[var(--tm-info-soft-border)] text-[var(--tm-info-text)]',
+    dot: 'bg-[var(--tm-info)]',
+  },
+  violet: {
+    pill: 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]',
+    dot: 'bg-[var(--tm-violet)]',
+  },
+};
+
+const BADGE_SIZES: Record<'xs' | 'sm', string> = {
+  xs: 'px-2 py-0.5 text-[11px] leading-tight gap-1',
+  sm: 'px-2.5 py-0.5 text-xs leading-tight gap-1.5',
+};
+
+export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'style'> {
+  tone?: BadgeTone;
+  size?: 'xs' | 'sm';
+  dot?: boolean;
+  className?: string;
+  children: React.ReactNode;
+  [dataAttr: `data-${string}`]: unknown;
+}
+
+export const Badge: React.FC<BadgeProps> = ({
+  tone = 'neutral',
+  size = 'xs',
+  dot = false,
+  className = '',
+  children,
+  ...rest
+}) => {
+  const palette = BADGE_TONES[tone];
+  return (
+    <span
+      {...rest}
+      className={`tm-badge inline-flex items-center rounded-full border font-semibold whitespace-nowrap ${BADGE_SIZES[size]} ${palette.pill} ${className}`}
+    >
+      {dot && (
+        <span
+          aria-hidden="true"
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${palette.dot}`}
+        />
+      )}
+      {children}
+    </span>
+  );
+};
