@@ -748,7 +748,11 @@ export const RecapView: React.FC<RecapViewProps> = ({
     const rootRect = root.getBoundingClientRect();
     let box: { left: number; top: number; right: number; bottom: number } | null = null;
     const range = document.createRange();
-    for (const node of Array.from(caption.children)) {
+    const flowRoot =
+      caption.firstElementChild?.classList.contains('tm-recap-caption-flow')
+        ? caption.firstElementChild
+        : caption;
+    for (const node of Array.from(flowRoot.children)) {
       range.selectNodeContents(node);
       const r = range.getBoundingClientRect();
       if (!r.width || !r.height) continue;
@@ -1683,14 +1687,22 @@ export const RecapView: React.FC<RecapViewProps> = ({
     (NAMED_CHAPTERS.has(chapter) || (chapter === 'year' && (snap?.devices?.length || 0) > 1));
   const atEnd = Boolean(snap?.hasData && chapterIndex === snap.chapterIds.length - 1);
   const currentCardLight = cardLight ?? themeLight;
+  const chapterHoldSec = HOLD_SECONDS[chapter] || 6.5;
+  const captionAnimKey = `${snap?.rangeId || 'none'}:${chapter}:${isRevealed ? 'r' : 'h'}:${isLiveCount ? 'live' : 'set'}`;
 
   return (
     <div
       id="recap-stage"
       ref={rootRef}
       data-chapter={chapter}
+      data-playing={playing ? 'true' : 'false'}
       className={`tm-recap-root${!snap?.hasData ? ' is-blank' : ''}${isLiveCount ? ' is-live' : ''}${held ? ' is-held' : ''}`}
-      style={{ '--wait': `${waitSec}s` } as React.CSSProperties}
+      style={
+        {
+          '--wait': `${waitSec}s`,
+          '--chapter-hold': `${chapterHoldSec}s`,
+        } as React.CSSProperties
+      }
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -1700,7 +1712,9 @@ export const RecapView: React.FC<RecapViewProps> = ({
         stageRef.current?.leave?.();
       }}
     >
+      <div className="tm-recap-ambient" aria-hidden="true" />
       <div ref={canvasHostRef} className="recap-canvas-host" aria-hidden="true" />
+      <div className="tm-recap-top-scrim" aria-hidden="true" />
       <div className="tm-recap-scrim" aria-hidden="true" />
       <div ref={marksRef} className="recap-marks" role="list" />
       <div
@@ -1777,7 +1791,9 @@ export const RecapView: React.FC<RecapViewProps> = ({
       {/* Loading / Error / Empty overlays */}
       {recap.loading && !effectiveHistory && (
         <div className="tm-recap-empty">
-          <Loader2 className="w-7 h-7 text-[var(--tm-accent)] animate-spin" aria-hidden="true" />
+          <div className="tm-recap-empty-halo" aria-hidden="true">
+            <Loader2 className="w-6 h-6 text-[var(--tm-accent)] animate-spin" />
+          </div>
           <h2 className="recap-title text-lg">正在整理你的年度回顾…</h2>
           <p className="recap-note">正在从 Hub 读取完整年度历史数据</p>
         </div>
@@ -1785,7 +1801,9 @@ export const RecapView: React.FC<RecapViewProps> = ({
 
       {!recap.loading && !effectiveHistory && recap.error && (
         <div className="tm-recap-empty">
-          <Sparkles className="w-7 h-7 text-[var(--tm-accent)]" aria-hidden="true" />
+          <div className="tm-recap-empty-halo" aria-hidden="true">
+            <Sparkles className="w-6 h-6 text-[var(--tm-accent)]" />
+          </div>
           <h2 className="recap-title text-lg">暂未能加载完整年度历史</h2>
           <p className="recap-note">
             {recap.error === 'unsupported_hub'
@@ -1809,7 +1827,9 @@ export const RecapView: React.FC<RecapViewProps> = ({
 
       {!recap.loading && effectiveHistory && !snap?.hasData && (
         <div className="tm-recap-empty">
-          <Sparkles className="w-7 h-7 text-[var(--tm-accent)]" aria-hidden="true" />
+          <div className="tm-recap-empty-halo" aria-hidden="true">
+            <Sparkles className="w-6 h-6 text-[var(--tm-accent)]" />
+          </div>
           <h2 className="recap-title text-lg">{tRecap('dashboard.recap.emptyTitle')}</h2>
           <p className="recap-note">{tRecap('dashboard.recap.emptyBody')}</p>
         </div>
@@ -1822,238 +1842,240 @@ export const RecapView: React.FC<RecapViewProps> = ({
           className="tm-recap-caption"
           aria-live={isLiveCount ? 'off' : 'polite'}
         >
-          {usingPreviewFallback && chapter === 'open' && (
-            <p className="text-[11px] font-medium text-[var(--tm-warning-text)] mb-1.5">
-              当前使用近 14 天预览数据（升级 Hub 支持 /api/history 后可查看完整全年）
+          <div key={captionAnimKey} className="tm-recap-caption-flow">
+            {usingPreviewFallback && chapter === 'open' && (
+              <p className="tm-recap-fallback-pill">
+                当前使用近 14 天预览数据（升级 Hub 支持 /api/history 后可查看完整全年）
+              </p>
+            )}
+
+            <h2
+              id="recap-chapter-title"
+              ref={liveTitleRef}
+              className="recap-title"
+            >
+              {isLiveCount ? fmt.int(snap.totalTokens) : told.headline}
+            </h2>
+
+            {told.cost && (
+              <p ref={liveCostRef} className="recap-cost">
+                {isLiveCount ? fmt.moneyInFull(snap.cost.total, snap.cost.total) : told.cost}
+              </p>
+            )}
+
+            <p ref={liveNoteRef} className="recap-note">
+              {isLiveCount
+                ? ' '
+                : (told.notes || []).map((line: string, idx: number) => (
+                    <span key={idx}>{line}</span>
+                  ))}
             </p>
-          )}
 
-          <h2
-            id="recap-chapter-title"
-            ref={liveTitleRef}
-            className="recap-title"
-          >
-            {isLiveCount ? fmt.int(snap.totalTokens) : told.headline}
-          </h2>
-
-          {told.cost && (
-            <p ref={liveCostRef} className="recap-cost">
-              {isLiveCount ? fmt.moneyInFull(snap.cost.total, snap.cost.total) : told.cost}
-            </p>
-          )}
-
-          <p ref={liveNoteRef} className="recap-note">
-            {isLiveCount
-              ? ' '
-              : (told.notes || []).map((line: string, idx: number) => (
-                  <span key={idx}>{line}</span>
-                ))}
-          </p>
-
-          {/* Peak day sessions list */}
-          {told.list && !isLiveCount && (
-            <div className="recap-list">
-              <h3>{told.list.title}</h3>
-              <ol>
-                {told.list.rows.slice(0, 3).map((row: any, idx: number) => (
-                  <li key={idx}>
-                    <span
-                      className="recap-list-dot"
-                      style={{ backgroundColor: recapVendorColor(row.client) }}
-                      aria-hidden="true"
-                    />
-                    <span className="recap-list-name">{row.name}</span>
-                    <span className="recap-list-value">{row.value}</span>
-                    {row.cost && <span className="recap-list-value">{row.cost}</span>}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-
-          {/* Opening Start button + mobile touch hint */}
-          {chapter === 'open' && (
-            <div className="recap-actions">
-              <button
-                id="recap-start-button"
-                type="button"
-                onClick={() => {
-                  setPlaying(true);
-                  goChapter(1);
-                }}
-                className="recap-button is-primary"
-              >
-                <Play className="w-4 h-4 fill-current" aria-hidden="true" />
-                <span>{tRecap('dashboard.recap.start')}</span>
-              </button>
-              <span className="tm-recap-gesture-hint">轻点继续 · 拖动旋转粒子</span>
-            </div>
-          )}
-
-          {/* Clock chapter interactive hour selector & reveal */}
-          {chapter === 'clock' && !isRevealed && (
-            <>
-              <div className="recap-clock-slider">
-                <span className="text-xs font-mono-tabular font-semibold text-[var(--tm-text-primary)] w-12 shrink-0">
-                  {fmt.hour(guess ?? 12)}
-                </span>
-                <input
-                  id="recap-clock-range"
-                  type="range"
-                  min={0}
-                  max={23}
-                  step={1}
-                  value={guess ?? 12}
-                  aria-label={tRecap('dashboard.recap.clock.hand')}
-                  onChange={(e) => {
-                    setPlaying(false);
-                    setGuess(Number(e.target.value));
-                  }}
-                />
+            {/* Peak day sessions list */}
+            {told.list && !isLiveCount && (
+              <div className="recap-list">
+                <h3>{told.list.title}</h3>
+                <ol>
+                  {told.list.rows.slice(0, 3).map((row: any, idx: number) => (
+                    <li key={idx}>
+                      <span
+                        className="recap-list-dot"
+                        style={{ backgroundColor: recapVendorColor(row.client) }}
+                        aria-hidden="true"
+                      />
+                      <span className="recap-list-name">{row.name}</span>
+                      <span className="recap-list-value">{row.value}</span>
+                      {row.cost && <span className="recap-list-value">{row.cost}</span>}
+                    </li>
+                  ))}
+                </ol>
               </div>
+            )}
+
+            {/* Opening Start button + mobile touch hint */}
+            {chapter === 'open' && (
               <div className="recap-actions">
                 <button
-                  id="recap-clock-reveal"
+                  id="recap-start-button"
                   type="button"
-                  onClick={revealChapter}
+                  onClick={() => {
+                    setPlaying(true);
+                    goChapter(1);
+                  }}
                   className="recap-button is-primary"
                 >
-                  <span>{tRecap('dashboard.recap.clock.reveal')}</span>
+                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                  <span>{tRecap('dashboard.recap.start')}</span>
                 </button>
+                <span className="tm-recap-gesture-hint">轻点继续 · 拖动旋转粒子</span>
               </div>
-            </>
-          )}
+            )}
 
-          {/* Finale personality axes & share card studio */}
-          {chapter === 'finale' && (
-            <div className="recap-finale-sheet">
-              {Array.isArray(told.axes) && told.axes.length > 0 && (
-                <dl className="recap-axes">
-                  {told.axes.map((axis: any, idx: number) => (
-                    <div key={idx} className="recap-axis">
-                      <dt>
-                        <span className={axis.leansFirst ? 'is-on' : ''}>{axis.first}</span>
-                        <span className={axis.leansFirst ? '' : 'is-on'}>{axis.second}</span>
-                      </dt>
-                      <i className="recap-axis-line">
-                        <b style={{ left: `${(axis.position * 100).toFixed(1)}%` }} />
-                      </i>
-                      <dd>{axis.basis}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-
-              <div className="recap-export">
-                <button
-                  type="button"
-                  onClick={handleOpenCardModal}
-                  aria-label="放大预览分享卡片"
-                  className="recap-preview-trigger"
-                >
-                  <canvas
-                    ref={previewCanvasRef}
-                    data-ratio={cardRatio}
-                    className="recap-preview"
-                    aria-hidden="true"
-                  />
-                  <span className="recap-preview-zoom" aria-hidden="true">
-                    <Maximize2 className="w-3 h-3" />
+            {/* Clock chapter interactive hour selector & reveal */}
+            {chapter === 'clock' && !isRevealed && (
+              <>
+                <div className="recap-clock-slider">
+                  <span className="recap-clock-hour">
+                    {fmt.hour(guess ?? 12)}
                   </span>
-                </button>
-                <div className="recap-export-side">
-                  <div className="recap-export-picks">
-                    <div className="tm-recap-seg" role="group" aria-label="卡片比例">
-                      {RATIOS.map((r) => (
-                        <button
-                          key={r}
-                          type="button"
-                          data-card-ratio={r}
-                          aria-pressed={cardRatio === r}
-                          onClick={() => {
-                            setHeld(true);
-                            setCardRatio(r);
-                          }}
-                          className={`tm-recap-seg-btn${cardRatio === r ? ' is-active' : ''}`}
-                        >
-                          {r}
-                        </button>
-                      ))}
+                  <input
+                    id="recap-clock-range"
+                    type="range"
+                    min={0}
+                    max={23}
+                    step={1}
+                    value={guess ?? 12}
+                    aria-label={tRecap('dashboard.recap.clock.hand')}
+                    onChange={(e) => {
+                      setPlaying(false);
+                      setGuess(Number(e.target.value));
+                    }}
+                  />
+                </div>
+                <div className="recap-actions">
+                  <button
+                    id="recap-clock-reveal"
+                    type="button"
+                    onClick={revealChapter}
+                    className="recap-button is-primary"
+                  >
+                    <span>{tRecap('dashboard.recap.clock.reveal')}</span>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* Finale personality axes & share card studio */}
+            {chapter === 'finale' && (
+              <div className="recap-finale-sheet">
+                {Array.isArray(told.axes) && told.axes.length > 0 && (
+                  <dl className="recap-axes">
+                    {told.axes.map((axis: any, idx: number) => (
+                      <div key={idx} className="recap-axis">
+                        <dt>
+                          <span className={axis.leansFirst ? 'is-on' : ''}>{axis.first}</span>
+                          <span className={axis.leansFirst ? '' : 'is-on'}>{axis.second}</span>
+                        </dt>
+                        <i className="recap-axis-line">
+                          <b style={{ left: `${(axis.position * 100).toFixed(1)}%` }} />
+                        </i>
+                        <dd>{axis.basis}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
+                <div className="recap-export">
+                  <button
+                    type="button"
+                    onClick={handleOpenCardModal}
+                    aria-label="放大预览分享卡片"
+                    className="recap-preview-trigger"
+                  >
+                    <canvas
+                      ref={previewCanvasRef}
+                      data-ratio={cardRatio}
+                      className="recap-preview"
+                      aria-hidden="true"
+                    />
+                    <span className="recap-preview-zoom" aria-hidden="true">
+                      <Maximize2 className="w-3 h-3" />
+                    </span>
+                  </button>
+                  <div className="recap-export-side">
+                    <div className="recap-export-picks">
+                      <div className="tm-recap-seg" role="group" aria-label="卡片比例">
+                        {RATIOS.map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            data-card-ratio={r}
+                            aria-pressed={cardRatio === r}
+                            onClick={() => {
+                              setHeld(true);
+                              setCardRatio(r);
+                            }}
+                            className={`tm-recap-seg-btn${cardRatio === r ? ' is-active' : ''}`}
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="tm-recap-seg" role="group" aria-label="卡片明暗">
+                        {(
+                          [
+                            ['dark', tRecap('dashboard.recap.card.dark'), false],
+                            ['light', tRecap('dashboard.recap.card.light'), true],
+                          ] as const
+                        ).map(([id, label, isLightVal]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            data-card-tone={id}
+                            aria-pressed={currentCardLight === isLightVal}
+                            onClick={() => {
+                              setHeld(true);
+                              setCardLight(isLightVal);
+                            }}
+                            className={`tm-recap-seg-btn${currentCardLight === isLightVal ? ' is-active' : ''}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {snap.cost && (
+                        <label className="recap-card-cost">
+                          <input
+                            type="checkbox"
+                            checked={cardCost}
+                            onChange={(e) => {
+                              setHeld(true);
+                              setCardCost(e.target.checked);
+                            }}
+                          />
+                          <span>{tRecap('dashboard.recap.card.cost')}</span>
+                        </label>
+                      )}
                     </div>
 
-                    <div className="tm-recap-seg" role="group" aria-label="卡片明暗">
-                      {(
-                        [
-                          ['dark', tRecap('dashboard.recap.card.dark'), false],
-                          ['light', tRecap('dashboard.recap.card.light'), true],
-                        ] as const
-                      ).map(([id, label, isLightVal]) => (
-                        <button
-                          key={id}
-                          type="button"
-                          data-card-tone={id}
-                          aria-pressed={currentCardLight === isLightVal}
-                          onClick={() => {
-                            setHeld(true);
-                            setCardLight(isLightVal);
-                          }}
-                          className={`tm-recap-seg-btn${currentCardLight === isLightVal ? ' is-active' : ''}`}
-                        >
-                          {label}
-                        </button>
-                      ))}
+                    <div className="recap-actions mt-1">
+                      <button
+                        id="recap-save-png"
+                        type="button"
+                        disabled={recap.cardExport.busy}
+                        onClick={() => handleExport('save')}
+                        className="recap-button is-primary"
+                      >
+                        <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>{tRecap('dashboard.recap.exportPng')}</span>
+                      </button>
+                      <button
+                        id="recap-share-png"
+                        type="button"
+                        disabled={recap.cardExport.busy}
+                        onClick={() => handleExport('share')}
+                        className="recap-button"
+                      >
+                        <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>{tRecap('dashboard.recap.copyPng')}</span>
+                      </button>
                     </div>
 
-                    {snap.cost && (
-                      <label className="recap-card-cost">
-                        <input
-                          type="checkbox"
-                          checked={cardCost}
-                          onChange={(e) => {
-                            setHeld(true);
-                            setCardCost(e.target.checked);
-                          }}
-                        />
-                        <span>{tRecap('dashboard.recap.card.cost')}</span>
-                      </label>
+                    {recap.cardExport.message && (
+                      <p
+                        role="status"
+                        className={`recap-status${recap.cardExport.ok === false ? ' is-error' : ''}`}
+                      >
+                        {recap.cardExport.message}
+                      </p>
                     )}
                   </div>
-
-                  <div className="recap-actions mt-1">
-                    <button
-                      id="recap-save-png"
-                      type="button"
-                      disabled={recap.cardExport.busy}
-                      onClick={() => handleExport('save')}
-                      className="recap-button is-primary"
-                    >
-                      <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>{tRecap('dashboard.recap.exportPng')}</span>
-                    </button>
-                    <button
-                      id="recap-share-png"
-                      type="button"
-                      disabled={recap.cardExport.busy}
-                      onClick={() => handleExport('share')}
-                      className="recap-button"
-                    >
-                      <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>{tRecap('dashboard.recap.copyPng')}</span>
-                    </button>
-                  </div>
-
-                  {recap.cardExport.message && (
-                    <p
-                      role="status"
-                      className={`recap-status${recap.cardExport.ok === false ? ' is-error' : ''}`}
-                    >
-                      {recap.cardExport.message}
-                    </p>
-                  )}
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
@@ -2127,8 +2149,11 @@ export const RecapView: React.FC<RecapViewProps> = ({
 
           <div className="tm-recap-controls">
             <span className="tm-recap-chapter-badge">
-              {tRecap(window.TokenMonitorRecapStory?.CHAPTER_NAMES?.[chapter] || chapter)} ·{' '}
-              {chapterIndex + 1}/{snap.chapterIds.length}
+              <span className="tm-recap-chapter-dot" aria-hidden="true" />
+              <span>{tRecap(window.TokenMonitorRecapStory?.CHAPTER_NAMES?.[chapter] || chapter)}</span>
+              <span className="tm-recap-chapter-count">
+                {chapterIndex + 1}/{snap.chapterIds.length}
+              </span>
             </span>
 
             <div className="tm-recap-transport">
@@ -2157,7 +2182,7 @@ export const RecapView: React.FC<RecapViewProps> = ({
                       : tRecap('dashboard.recap.play')
                 }
                 onClick={() => togglePlay(!playing)}
-                className="tm-recap-tool"
+                className={`tm-recap-tool is-primary-transport${playing ? ' is-playing' : ''}`}
               >
                 {playing ? (
                   <Pause className="w-4 h-4" aria-hidden="true" />

@@ -35,27 +35,37 @@ const ACCENT_STYLES: Record<
     linkPill: string;
     taskChecked: string;
     tableHeader: string;
+    codeLangBadge: string;
   }
 > = {
   sky: {
-    h2Bar: 'bg-[var(--tm-info)]',
+    h2Bar: 'bg-[var(--tm-info)] shadow-[0_0_8px_-1px_var(--tm-info)]',
     blockquote: 'border-l-[var(--tm-info)] bg-[var(--tm-info-soft-bg)]',
-    inlineCode: 'bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] border-[var(--tm-info-soft-border)]',
+    inlineCode:
+      'bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] border-[var(--tm-info-soft-border)]',
     bullet: 'bg-[var(--tm-info)]',
     orderedIndex: 'text-[var(--tm-info-text)]',
-    linkPill: 'bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] border-[var(--tm-info-soft-border)]',
+    linkPill:
+      'bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] border-[var(--tm-info-soft-border)]',
     taskChecked: 'bg-[var(--tm-info-soft-bg)] border-[var(--tm-info)] text-[var(--tm-info-text)]',
     tableHeader: 'bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)]',
+    codeLangBadge:
+      'bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] border-[var(--tm-info-soft-border)]',
   },
   violet: {
-    h2Bar: 'bg-[var(--tm-violet)]',
+    h2Bar: 'bg-[var(--tm-violet)] shadow-[0_0_8px_-1px_var(--tm-violet)]',
     blockquote: 'border-l-[var(--tm-violet)] bg-[var(--tm-violet-soft-bg)]',
-    inlineCode: 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]',
+    inlineCode:
+      'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]',
     bullet: 'bg-[var(--tm-violet)]',
     orderedIndex: 'text-[var(--tm-violet-text)]',
-    linkPill: 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]',
-    taskChecked: 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet)] text-[var(--tm-violet-text)]',
+    linkPill:
+      'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]',
+    taskChecked:
+      'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet)] text-[var(--tm-violet-text)]',
     tableHeader: 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)]',
+    codeLangBadge:
+      'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]',
   },
 };
 
@@ -72,8 +82,8 @@ const SCALE_STYLES: Record<
   }
 > = {
   sm: {
-    prose: 'text-[13px] leading-[1.68]',
-    h1: 'text-[17px] leading-snug',
+    prose: 'text-[13px] leading-[1.7]',
+    h1: 'text-[17.5px] leading-snug',
     h2: 'text-[15px] leading-snug',
     h3: 'text-[13.5px] leading-snug',
     h4: 'text-[13px] leading-snug',
@@ -81,18 +91,18 @@ const SCALE_STYLES: Record<
     codeText: 'text-[11.5px]',
   },
   md: {
-    prose: 'text-[14px] leading-[1.75]',
-    h1: 'text-[19px] leading-snug',
-    h2: 'text-[16px] leading-snug',
+    prose: 'text-[14px] leading-[1.78]',
+    h1: 'text-[19.5px] leading-snug',
+    h2: 'text-[16.5px] leading-snug',
     h3: 'text-[14.5px] leading-snug',
     h4: 'text-[13.5px] leading-snug',
     tableText: 'text-[12px]',
     codeText: 'text-[12px]',
   },
   lg: {
-    prose: 'text-[15.5px] leading-[1.8]',
-    h1: 'text-[21px] leading-snug',
-    h2: 'text-[17.5px] leading-snug',
+    prose: 'text-[15.5px] leading-[1.82]',
+    h1: 'text-[21.5px] leading-snug',
+    h2: 'text-[18px] leading-snug',
     h3: 'text-[16px] leading-snug',
     h4: 'text-[15px] leading-snug',
     tableText: 'text-[13px]',
@@ -187,7 +197,7 @@ function renderInlines(
         return (
           <code
             key={key}
-            className={`px-1.5 py-0.5 mx-[1px] rounded-md font-mono-tabular text-[0.88em] border break-words [overflow-wrap:anywhere] [-webkit-box-decoration-break:clone] [box-decoration-break:clone] ${theme.inlineCode}`}
+            className={`px-1.5 py-[1px] mx-[1px] rounded-[6px] font-mono-tabular text-[0.86em] font-medium border break-words [overflow-wrap:anywhere] [-webkit-box-decoration-break:clone] [box-decoration-break:clone] ${theme.inlineCode}`}
           >
             {inline.text}
           </code>
@@ -200,7 +210,7 @@ function renderInlines(
           <span
             key={key}
             data-safe-href={inline.safeHref ?? undefined}
-            className={`inline px-1.5 py-0.5 mx-0.5 rounded-md border align-baseline text-[0.9em] break-words [overflow-wrap:anywhere] [-webkit-box-decoration-break:clone] [box-decoration-break:clone] ${
+            className={`inline px-1.5 py-[1px] mx-0.5 rounded-[6px] border align-baseline text-[0.88em] font-medium break-words [overflow-wrap:anywhere] [-webkit-box-decoration-break:clone] [box-decoration-break:clone] ${
               inline.safeHref
                 ? theme.linkPill
                 : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)]'
@@ -238,6 +248,7 @@ const MarkdownTableBlockView: React.FC<MarkdownTableBlockViewProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [hasOverflow, setHasOverflow] = useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const columns = useMemo(() => analyzeTableColumns(block), [block]);
 
@@ -246,6 +257,7 @@ const MarkdownTableBlockView: React.FC<MarkdownTableBlockViewProps> = ({
     if (!el) return;
     const overflow = el.scrollWidth > el.clientWidth + 2;
     setHasOverflow(overflow);
+    setCanScrollLeft(overflow && el.scrollLeft > 2);
     setCanScrollRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   }, []);
 
@@ -259,12 +271,12 @@ const MarkdownTableBlockView: React.FC<MarkdownTableBlockViewProps> = ({
   }, [updateScrollCue, block]);
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <div className="relative">
         <div
           ref={scrollRef}
           onScroll={updateScrollCue}
-          className="overflow-x-auto rounded-2xl border border-[var(--tm-border-default)] bg-[var(--tm-bg-table)]"
+          className="overflow-x-auto rounded-2xl border border-[var(--tm-border-default)] bg-[var(--tm-bg-table)] shadow-[var(--tm-shadow-panel)]"
         >
           <table className={`w-full border-collapse text-left ${scale.tableText}`}>
             <thead className={`border-b border-[var(--tm-border-default)] ${theme.tableHeader}`}>
@@ -276,7 +288,7 @@ const MarkdownTableBlockView: React.FC<MarkdownTableBlockViewProps> = ({
                     <th
                       key={`${blockKey}-th-${colIdx}`}
                       scope="col"
-                      className={`px-3 py-2 font-semibold whitespace-nowrap ${cellAlignmentClass(
+                      className={`px-3.5 py-2.5 font-semibold tracking-tight whitespace-nowrap ${cellAlignmentClass(
                         align,
                         col.isNumeric,
                       )} ${col.isWideText ? 'min-w-[140px]' : ''}`}
@@ -289,21 +301,24 @@ const MarkdownTableBlockView: React.FC<MarkdownTableBlockViewProps> = ({
             </thead>
             <tbody className="divide-y divide-[var(--tm-border-subtle)]">
               {block.rows.map((row, rowIdx) => (
-                <tr key={`${blockKey}-tr-${rowIdx}`} className="hover:bg-[var(--tm-bg-row-hover)]">
+                <tr
+                  key={`${blockKey}-tr-${rowIdx}`}
+                  className="even:bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] transition-colors duration-150"
+                >
                   {row.map((cell, colIdx) => {
                     const align = block.alignments[colIdx] || 'left';
                     const col = columns[colIdx] || { isNumeric: false, isWideText: false };
                     return (
                       <td
                         key={`${blockKey}-td-${rowIdx}-${colIdx}`}
-                        className={`px-3 py-2 align-top ${cellAlignmentClass(
+                        className={`px-3.5 py-2.5 align-top leading-snug ${cellAlignmentClass(
                           align,
                           col.isNumeric,
                         )} ${
                           col.isWideText
                             ? 'min-w-[140px] whitespace-normal break-words [overflow-wrap:anywhere] text-[var(--tm-text-secondary)]'
                             : col.isNumeric
-                              ? 'font-mono-tabular whitespace-nowrap text-[var(--tm-text-primary)]'
+                              ? 'font-mono-tabular whitespace-nowrap text-[var(--tm-text-primary)] font-medium'
                               : 'max-w-[180px] whitespace-normal break-words [overflow-wrap:anywhere] text-[var(--tm-text-secondary)]'
                         }`}
                       >
@@ -320,10 +335,16 @@ const MarkdownTableBlockView: React.FC<MarkdownTableBlockViewProps> = ({
             </tbody>
           </table>
         </div>
+        {canScrollLeft && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-[1px] left-[1px] w-7 rounded-l-2xl bg-gradient-to-r from-[var(--tm-bg-table)] to-transparent"
+          />
+        )}
         {canScrollRight && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-[1px] right-[1px] w-7 rounded-r-2xl bg-gradient-to-l from-[var(--tm-bg-table)] to-transparent"
+            className="pointer-events-none absolute inset-y-[1px] right-[1px] w-8 rounded-r-2xl bg-gradient-to-l from-[var(--tm-bg-table)] to-transparent"
           />
         )}
       </div>
@@ -356,7 +377,7 @@ function renderHeading(
         <h1
           key={key}
           id={headingId}
-          className={`scroll-mt-4 !mt-5 first:!mt-0 font-bold tracking-tight text-[var(--tm-text-primary)] pb-2 border-b border-[var(--tm-border-default)] break-words ${scale.h1}`}
+          className={`scroll-mt-4 !mt-6 first:!mt-0 font-bold tracking-[-0.02em] text-[var(--tm-text-primary)] pb-2.5 border-b border-[var(--tm-border-default)] break-words ${scale.h1}`}
         >
           {content}
         </h1>
@@ -366,11 +387,11 @@ function renderHeading(
         <h2
           key={key}
           id={headingId}
-          className={`scroll-mt-4 !mt-5 first:!mt-0 font-bold tracking-tight text-[var(--tm-text-primary)] flex items-start gap-2 ${scale.h2}`}
+          className={`scroll-mt-4 !mt-5 first:!mt-0 font-bold tracking-[-0.015em] text-[var(--tm-text-primary)] flex items-start gap-2.5 ${scale.h2}`}
         >
           <span
             aria-hidden="true"
-            className={`w-1 h-[1.05em] mt-[0.22em] rounded-full shrink-0 ${theme.h2Bar}`}
+            className={`w-[3px] h-[1.06em] mt-[0.22em] rounded-full shrink-0 ${theme.h2Bar}`}
           />
           <span className="min-w-0 break-words">{content}</span>
         </h2>
@@ -380,7 +401,7 @@ function renderHeading(
         <h3
           key={key}
           id={headingId}
-          className={`scroll-mt-4 !mt-4 first:!mt-0 font-semibold text-[var(--tm-text-primary)] break-words ${scale.h3}`}
+          className={`scroll-mt-4 !mt-4 first:!mt-0 font-semibold tracking-[-0.01em] text-[var(--tm-text-primary)] break-words ${scale.h3}`}
         >
           {content}
         </h3>
@@ -390,7 +411,7 @@ function renderHeading(
         <h4
           key={key}
           id={headingId}
-          className={`scroll-mt-4 !mt-3 first:!mt-0 font-semibold text-[var(--tm-text-secondary)] break-words ${scale.h4}`}
+          className={`scroll-mt-4 !mt-3.5 first:!mt-0 font-semibold text-[var(--tm-text-secondary)] break-words ${scale.h4}`}
         >
           {content}
         </h4>
@@ -440,13 +461,13 @@ function renderBlocks(
         );
 
       case 'hr':
-        return <hr key={key} className="border-0 border-t border-[var(--tm-border-default)] my-2.5" />;
+        return <hr key={key} className="tm-feathered-divider my-3.5" />;
 
       case 'blockquote':
         return (
           <blockquote
             key={key}
-            className={`rounded-[10px] border border-[var(--tm-border-subtle)] border-l-2 px-3.5 py-2.5 text-[var(--tm-text-secondary)] space-y-2 ${theme.blockquote}`}
+            className={`rounded-[12px] border border-[var(--tm-border-subtle)] border-l-[3px] px-3.5 py-3 text-[var(--tm-text-secondary)] shadow-[var(--tm-shadow-inset)] space-y-2 ${theme.blockquote}`}
           >
             {renderBlocks(block.blocks, theme, scale, idPrefix, key, listDepth)}
           </blockquote>
@@ -456,23 +477,30 @@ function renderBlocks(
         return (
           <div
             key={key}
-            className="rounded-[10px] glass-inset overflow-hidden border border-[var(--tm-border-default)]"
+            className="rounded-[12px] glass-inset overflow-hidden border border-[var(--tm-border-default)] shadow-[var(--tm-shadow-panel)]"
           >
-            <div className="px-3 py-1 border-b border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-wider text-[var(--tm-text-muted)] min-w-0 truncate">
-                <Terminal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{block.lang || 'code'}</span>
+            <div className="px-3 py-1.5 border-b border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <Terminal
+                  className="w-3.5 h-3.5 text-[var(--tm-text-muted)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span
+                  className={`px-2 py-0.5 rounded-md border text-[10.5px] font-mono-tabular font-semibold uppercase tracking-wider truncate ${theme.codeLangBadge}`}
+                >
+                  {block.lang || 'code'}
+                </span>
               </span>
               <CopyButton
                 text={block.text}
                 ariaLabel={`复制 ${block.lang || 'code'} 代码块`}
                 label="复制"
                 copiedLabel="已复制"
-                className="min-h-[40px] px-2.5 py-1 text-[11px]"
+                className="min-h-[34px] px-2.5 py-1 text-[11px]"
               />
             </div>
             <pre
-              className={`p-3 overflow-x-auto font-mono-tabular leading-relaxed text-[var(--tm-text-primary)] select-text ${scale.codeText}`}
+              className={`p-3.5 overflow-x-auto font-mono-tabular leading-[1.65] text-[var(--tm-text-primary)] select-text ${scale.codeText}`}
             >
               <code>{block.text}</code>
             </pre>
@@ -489,7 +517,7 @@ function renderBlocks(
                 <span
                   role="img"
                   aria-label={item.checked ? '已完成' : '未完成'}
-                  className={`mt-[0.25em] w-4 h-4 rounded-[5px] border inline-flex items-center justify-center shrink-0 ${
+                  className={`mt-[0.26em] w-4 h-4 rounded-[5px] border inline-flex items-center justify-center shrink-0 transition-colors ${
                     item.checked
                       ? theme.taskChecked
                       : 'border-[var(--tm-border-strong)] bg-[var(--tm-bg-control)]'
@@ -500,14 +528,14 @@ function renderBlocks(
               ) : block.ordered ? (
                 <span
                   aria-hidden="true"
-                  className={`font-mono-tabular text-[0.9em] font-semibold shrink-0 min-w-[1.35em] text-right select-none ${theme.orderedIndex}`}
+                  className={`font-mono-tabular text-[0.88em] font-semibold shrink-0 min-w-[1.4em] text-right select-none ${theme.orderedIndex}`}
                 >
                   {block.start + itemIdx}.
                 </span>
               ) : (
                 <span
                   aria-hidden="true"
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 mt-[0.62em] ${
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 mt-[0.65em] ${
                     listDepth > 0 ? 'bg-[var(--tm-text-muted)]' : theme.bullet
                   }`}
                 />
@@ -541,11 +569,11 @@ function renderBlocks(
           );
         });
         return block.ordered ? (
-          <ol key={key} start={block.start !== 1 ? block.start : undefined} className="space-y-1.5">
+          <ol key={key} start={block.start !== 1 ? block.start : undefined} className="space-y-2">
             {listItems}
           </ol>
         ) : (
-          <ul key={key} className="space-y-1.5">
+          <ul key={key} className="space-y-2">
             {listItems}
           </ul>
         );
@@ -598,22 +626,24 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     >
       {hasFrontmatter && (
         <DetailsDisclosure
-          className="glass-inset rounded-[10px] px-3.5"
-          summary={<span className="text-xs font-medium text-[var(--tm-text-secondary)]">文档元数据</span>}
+          className="glass-inset rounded-[12px] px-3.5"
+          summary={
+            <span className="text-xs font-semibold text-[var(--tm-text-secondary)]">文档元数据</span>
+          }
           summaryMeta={
             <span className="text-[11px] tabular-nums text-[var(--tm-text-muted)]">
               {doc.frontmatter.length} 项
             </span>
           }
-          bodyClassName="pb-3 pt-1.5 border-t border-[var(--tm-border-subtle)]"
+          bodyClassName="pb-3 pt-2 border-t border-[var(--tm-border-subtle)]"
         >
           <dl className="grid grid-cols-2 gap-2">
             {doc.frontmatter.map((entry, idx) => (
               <div
                 key={`${entry.key}-${idx}`}
-                className="rounded-[8px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-1.5 min-w-0"
+                className="rounded-[9px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-1.5 min-w-0"
               >
-                <dt className="text-[11px] text-[var(--tm-text-muted)] truncate">{entry.key}</dt>
+                <dt className="text-[10.5px] text-[var(--tm-text-muted)] truncate">{entry.key}</dt>
                 <dd className="text-[11px] font-mono-tabular text-[var(--tm-text-primary)] mt-0.5 break-all">
                   {entry.value || '—'}
                 </dd>

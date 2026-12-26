@@ -16,7 +16,7 @@ import type { ReportGranularity, ReportsState } from '../types/monitor';
 import { formatExact, formatShortTime } from '../utils/formatters';
 import { parseMarkdown } from '../utils/markdown';
 import { MarkdownRenderer } from './MarkdownRenderer';
-import { CopyButton, EmptyState, InlineAlert } from './ui/Primitives';
+import { Badge, CopyButton, EmptyState, InlineAlert, StatusBeacon } from './ui/Primitives';
 
 export type ReportWindowTab = 'ai' | 'rendered' | 'source';
 
@@ -185,7 +185,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
       if (!container || !target) return;
       const containerRect = container.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
-      const top = container.scrollTop + (targetRect.top - containerRect.top) - 12;
+      const top = container.scrollTop + (targetRect.top - containerRect.top) - 14;
       const reducedMotion =
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -213,16 +213,26 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="report-window-dialog tm-dialog m-auto w-[calc(100%-1rem)] max-w-[540px] h-[94dvh] max-h-[94dvh] rounded-[16px] p-0 overflow-hidden"
+      className="report-window-dialog tm-dialog m-auto w-[calc(100%-1rem)] max-w-[560px] h-[94dvh] max-h-[94dvh] rounded-[18px] p-0 overflow-hidden"
     >
-      <div className="flex flex-col h-full min-h-0 overflow-hidden">
-        {/* Compact 2-Row Sticky Window Header */}
-        <div className="shrink-0 px-4 sm:px-5 pt-3.5 pb-3 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)] space-y-2.5">
-          {/* Row 1: Title/Period + Font Scale Toggle + Copy + 44x44 Close */}
+      <div className="flex flex-col h-full min-h-0 overflow-hidden relative">
+        {/* Top Accent Edge Hairline */}
+        <span
+          aria-hidden="true"
+          className={`h-[2px] w-full shrink-0 ${
+            activeTab === 'ai'
+              ? 'bg-gradient-to-r from-[var(--tm-violet)] via-[var(--tm-accent)] to-transparent'
+              : '[background:var(--tm-accent-gradient)]'
+          }`}
+        />
+
+        {/* Polished 2-Row Sticky Reader Header */}
+        <div className="shrink-0 px-4 sm:px-5 pt-3 pb-3 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)] backdrop-blur-md space-y-2.5">
+          {/* Row 1: Editorial Identity + Sleek Utility Controls */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <span
-                className={`w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0 ${
+                className={`w-8 h-8 rounded-[10px] border flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors duration-200 ${
                   activeTab === 'ai'
                     ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]'
                     : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
@@ -234,7 +244,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
               <div className="min-w-0 flex-1">
                 <h2
                   id="report-window-title"
-                  className="text-sm font-bold text-[var(--tm-text-primary)] tracking-tight truncate leading-tight"
+                  className="text-[14.5px] font-bold text-[var(--tm-text-primary)] tracking-[-0.015em] truncate leading-tight"
                 >
                   {activeTabMeta.title}
                 </h2>
@@ -251,12 +261,12 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                 aria-pressed={fontScale === 'lg'}
                 aria-label={fontScale === 'lg' ? '切换为标准字号' : '切换为大字号'}
                 onClick={() => setFontScale((prev) => (prev === 'lg' ? 'md' : 'lg'))}
-                className={`min-h-[44px] min-w-[44px] px-2 rounded-[9px] border text-xs font-bold font-mono-tabular transition-all active:scale-95 inline-flex items-center justify-center ${
+                className={`tm-pressable min-h-[40px] min-w-[40px] px-2 rounded-[10px] border text-xs font-bold font-mono-tabular inline-flex items-center justify-center ${
                   fontScale === 'lg'
                     ? activeTab === 'ai'
                       ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]'
                       : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                    : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:bg-[var(--tm-bg-control-hover)]'
+                    : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:bg-[var(--tm-bg-control-hover)] hover:text-[var(--tm-text-primary)]'
                 }`}
               >
                 {fontScale === 'lg' ? 'A-' : 'A+'}
@@ -268,7 +278,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                 ariaLabel={activeTab === 'ai' ? '复制 AI 智能分析' : '复制报告全文'}
                 label="复制"
                 copiedLabel="已复制"
-                className="min-h-[44px] px-2.5 text-xs"
+                className="min-h-[40px] px-2.5 text-xs"
               />
 
               <button
@@ -276,19 +286,19 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                 type="button"
                 aria-label="关闭报告窗口"
                 onClick={onClose}
-                className="min-h-[44px] min-w-[44px] -mr-2 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
+                className="tm-pressable min-h-[44px] min-w-[44px] -mr-2 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Row 2: 3-Tab Switcher */}
+          {/* Row 2: Spring-Gliding 3-Tab Switcher (preserves role=tablist/tab + aria-selected contract) */}
           <div
             ref={tabTrackRef}
             role="tablist"
             aria-label="报告窗口阅读模式"
-            className="tm-seg-track p-[3px] rounded-[11px] flex gap-0.5"
+            className="tm-seg-track p-[3px] rounded-[12px] flex gap-0.5"
           >
             {tabIndicator.ready && (
               <span
@@ -297,14 +307,14 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                   width: `${tabIndicator.width}px`,
                   transform: `translateX(${tabIndicator.left}px)`,
                 }}
-                className={`tm-seg-indicator top-[3px] bottom-[3px] left-0 rounded-[8px] motion-reduce:transition-none ${
+                className={`tm-seg-indicator top-[3px] bottom-[3px] left-0 rounded-[9px] motion-reduce:transition-none ${
                   activeTab === 'ai'
                     ? '!bg-[var(--tm-violet-soft-bg)] !border-[var(--tm-violet-soft-border)]'
-                    : '!bg-[var(--tm-accent-soft-bg)] !border-[var(--tm-accent-soft-border)]'
+                    : ''
                 }`}
               />
             )}
-            {TAB_ITEMS.map(({ id, label }) => {
+            {TAB_ITEMS.map(({ id, label, Icon }) => {
               const selected = activeTab === id;
               return (
                 <button
@@ -317,25 +327,25 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                   data-report-window-tab={id}
                   aria-selected={selected}
                   onClick={() => onChangeTab(id)}
-                  className={`relative z-[1] flex-1 min-h-[40px] px-2 rounded-[8px] border text-xs font-semibold transition-colors whitespace-nowrap inline-flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                  className={`relative z-[1] flex-1 min-h-[38px] px-2 rounded-[9px] border text-xs font-semibold transition-colors duration-150 whitespace-nowrap inline-flex items-center justify-center gap-1.5 active:scale-[0.975] ${
                     selected
                       ? !tabIndicator.ready
                         ? id === 'ai'
                           ? 'bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border-[var(--tm-violet-soft-border)]'
-                          : 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border-[var(--tm-accent-soft-border)]'
+                          : 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border-[var(--tm-selection-border)]'
                         : id === 'ai'
                           ? 'text-[var(--tm-violet-text)] border-transparent'
-                          : 'text-[var(--tm-accent-text)] border-transparent'
+                          : 'text-[var(--tm-selection-text)] border-transparent'
                       : 'border-transparent text-[var(--tm-text-muted)] hover:text-[var(--tm-text-secondary)]'
                   }`}
                 >
+                  <Icon className="w-3.5 h-3.5 shrink-0 opacity-85" aria-hidden="true" />
                   <span className="truncate">{label}</span>
                   {id === 'ai' && Boolean(aiMarkdown) && (
-                    <i
-                      aria-hidden="true"
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                        reports.aiAnalysis?.stale ? 'bg-[var(--tm-warning)]' : 'bg-[var(--tm-violet)]'
-                      }`}
+                    <StatusBeacon
+                      tone={reports.aiAnalysis?.stale ? 'warning' : 'accent'}
+                      size="sm"
+                      className={reports.aiAnalysis?.stale ? '' : '[&>span]:!bg-[var(--tm-violet)]'}
                     />
                   )}
                 </button>
@@ -344,183 +354,201 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
           </div>
         </div>
 
-        {/* Subtle Sticky Reading Progress Hairline */}
+        {/* Reading Progress Hairline */}
         <div
           aria-hidden="true"
           className="h-[2px] w-full bg-[var(--tm-track-bg)] shrink-0 overflow-hidden"
         >
           <div
             style={{ width: `${scrollPct}%` }}
-            className={`h-full transition-[width] duration-75 ${
-              activeTab === 'ai' ? 'bg-[var(--tm-violet)]' : 'bg-[var(--tm-accent)]'
+            className={`h-full transition-[width] duration-100 ease-out ${
+              activeTab === 'ai'
+                ? 'bg-[var(--tm-violet)] shadow-[0_0_8px_var(--tm-violet)]'
+                : 'bg-[var(--tm-accent)] shadow-[0_0_8px_var(--tm-accent)]'
             }`}
           />
         </div>
 
-        {/* Scrollable Body */}
+        {/* Scrollable Editorial Body */}
         <div
           ref={bodyRef}
           onScroll={handleBodyScroll}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3.5 select-text space-y-3"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 select-text"
         >
-          {/* Context Metadata Strip (inside scroll body to maximize reading viewport) */}
-          <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] text-[var(--tm-text-muted)] pb-2 border-b border-[var(--tm-border-subtle)]">
-            <span className="tabular-nums break-words [overflow-wrap:anywhere]">{metadataSubtitle}</span>
-            <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-              {activeTab === 'ai' && reports.aiAnalysis?.stale && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] border border-[var(--tm-warning-soft-border)]">
-                  数据已更新
-                </span>
-              )}
-              {activeTab === 'ai' && reports.aiAnalysis?.tokenUsage && (
-                <span
-                  title={`输入 ${formatExact(reports.aiAnalysis.tokenUsage.inputTokens)} · 输出 ${formatExact(reports.aiAnalysis.tokenUsage.outputTokens)}`}
-                  className="px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-[var(--tm-violet-soft-bg)] text-[var(--tm-violet-text)] border border-[var(--tm-violet-soft-border)]"
-                >
-                  AI {MonitorModel.compact(reports.aiAnalysis.tokenUsage.totalTokens)} tok
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Collapsible TOC Drawer at top of scrollable body */}
-          {!showLoadingSkeleton && !showErrorState && tocHeadings.length > 0 && (
-            <details
-              ref={tocDetailsRef}
-              className="group glass-inset rounded-[10px] px-3.5"
-            >
-              <summary className="list-none [&::-webkit-details-marker]:hidden min-h-[44px] py-2 flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-text-primary)] select-none">
-                <span className="inline-flex items-center gap-2 min-w-0">
-                  <ListTree
-                    className={`w-4 h-4 shrink-0 ${
-                      activeTab === 'ai' ? 'text-[var(--tm-violet-text)]' : 'text-[var(--tm-accent-text)]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>目录</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--tm-text-muted)] tabular-nums">
-                  <span>{tocHeadings.length} 节</span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-150 group-open:rotate-180 group-open:text-[var(--tm-accent-text)]"
-                  />
-                </span>
-              </summary>
-              <div
-                aria-label="章节快速跳转"
-                className="pb-3 pt-2 border-t border-[var(--tm-border-subtle)] flex flex-wrap gap-1.5"
-              >
-                {tocHeadings.map((heading) => {
-                  const isCurrent = activeHeadingId === heading.id;
-                  return (
-                    <button
-                      key={heading.id}
-                      type="button"
-                      data-report-toc-target={heading.id}
-                      onClick={() => handleJumpHeading(heading.id)}
-                      className={`min-h-[40px] px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors text-left max-w-full truncate active:scale-[0.98] ${
-                        isCurrent
-                          ? activeTab === 'ai'
-                            ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]'
-                            : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                          : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
-                      }`}
-                    >
-                      {heading.text}
-                    </button>
-                  );
-                })}
-              </div>
-            </details>
-          )}
-
-          {showLoadingSkeleton ? (
-            <div className="space-y-3 py-4">
-              <div className="flex items-center gap-2 text-xs text-[var(--tm-text-secondary)]">
-                <RefreshCw className="w-4 h-4 text-[var(--tm-accent)] animate-spin shrink-0" />
-                <span>正在读取周期报告与 AI 分析内容…</span>
-              </div>
-              <div className="space-y-2 animate-pulse">
-                <div className="h-5 w-2/3 rounded-[8px] bg-[var(--tm-bg-control-hover)]" />
-                <div className="h-3.5 w-full rounded-[8px] bg-[var(--tm-bg-control)]" />
-                <div className="h-3.5 w-5/6 rounded-[8px] bg-[var(--tm-bg-control)]" />
-                <div className="h-24 w-full rounded-[10px] bg-[var(--tm-bg-control)] mt-3" />
-                <div className="h-3.5 w-4/5 rounded-[8px] bg-[var(--tm-bg-control)]" />
-                <div className="h-3.5 w-3/4 rounded-[8px] bg-[var(--tm-bg-control)]" />
-              </div>
-            </div>
-          ) : showErrorState ? (
-            <InlineAlert id="report-window-error" tone="rose" role="status">
-              {reportErrorLabel(reports.detailError)}
-            </InlineAlert>
-          ) : (
-            <>
-              {showInlineErrorBanner && (
-                <InlineAlert id="report-window-error" tone="rose" role="status">
-                  {reportErrorLabel(reports.detailError)}
-                </InlineAlert>
-              )}
-              {activeTab === 'ai' ? (
-                aiMarkdown ? (
-                  <div className="space-y-3">
-                    {reports.aiAnalysis?.question && (
-                      <div className="rounded-[10px] bg-[var(--tm-violet-soft-bg)] border border-[var(--tm-violet-soft-border)] px-3.5 py-2.5 text-xs text-[var(--tm-text-primary)] leading-relaxed">
-                        <span className="font-semibold text-[var(--tm-violet-text)]">分析提问：</span>
-                        <span>{reports.aiAnalysis.question}</span>
-                      </div>
-                    )}
-                    <MarkdownRenderer
-                      markdown={aiMarkdown}
-                      variant="reader"
-                      fontScale={fontScale}
-                      accent="violet"
-                      idPrefix="report-win"
-                    />
-                  </div>
-                ) : (
-                  <EmptyState
-                    compact
+          <div className="max-w-[65ch] mx-auto w-full space-y-3.5">
+            {/* Context Metadata Strip */}
+            <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] text-[var(--tm-text-muted)] pb-2.5 border-b border-[var(--tm-border-subtle)]">
+              <span className="tabular-nums break-words [overflow-wrap:anywhere]">
+                {metadataSubtitle}
+              </span>
+              <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                {activeTab === 'ai' && reports.aiAnalysis?.stale && (
+                  <Badge tone="warning" size="xs">
+                    数据已更新
+                  </Badge>
+                )}
+                {activeTab === 'ai' && reports.aiAnalysis?.tokenUsage && (
+                  <Badge
                     tone="violet"
-                    icon={<Sparkles className="w-5 h-5" />}
-                    title="当前周期暂无 AI 智能分析"
-                    description="可在桌面端「报告设置」或 OpenClaw / MCP 对话中触发本周期 AI 深度分析；Android 端仅作只读展示。"
-                    action={
-                      docMarkdown ? (
-                        <button
-                          type="button"
-                          onClick={() => onChangeTab('rendered')}
-                          className="min-h-[44px] px-4 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5 transition-all"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                          <span>切换阅读完整排版报告</span>
-                        </button>
-                      ) : undefined
-                    }
-                  />
-                )
-              ) : activeTab === 'rendered' ? (
-                <MarkdownRenderer
-                  markdown={docMarkdown}
-                  variant="reader"
-                  fontScale={fontScale}
-                  accent="sky"
-                  showFrontmatter
-                  idPrefix="report-win"
-                  emptyText="当前响应未包含 Markdown 文本。"
-                />
-              ) : (
-                <pre
-                  id="report-window-source-pre"
-                  className={`glass-inset rounded-[10px] p-3.5 leading-relaxed font-mono-tabular text-[var(--tm-text-primary)] whitespace-pre-wrap break-words select-text ${
-                    fontScale === 'lg' ? 'text-[12.5px]' : 'text-[11.5px]'
-                  }`}
+                    size="xs"
+                    title={`输入 ${formatExact(reports.aiAnalysis.tokenUsage.inputTokens)} · 输出 ${formatExact(reports.aiAnalysis.tokenUsage.outputTokens)}`}
+                  >
+                    AI {MonitorModel.compact(reports.aiAnalysis.tokenUsage.totalTokens)} tok
+                  </Badge>
+                )}
+              </div>
+            </div>
+
+            {/* Collapsible TOC Drawer with spring body reveal */}
+            {!showLoadingSkeleton && !showErrorState && tocHeadings.length > 0 && (
+              <details
+                ref={tocDetailsRef}
+                className="group glass-inset rounded-[12px] px-3.5"
+              >
+                <summary className="list-none [&::-webkit-details-marker]:hidden min-h-[42px] py-2 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--tm-text-primary)] select-none">
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <ListTree
+                      className={`w-4 h-4 shrink-0 ${
+                        activeTab === 'ai'
+                          ? 'text-[var(--tm-violet-text)]'
+                          : 'text-[var(--tm-accent-text)]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>目录导航</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--tm-text-muted)] tabular-nums">
+                    <span>{tocHeadings.length} 节</span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] group-open:rotate-180 group-open:text-[var(--tm-accent-text)]"
+                    />
+                  </span>
+                </summary>
+                <div
+                  aria-label="章节快速跳转"
+                  className="tm-details-body pb-3 pt-2 border-t border-[var(--tm-border-subtle)] flex flex-wrap gap-1.5"
                 >
-                  {docMarkdown || '当前响应未包含 Markdown 文本。'}
-                </pre>
-              )}
-            </>
-          )}
+                  {tocHeadings.map((heading) => {
+                    const isCurrent = activeHeadingId === heading.id;
+                    return (
+                      <button
+                        key={heading.id}
+                        type="button"
+                        data-report-toc-target={heading.id}
+                        onClick={() => handleJumpHeading(heading.id)}
+                        className={`tm-pressable min-h-[36px] px-3 py-1 rounded-[9px] text-xs font-medium border text-left max-w-full truncate ${
+                          isCurrent
+                            ? activeTab === 'ai'
+                              ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]'
+                              : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                            : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
+                        }`}
+                      >
+                        {heading.text}
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
+
+            {showLoadingSkeleton ? (
+              <div className="space-y-3.5 py-2 tm-enter-fade" aria-busy="true">
+                <div className="flex items-center gap-2 text-xs text-[var(--tm-text-secondary)]">
+                  <RefreshCw className="w-3.5 h-3.5 text-[var(--tm-accent)] animate-spin shrink-0" />
+                  <span>正在读取周期报告与 AI 分析内容…</span>
+                </div>
+                <div className="space-y-2.5">
+                  <div className="tm-skeleton h-6 w-2/3 rounded-[9px]" />
+                  <div className="tm-skeleton h-3.5 w-full rounded-[7px]" />
+                  <div className="tm-skeleton h-3.5 w-5/6 rounded-[7px]" />
+                  <div className="tm-skeleton h-28 w-full rounded-[12px] mt-3" />
+                  <div className="tm-skeleton h-5 w-1/2 rounded-[8px] mt-3" />
+                  <div className="tm-skeleton h-3.5 w-4/5 rounded-[7px]" />
+                  <div className="tm-skeleton h-3.5 w-3/4 rounded-[7px]" />
+                </div>
+              </div>
+            ) : showErrorState ? (
+              <InlineAlert id="report-window-error" tone="rose" role="status">
+                {reportErrorLabel(reports.detailError)}
+              </InlineAlert>
+            ) : (
+              <div key={activeTab} className="tm-enter-fade space-y-3.5">
+                {showInlineErrorBanner && (
+                  <InlineAlert id="report-window-error" tone="rose" role="status">
+                    {reportErrorLabel(reports.detailError)}
+                  </InlineAlert>
+                )}
+                {activeTab === 'ai' ? (
+                  aiMarkdown ? (
+                    <div className="space-y-3.5">
+                      {reports.aiAnalysis?.question && (
+                        <div className="rounded-[12px] bg-[var(--tm-violet-soft-bg)] border border-[var(--tm-violet-soft-border)] border-l-[3px] border-l-[var(--tm-violet)] px-3.5 py-2.5 text-xs text-[var(--tm-text-primary)] leading-relaxed flex items-start gap-2">
+                          <Sparkles
+                            className="w-3.5 h-3.5 text-[var(--tm-violet-text)] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <span className="font-semibold text-[var(--tm-violet-text)]">
+                              分析提问：
+                            </span>
+                            <span>{reports.aiAnalysis.question}</span>
+                          </div>
+                        </div>
+                      )}
+                      <MarkdownRenderer
+                        markdown={aiMarkdown}
+                        variant="reader"
+                        fontScale={fontScale}
+                        accent="violet"
+                        idPrefix="report-win"
+                      />
+                    </div>
+                  ) : (
+                    <EmptyState
+                      compact
+                      tone="violet"
+                      icon={<Sparkles className="w-5 h-5" />}
+                      title="当前周期暂无 AI 智能分析"
+                      description="可在桌面端「报告设置」或 OpenClaw / MCP 对话中触发本周期 AI 深度分析；Android 端仅作只读展示。"
+                      action={
+                        docMarkdown ? (
+                          <button
+                            type="button"
+                            onClick={() => onChangeTab('rendered')}
+                            className="tm-pressable min-h-[42px] px-4 py-2 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1.5"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>切换阅读完整排版报告</span>
+                          </button>
+                        ) : undefined
+                      }
+                    />
+                  )
+                ) : activeTab === 'rendered' ? (
+                  <MarkdownRenderer
+                    markdown={docMarkdown}
+                    variant="reader"
+                    fontScale={fontScale}
+                    accent="sky"
+                    showFrontmatter
+                    idPrefix="report-win"
+                    emptyText="当前响应未包含 Markdown 文本。"
+                  />
+                ) : (
+                  <pre
+                    id="report-window-source-pre"
+                    className={`glass-inset rounded-[12px] p-4 leading-[1.68] font-mono-tabular text-[var(--tm-text-primary)] whitespace-pre-wrap break-words select-text ${
+                      fontScale === 'lg' ? 'text-[12.5px]' : 'text-[11.5px]'
+                    }`}
+                  >
+                    {docMarkdown || '当前响应未包含 Markdown 文本。'}
+                  </pre>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </dialog>

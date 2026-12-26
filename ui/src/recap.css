@@ -1,5 +1,5 @@
 /*
- * Yearly Usage Recap (Android Mobile-First Stage)
+ * Yearly Usage Recap (Android Mobile-First Cinematic Stage)
  *
  * Purpose-tuned for portrait smartphones (360-430dp), landscape tablets,
  * and all 6 Android themes while preserving upstream particle formations,
@@ -9,7 +9,7 @@
 .tm-recap-root {
   --recap-quiet: var(--tm-text-muted);
   --recap-accent: var(--tm-accent);
-  --recap-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --recap-ease: var(--tm-ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
   --recap-edge: 16px;
   position: fixed;
   inset: 0;
@@ -21,6 +21,7 @@
   -webkit-user-select: none;
   touch-action: none;
   overflow: hidden;
+  animation: tm-recap-stage-in 260ms var(--recap-ease) both;
 }
 
 .tm-recap-root .is-off {
@@ -31,36 +32,121 @@
   visibility: hidden;
 }
 
+/* ---- Chapter-aware atmospheric ambient aura (theme-adaptive, GPU-light) ---- */
+.tm-recap-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 88% 54% at 50% 16%,
+      color-mix(in srgb, var(--tm-accent) 11%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 68% 48% at 82% 76%,
+      color-mix(in srgb, var(--tm-accent-secondary) 8%, transparent) 0%,
+      transparent 72%
+    );
+  transition: opacity 520ms var(--tm-ease-smooth, ease);
+}
+
+.tm-recap-root[data-chapter="clock"] .tm-recap-ambient {
+  background:
+    radial-gradient(
+      ellipse 78% 52% at 50% 34%,
+      color-mix(in srgb, var(--tm-info) 12%, transparent) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 64% 46% at 20% 78%,
+      color-mix(in srgb, var(--tm-violet) 9%, transparent) 0%,
+      transparent 72%
+    );
+}
+
+.tm-recap-root[data-chapter="peak"] .tm-recap-ambient,
+.tm-recap-root[data-chapter="value"] .tm-recap-ambient {
+  background:
+    radial-gradient(
+      ellipse 80% 52% at 50% 24%,
+      color-mix(in srgb, var(--tm-warning) 10%, transparent) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 68% 46% at 80% 74%,
+      color-mix(in srgb, var(--tm-accent) 9%, transparent) 0%,
+      transparent 72%
+    );
+}
+
+.tm-recap-root[data-chapter="finale"] .tm-recap-ambient {
+  background:
+    radial-gradient(
+      ellipse 80% 48% at 50% 28%,
+      color-mix(in srgb, var(--tm-violet) 13%, transparent) 0%,
+      transparent 66%
+    ),
+    radial-gradient(
+      ellipse 72% 46% at 50% 28%,
+      color-mix(in srgb, var(--tm-accent) 9%, transparent) 0%,
+      transparent 74%
+    );
+}
+
+:root[data-color-mode="light"] .tm-recap-ambient {
+  opacity: 0.72;
+}
+
 .tm-recap-root .recap-canvas-host,
 .tm-recap-root .recap-canvas {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
 
-/* Soft bottom legibility scrim on portrait phones so captions pop cleanly over particles */
+/* Subtle top legibility scrim so floating controls stay crisp over particle streams */
+.tm-recap-top-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 84px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--tm-bg-canvas) 78%, transparent) 0%,
+    color-mix(in srgb, var(--tm-bg-canvas) 32%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+/* Smooth multi-stop bottom legibility scrim on portrait phones */
 .tm-recap-scrim {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 38%;
+  height: 40%;
   z-index: 3;
   pointer-events: none;
   background: linear-gradient(
     to top,
     var(--tm-bg-canvas) 0%,
-    color-mix(in srgb, var(--tm-bg-canvas) 72%, transparent) 40%,
-    color-mix(in srgb, var(--tm-bg-canvas) 18%, transparent) 74%,
+    color-mix(in srgb, var(--tm-bg-canvas) 84%, transparent) 26%,
+    color-mix(in srgb, var(--tm-bg-canvas) 48%, transparent) 56%,
+    color-mix(in srgb, var(--tm-bg-canvas) 14%, transparent) 80%,
     transparent 100%
   );
 }
 
 .tm-recap-root[data-chapter="finale"] .tm-recap-scrim {
-  height: 48%;
+  height: 50%;
 }
 
 .tm-recap-root .recap-probe {
@@ -105,22 +191,27 @@
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 13px;
   border-radius: 999px;
   border: 1px solid var(--tm-border-default);
-  background: color-mix(in srgb, var(--tm-bg-chrome) 86%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--tm-bg-chrome) 84%, transparent);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  box-shadow: var(--tm-shadow-pill);
   color: var(--tm-text-primary);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+  transition:
+    background-color 150ms var(--tm-ease-smooth, ease),
+    border-color 150ms var(--tm-ease-smooth, ease),
+    transform 150ms var(--recap-ease),
+    box-shadow 150ms var(--tm-ease-smooth, ease);
 }
 
 .tm-recap-pill:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .tm-recap-pill.is-active {
@@ -132,33 +223,43 @@
 .tm-recap-seg {
   display: inline-flex;
   align-items: center;
-  padding: 2px;
+  padding: 3px;
   border-radius: 999px;
   border: 1px solid var(--tm-border-default);
-  background: color-mix(in srgb, var(--tm-bg-chrome) 86%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--tm-bg-chrome) 84%, transparent);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  box-shadow: var(--tm-shadow-pill);
   gap: 2px;
 }
 
 .tm-recap-seg-btn {
   min-height: 30px;
-  padding: 0 9px;
-  border: 0;
+  padding: 0 10px;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
-  color: var(--tm-text-secondary);
+  color: var(--tm-text-muted);
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 160ms var(--tm-ease-smooth, ease),
+    border-color 160ms var(--tm-ease-smooth, ease),
+    color 160ms var(--tm-ease-smooth, ease),
+    transform 140ms var(--recap-ease);
+}
+
+.tm-recap-seg-btn:active {
+  transform: scale(0.96);
 }
 
 .tm-recap-seg-btn.is-active {
-  background: var(--tm-bg-pill);
-  color: var(--tm-text-primary);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  background: var(--tm-selection-bg);
+  border-color: var(--tm-selection-border);
+  color: var(--tm-selection-text);
+  box-shadow: var(--tm-seg-indicator-shadow);
 }
 
 /* ---- Pinned marks, dial core & hand ---- */
@@ -180,7 +281,7 @@
 .tm-recap-root .recap-tick,
 .tm-recap-root .recap-day {
   opacity: 0;
-  transition: opacity 420ms ease;
+  transition: opacity 420ms var(--tm-ease-smooth, ease);
 }
 
 .tm-recap-root :is(.recap-mark, .recap-tick, .recap-day).is-on {
@@ -201,13 +302,14 @@
   align-items: baseline;
   gap: 5px;
   white-space: nowrap;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--tm-bg-canvas) 74%, transparent);
+  padding: 2.5px 7px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--tm-border-subtle) 85%, transparent);
+  background: color-mix(in srgb, var(--tm-bg-surface) 74%, transparent);
   font-size: 10.5px;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 4px color-mix(in srgb, var(--tm-bg-canvas) 82%, transparent);
+  text-shadow: 0 1px 4px color-mix(in srgb, var(--tm-bg-canvas) 78%, transparent);
 }
 
 .tm-recap-root .recap-mark-text.has-dot::before {
@@ -217,6 +319,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--mark);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--mark) 55%, transparent);
   flex: none;
 }
 
@@ -235,7 +338,9 @@
 .tm-recap-root .recap-mark.is-strong .recap-mark-text {
   font-size: 11.5px;
   font-weight: 600;
-  border: 1px solid color-mix(in srgb, var(--tm-border-default) 70%, transparent);
+  background: color-mix(in srgb, var(--tm-bg-surface-elevated) 84%, transparent);
+  border-color: color-mix(in srgb, var(--tm-border-default) 85%, transparent);
+  box-shadow: var(--tm-shadow-panel);
 }
 
 .tm-recap-root .recap-mark-line {
@@ -264,10 +369,11 @@
   z-index: 8;
   display: flex;
   gap: 8px;
-  padding: 5px 9px;
+  padding: 5px 10px;
   border: 1px solid var(--tm-border-default);
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--tm-bg-surface-elevated);
+  box-shadow: var(--tm-shadow-panel-hover);
   font-size: 11px;
   white-space: nowrap;
   transition-duration: 120ms;
@@ -278,7 +384,7 @@
   flex-direction: column;
   align-items: center;
   opacity: 0;
-  transition: opacity 600ms ease;
+  transition: opacity 600ms var(--tm-ease-smooth, ease);
 }
 
 .tm-recap-root .recap-core.is-on {
@@ -287,9 +393,9 @@
 
 .tm-recap-root .recap-core strong {
   font-size: calc(var(--r, 120px) * var(--size, 0.5));
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.038em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -301,9 +407,9 @@
 }
 
 .tm-recap-root .recap-core .recap-core-cost {
-  color: color-mix(in srgb, var(--tm-text-primary) 86%, transparent);
+  color: color-mix(in srgb, var(--tm-text-primary) 88%, transparent);
   font-size: calc(var(--r, 120px) * 0.17);
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -338,7 +444,9 @@
   height: 16px;
   border-radius: 50%;
   background: var(--recap-accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--recap-accent) 60%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--recap-accent) 26%, transparent),
+    0 0 14px color-mix(in srgb, var(--recap-accent) 65%, transparent);
 }
 
 .tm-recap-root[data-chapter="finale"] .recap-core :is(strong, .recap-core-cost) {
@@ -364,11 +472,28 @@
   pointer-events: none;
 }
 
-.tm-recap-caption > :is(.recap-actions, .recap-list, .recap-clock-slider, .recap-finale-sheet) {
+.tm-recap-caption-flow {
+  pointer-events: none;
+}
+
+.tm-recap-caption-flow > :is(.recap-actions, .recap-list, .recap-clock-slider, .recap-finale-sheet) {
   pointer-events: auto;
 }
 
-/* Sleek Finale bottom sheet sized cleanly below the lifted eclipse corona */
+.tm-recap-fallback-pill {
+  display: inline-flex;
+  margin: 0 0 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--tm-warning-soft-border);
+  background: var(--tm-warning-soft-bg);
+  color: var(--tm-warning-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Sleek Finale bottom sheet sized cleanly below the lifted eclipse corona (preserves cr.bottom <= br.top + 24) */
 .tm-recap-root[data-chapter="finale"] .tm-recap-caption {
   bottom: 90px;
   max-height: min(45vh, 360px);
@@ -376,52 +501,68 @@
   overscroll-behavior: contain;
   pointer-events: auto;
   touch-action: pan-y;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid var(--tm-border-subtle);
-  background: color-mix(in srgb, var(--tm-bg-surface) 88%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  padding: 13px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--tm-border-default);
+  background-color: color-mix(in srgb, var(--tm-bg-surface) 90%, transparent);
+  background-image:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--tm-violet) 26%, transparent) 0%,
+      color-mix(in srgb, var(--tm-accent) 22%, transparent) 45%,
+      transparent 100%
+    ),
+    var(--tm-panel-sheen);
+  background-size: 100% 2px, 100% 100%;
+  background-repeat: no-repeat;
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
   box-shadow: var(--tm-shadow-hero);
 }
 
 .tm-recap-root .recap-title {
   margin: 0;
-  font-size: clamp(20px, 5.5vw, 30px);
+  font-size: clamp(21px, 5.6vw, 31px);
   font-weight: 700;
-  line-height: 1.24;
-  letter-spacing: -0.015em;
+  line-height: 1.22;
+  letter-spacing: -0.022em;
   text-wrap: balance;
   white-space: pre-line;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 14px color-mix(in srgb, var(--tm-bg-canvas) 84%, transparent);
+  text-shadow: 0 2px 16px color-mix(in srgb, var(--tm-bg-canvas) 88%, transparent);
+}
+
+:root[data-color-mode="light"] .tm-recap-root .recap-title {
+  text-shadow: 0 1px 12px color-mix(in srgb, var(--tm-bg-canvas) 94%, transparent);
 }
 
 .tm-recap-root[data-chapter="finale"] .recap-title {
-  font-size: clamp(17px, 4.6vw, 22px);
+  font-size: clamp(17px, 4.5vw, 21px);
+  text-shadow: none;
 }
 
 .tm-recap-root.is-live .recap-title {
-  font-size: clamp(26px, 8.2vw, 48px);
-  letter-spacing: -0.03em;
+  font-size: clamp(28px, 8.4vw, 50px);
+  letter-spacing: -0.035em;
   white-space: nowrap;
 }
 
 .tm-recap-root .recap-cost {
   margin: 4px 0 0;
-  color: color-mix(in srgb, var(--tm-text-primary) 86%, transparent);
+  color: var(--tm-accent-text);
   font-size: clamp(15px, 4vw, 20px);
   font-weight: 600;
   line-height: 1.3;
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
 }
 
 .tm-recap-root .recap-note {
   margin: 6px 0 0;
   max-width: 44ch;
-  color: var(--recap-quiet);
+  color: var(--tm-text-secondary);
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.54;
   white-space: pre-line;
   font-variant-numeric: tabular-nums;
 }
@@ -430,23 +571,77 @@
   display: block;
 }
 
-.tm-recap-caption > * {
-  animation: tm-recap-in 620ms var(--recap-ease) backwards;
+/* Smooth GPU-composited staggered slide reveal (no expensive blur over WebGL canvas) */
+.tm-recap-caption-flow > * {
+  animation: tm-recap-in 520ms var(--recap-ease) backwards;
 }
-.tm-recap-caption > :nth-child(1) { animation-delay: calc(var(--wait, 0s) + 180ms); }
-.tm-recap-caption > :nth-child(2) { animation-delay: calc(var(--wait, 0s) + 300ms); }
-.tm-recap-caption > :nth-child(3) { animation-delay: calc(var(--wait, 0s) + 420ms); }
-.tm-recap-caption > :nth-child(4) { animation-delay: calc(var(--wait, 0s) + 520ms); }
+.tm-recap-caption-flow > :nth-child(1) { animation-delay: calc(var(--wait, 0s) + 110ms); }
+.tm-recap-caption-flow > :nth-child(2) { animation-delay: calc(var(--wait, 0s) + 190ms); }
+.tm-recap-caption-flow > :nth-child(3) { animation-delay: calc(var(--wait, 0s) + 270ms); }
+.tm-recap-caption-flow > :nth-child(4) { animation-delay: calc(var(--wait, 0s) + 340ms); }
+.tm-recap-caption-flow > :nth-child(5) { animation-delay: calc(var(--wait, 0s) + 410ms); }
 
-.tm-recap-root.is-held .tm-recap-caption > * {
+/* Keep Finale glass sheet and its personality axes/card studio arriving cohesively without an empty-card stall */
+.tm-recap-root[data-chapter="finale"] .tm-recap-caption {
+  animation: tm-recap-in 420ms var(--recap-ease) backwards;
+}
+.tm-recap-root[data-chapter="finale"] .tm-recap-caption-flow > :nth-child(1) { animation-delay: 80ms; }
+.tm-recap-root[data-chapter="finale"] .tm-recap-caption-flow > :nth-child(2) { animation-delay: 140ms; }
+.tm-recap-root[data-chapter="finale"] .tm-recap-caption-flow > :nth-child(3) { animation-delay: 200ms; }
+.tm-recap-root[data-chapter="finale"] .tm-recap-caption-flow > :nth-child(4) { animation-delay: 260ms; }
+.tm-recap-root[data-chapter="finale"] .tm-recap-caption-flow > :nth-child(5) { animation-delay: 320ms; }
+
+.tm-recap-root.is-held .tm-recap-caption,
+.tm-recap-root.is-held .tm-recap-caption-flow > * {
   animation: none;
+}
+
+@keyframes tm-recap-stage-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes tm-recap-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
-    filter: blur(4px);
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tm-recap-modal-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tm-recap-card-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tm-recap-bar-sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
@@ -460,7 +655,7 @@
 
 .tm-recap-gesture-hint {
   font-size: 11.5px;
-  color: var(--tm-text-subtle);
+  color: var(--tm-text-muted);
   white-space: nowrap;
 }
 
@@ -470,25 +665,33 @@
   justify-content: center;
   gap: 6px;
   min-height: 40px;
-  padding: 0 14px;
-  border-radius: 10px;
+  padding: 0 15px;
+  border-radius: 11px;
   border: 1px solid var(--tm-border-default);
-  background: var(--tm-bg-control);
+  background: color-mix(in srgb, var(--tm-bg-surface-elevated) 86%, transparent);
+  box-shadow: var(--tm-shadow-panel);
   color: var(--tm-text-primary);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 140ms ease, transform 120ms ease;
+  transition:
+    background-color 150ms var(--tm-ease-smooth, ease),
+    border-color 150ms var(--tm-ease-smooth, ease),
+    box-shadow 150ms var(--tm-ease-smooth, ease),
+    transform 150ms var(--recap-ease);
 }
 
-.tm-recap-root .recap-button:active {
-  transform: scale(0.97);
+.tm-recap-root .recap-button:active:not(:disabled) {
+  transform: scale(0.965);
 }
 
 .tm-recap-root .recap-button.is-primary {
   border-color: transparent;
   background: var(--tm-text-primary);
   color: var(--tm-bg-canvas);
+  box-shadow:
+    0 6px 18px -6px color-mix(in srgb, var(--tm-accent) 42%, rgba(0, 0, 0, 0.45)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .tm-recap-root .recap-button:disabled {
@@ -502,10 +705,30 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--tm-border-subtle);
-  background: color-mix(in srgb, var(--tm-bg-surface) 86%, transparent);
+  padding: 7px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--tm-border-default);
+  background: color-mix(in srgb, var(--tm-bg-surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--tm-shadow-panel);
+}
+
+.tm-recap-root .recap-clock-hour {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--tm-accent-soft-border);
+  background: var(--tm-accent-soft-bg);
+  color: var(--tm-accent-text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
 }
 
 .tm-recap-root .recap-clock-slider input[type="range"] {
@@ -517,19 +740,22 @@
 /* ---- Peak sessions list ---- */
 .tm-recap-root .recap-list {
   margin-top: 10px;
-  padding: 8px 11px;
-  border-radius: 12px;
-  border: 1px solid var(--tm-border-subtle);
-  background: color-mix(in srgb, var(--tm-bg-surface) 86%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  padding: 9px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--tm-border-default);
+  background-color: color-mix(in srgb, var(--tm-bg-surface) 88%, transparent);
+  background-image: var(--tm-panel-sheen);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--tm-shadow-panel);
 }
 
 .tm-recap-root .recap-list h3 {
-  margin: 0 0 5px;
+  margin: 0 0 6px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--tm-text-secondary);
+  letter-spacing: 0.01em;
+  color: var(--tm-text-muted);
 }
 
 .tm-recap-root .recap-list ol {
@@ -541,8 +767,8 @@
 .tm-recap-root .recap-list li {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 0;
+  gap: 8px;
+  padding: 5px 0;
   border-top: 1px solid var(--tm-border-subtle);
   font-size: 11.5px;
 }
@@ -552,10 +778,11 @@
 }
 
 .tm-recap-root .recap-list-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   flex: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tm-bg-surface) 80%, transparent);
 }
 
 .tm-recap-root .recap-list-name {
@@ -564,10 +791,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 500;
+  color: var(--tm-text-primary);
 }
 
 .tm-recap-root .recap-list-value {
   color: var(--recap-quiet);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -595,20 +825,21 @@
 .tm-recap-root .recap-axis-line {
   position: relative;
   display: block;
-  height: 2px;
+  height: 3px;
   margin: 5px 0 3px;
   border-radius: 999px;
-  background: var(--tm-border-strong);
+  background: var(--tm-track-bg);
 }
 
 .tm-recap-root .recap-axis-line b {
   position: absolute;
   top: -3px;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
   border-radius: 50%;
   background: var(--recap-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--recap-accent) 65%, transparent);
 }
 
 .tm-recap-root .recap-axis dd {
@@ -632,18 +863,25 @@
   flex: none;
   padding: 0;
   border: 0;
+  border-radius: 10px;
   background: none;
   cursor: pointer;
+  transition: transform 150ms var(--recap-ease);
+}
+
+.tm-recap-root .recap-preview-trigger:active {
+  transform: scale(0.95);
 }
 
 .tm-recap-root .recap-preview {
   display: block;
   width: 74px;
   height: 92px;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid var(--tm-border-default);
+  box-shadow: var(--tm-shadow-panel);
   opacity: 0;
-  transition: opacity 320ms ease;
+  transition: opacity 320ms var(--tm-ease-smooth, ease);
   object-fit: contain;
 }
 
@@ -663,13 +901,13 @@
   position: absolute;
   right: 4px;
   bottom: 4px;
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, var(--tm-bg-chrome) 86%, transparent);
+  background: color-mix(in srgb, var(--tm-bg-chrome) 88%, transparent);
   color: var(--tm-text-primary);
   border: 1px solid var(--tm-border-default);
 }
@@ -701,6 +939,7 @@
 .tm-recap-root .recap-status {
   margin: 0;
   font-size: 11px;
+  font-weight: 500;
   color: var(--tm-accent-text);
 }
 
@@ -717,9 +956,10 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.74);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: tm-recap-modal-in 200ms var(--tm-ease-smooth, ease) both;
 }
 
 .tm-recap-modal-inner {
@@ -729,34 +969,41 @@
   align-items: center;
   max-width: 100%;
   max-height: 100%;
+  animation: tm-recap-card-pop 280ms var(--recap-ease) both;
 }
 
 .tm-recap-modal-close {
   position: absolute;
   top: -12px;
   right: -8px;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
-  border: 1px solid var(--tm-border-default);
+  border: 1px solid var(--tm-border-strong);
   background: var(--tm-bg-surface-elevated);
+  box-shadow: var(--tm-shadow-panel-hover);
   color: var(--tm-text-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: transform 150ms var(--recap-ease), background-color 150ms ease;
+}
+
+.tm-recap-modal-close:active {
+  transform: scale(0.92);
 }
 
 .tm-recap-modal-img {
   max-width: min(90vw, 440px);
   max-height: 70vh;
-  border-radius: 12px;
-  border: 1px solid var(--tm-border-default);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  border-radius: 14px;
+  border: 1px solid var(--tm-border-strong);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.54);
   object-fit: contain;
 }
 
-/* ---- Bottom playback & chapter progress bar ---- */
+/* ---- Bottom playback & tactile story progress bar ---- */
 .tm-recap-bar {
   position: absolute;
   left: var(--recap-edge);
@@ -771,7 +1018,7 @@
 .tm-recap-track {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .tm-recap-stop {
@@ -790,21 +1037,62 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 10px;
+  top: 9.5px;
   height: 3px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--tm-text-primary) 18%, transparent);
-  transition: background-color 200ms ease, height 200ms ease;
+  background: color-mix(in srgb, var(--tm-text-primary) 16%, transparent);
+  transition:
+    background-color 220ms var(--tm-ease-smooth, ease),
+    height 220ms var(--recap-ease),
+    top 220ms var(--recap-ease),
+    transform 150ms var(--recap-ease);
 }
 
-.tm-recap-stop.is-past::before {
-  background: color-mix(in srgb, var(--tm-accent) 52%, var(--tm-text-primary) 24%);
+.tm-recap-stop::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 9.5px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--tm-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 260ms var(--recap-ease),
+    opacity 200ms var(--tm-ease-smooth, ease),
+    height 220ms var(--recap-ease),
+    top 220ms var(--recap-ease),
+    box-shadow 220ms var(--tm-ease-smooth, ease);
+}
+
+.tm-recap-stop:active {
+  transform: scaleY(1.28);
+}
+
+.tm-recap-stop.is-past::after {
+  opacity: 0.72;
+  transform: scaleX(1);
 }
 
 .tm-recap-stop.is-on::before {
-  top: 9.5px;
+  top: 9px;
   height: 4px;
-  background: var(--tm-accent);
+  background: color-mix(in srgb, var(--tm-accent) 26%, transparent);
+}
+
+.tm-recap-stop.is-on::after {
+  top: 9px;
+  height: 4px;
+  opacity: 1;
+  transform: scaleX(1);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tm-accent) 52%, transparent);
+}
+
+.tm-recap-root[data-playing="true"]:not(.is-held) .tm-recap-stop.is-on::after {
+  animation: tm-recap-bar-sweep var(--chapter-hold, 6.5s) linear both;
 }
 
 .tm-recap-controls {
@@ -815,11 +1103,35 @@
 }
 
 .tm-recap-chapter-badge {
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--tm-border-subtle);
+  background: color-mix(in srgb, var(--tm-bg-chrome) 80%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--tm-text-secondary);
+  color: var(--tm-text-primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.tm-recap-chapter-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tm-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--tm-accent) 60%, transparent);
+  flex: none;
+}
+
+.tm-recap-chapter-count {
+  color: var(--tm-text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .tm-recap-transport {
@@ -829,30 +1141,48 @@
   padding: 3px;
   border-radius: 999px;
   border: 1px solid var(--tm-border-default);
-  background: color-mix(in srgb, var(--tm-bg-chrome) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--tm-bg-chrome) 86%, transparent);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  box-shadow: var(--tm-shadow-pill);
 }
 
 .tm-recap-tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
+  min-width: 38px;
   min-height: 36px;
   padding: 0 10px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--tm-text-primary);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 140ms ease, opacity 140ms ease;
+  transition:
+    background-color 140ms var(--tm-ease-smooth, ease),
+    border-color 140ms var(--tm-ease-smooth, ease),
+    color 140ms var(--tm-ease-smooth, ease),
+    transform 140ms var(--recap-ease),
+    opacity 140ms ease;
+}
+
+.tm-recap-tool.is-primary-transport {
+  background: var(--tm-bg-control);
+  border-color: var(--tm-border-subtle);
+}
+
+.tm-recap-tool.is-primary-transport.is-playing {
+  background: var(--tm-accent-soft-bg);
+  border-color: var(--tm-accent-soft-border);
+  color: var(--tm-accent-text);
 }
 
 .tm-recap-tool:active:not(:disabled) {
   background: var(--tm-bg-control-hover);
+  transform: scale(0.92);
 }
 
 .tm-recap-tool:disabled {
@@ -870,6 +1200,22 @@
   justify-content: center;
   text-align: center;
   gap: 10px;
+  animation: tm-recap-in 420ms var(--recap-ease) both;
+}
+
+.tm-recap-empty-halo {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  border: 1px solid var(--tm-accent-soft-border);
+  background: var(--tm-accent-soft-bg);
+  box-shadow:
+    0 0 0 8px color-mix(in srgb, var(--tm-accent-soft-bg) 45%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
 }
 
 /* ---- Wide / landscape screens ---- */
@@ -893,7 +1239,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tm-recap-root :is(.tm-recap-caption > *, .recap-mark, .recap-tick, .recap-core, .recap-core *) {
+  .tm-recap-root,
+  .tm-recap-root :is(
+    .tm-recap-caption,
+    .tm-recap-caption-flow > *,
+    .tm-recap-empty,
+    .tm-recap-modal,
+    .tm-recap-modal-inner,
+    .tm-recap-stop::before,
+    .tm-recap-stop::after,
+    .recap-mark,
+    .recap-tick,
+    .recap-core,
+    .recap-core *
+  ) {
     animation: none !important;
     transition: none !important;
   }
