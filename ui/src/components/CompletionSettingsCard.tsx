@@ -2,7 +2,13 @@ import React, { useState } from 'react';
 import { Bell, ChevronDown, Settings2, ShieldCheck } from 'lucide-react';
 import { ApprovalsState, NotificationState } from '../types/monitor';
 import { formatShortTime } from '../utils/formatters';
-import { InlineAlert, ToggleSwitch } from './ui/Primitives';
+import {
+  AnimatedCollapse,
+  Badge,
+  InlineAlert,
+  StatusBeacon,
+  ToggleSwitch,
+} from './ui/Primitives';
 
 interface CompletionSettingsCardProps {
   notifications: NotificationState;
@@ -33,6 +39,10 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
   const [expanded, setExpanded] = useState(!compact);
 
   const permissionMissing = notifications.permission === false;
+  const monitorActive = Boolean(connected && notifications.enabled && !permissionMissing);
+  const approvalsActive = Boolean(
+    connected && approvals?.enabled && approvals.permission !== false,
+  );
   const approvalsActiveCompact = Boolean(compact && !expanded && approvals?.enabled);
 
   const statusText = monitorPending
@@ -51,10 +61,10 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
   const headerInfo = (
     <>
       <div
-        className={`w-9 h-9 rounded-[9px] border flex items-center justify-center shrink-0 ${
+        className={`w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ${
           permissionMissing
             ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning)]'
-            : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+            : 'tm-icon-badge'
         }`}
         aria-hidden="true"
       >
@@ -62,22 +72,28 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
       </div>
       <div className="min-w-0 flex-1 text-left">
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-          <h2 className="text-sm font-semibold text-[var(--tm-text-primary)] truncate">
+          <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[var(--tm-text-primary)] truncate">
             会话完成提醒
           </h2>
+          {monitorPending ? (
+            <StatusBeacon tone="accent" pulse size="sm" />
+          ) : permissionMissing ? (
+            <StatusBeacon tone="warning" size="sm" />
+          ) : monitorActive ? (
+            <StatusBeacon tone="success" pulse size="sm" />
+          ) : null}
           {approvalsActiveCompact && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[11px] font-medium text-[var(--tm-success-text)] shrink-0 whitespace-nowrap">
-              <i aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--tm-success)]" />
+            <Badge tone="success" dot className="shrink-0">
               <span>
                 审批提醒
                 {approvals && approvals.items.length > 0 ? ` ${approvals.items.length}` : ''}
               </span>
-            </span>
+            </Badge>
           )}
           {compact && (
             <ChevronDown
               aria-hidden="true"
-              className={`w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-150 shrink-0 ${
+              className={`w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] shrink-0 ${
                 expanded ? 'rotate-180 text-[var(--tm-accent-text)]' : ''
               }`}
             />
@@ -99,7 +115,9 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
   return (
     <section
       id="completion-settings"
-      className={`glass-panel rounded-[14px] ${compact ? 'mb-3' : ''} ${
+      className={`glass-panel transition-[padding,border-color] duration-[220ms] ease-[var(--tm-ease-spring)] ${
+        compact ? 'rounded-[16px] mb-3' : 'rounded-[18px]'
+      } ${
         permissionMissing
           ? 'border-[var(--tm-warning-soft-border)]'
           : 'border-[var(--tm-border-default)]'
@@ -112,7 +130,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
             data-completion-expand="true"
             aria-expanded={expanded}
             onClick={() => setExpanded((prev) => !prev)}
-            className="flex items-center gap-2.5 min-w-0 flex-1 min-h-[44px] py-0.5 rounded-[9px] text-left transition-opacity active:opacity-80"
+            className="flex items-center gap-2.5 min-w-0 flex-1 min-h-[44px] py-0.5 rounded-[10px] text-left transition-opacity active:opacity-80"
           >
             {headerInfo}
           </button>
@@ -130,17 +148,17 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
         />
       </div>
 
-      {showBody && (
-        <>
+      <AnimatedCollapse open={showBody}>
+        <div className="pt-2.5">
           {permissionMissing && (
             <InlineAlert
               tone="amber"
-              className="mt-3"
+              className="mb-3"
               action={
                 <button
                   type="button"
                   onClick={onOpenSystemSettings}
-                  className="min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-warning-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] transition-all whitespace-nowrap"
+                  className="tm-pressable min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-warning-soft-bg)] hover:brightness-105 border border-[var(--tm-warning-soft-border)] text-xs font-semibold text-[var(--tm-warning-text)] whitespace-nowrap"
                 >
                   去开启
                 </button>
@@ -150,7 +168,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
             </InlineAlert>
           )}
 
-          <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-2.5">
+          <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed">
             开启后台监控后显示常驻通知；检测到已观察会话的明确本轮结束信号时提醒。首次连接不补发历史通知。
           </p>
 
@@ -159,7 +177,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <div
-                    className={`w-9 h-9 rounded-[9px] border flex items-center justify-center shrink-0 ${
+                    className={`w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ${
                       approvals.permission === false
                         ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning)]'
                         : 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success)]'
@@ -169,9 +187,18 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-semibold text-[var(--tm-text-primary)] truncate">
-                      只读审批提醒
-                    </h3>
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                      <h3 className="text-sm font-semibold text-[var(--tm-text-primary)] truncate">
+                        只读审批提醒
+                      </h3>
+                      {approvalsPending ? (
+                        <StatusBeacon tone="accent" pulse size="sm" />
+                      ) : approvals.permission === false ? (
+                        <StatusBeacon tone="warning" size="sm" />
+                      ) : approvalsActive ? (
+                        <StatusBeacon tone="success" pulse size="sm" />
+                      ) : null}
+                    </div>
                     <p
                       id="approval-alerts-state"
                       role="status"
@@ -202,7 +229,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
               id="notification-test"
               type="button"
               onClick={onTestNotification}
-              className="min-h-[44px] px-3.5 py-2 rounded-[9px] text-xs font-semibold text-[var(--tm-accent-text)] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="tm-pressable min-h-[44px] px-3.5 py-2 rounded-[10px] text-xs font-semibold text-[var(--tm-accent-text)] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 border border-[var(--tm-accent-soft-border)] flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Bell className="w-3.5 h-3.5" aria-hidden="true" />
               <span>发送测试通知</span>
@@ -212,36 +239,36 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
               id="notification-settings"
               type="button"
               onClick={onOpenSystemSettings}
-              className="min-h-[44px] px-3.5 py-2 rounded-[9px] text-xs font-medium text-[var(--tm-text-primary)] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="tm-pressable min-h-[44px] px-3.5 py-2 rounded-[10px] text-xs font-medium text-[var(--tm-text-primary)] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>系统通知设置</span>
             </button>
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-[var(--tm-border-subtle)]">
+          <div className="mt-3 pt-2 border-t border-[var(--tm-border-subtle)]">
             <button
               type="button"
               onClick={() => setShowDetails((prev) => !prev)}
               aria-expanded={showDetails}
-              className="w-full min-h-[44px] flex items-center justify-between text-xs text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-colors"
+              className="w-full min-h-[44px] flex items-center justify-between text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-colors"
             >
               <span>后台运行说明</span>
               <ChevronDown
                 aria-hidden="true"
-                className={`w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-150 ${
+                className={`w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] ${
                   showDetails ? 'rotate-180 text-[var(--tm-accent-text)]' : ''
                 }`}
               />
             </button>
-            {showDetails && (
-              <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-1.5">
+            <AnimatedCollapse open={showDetails}>
+              <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed pb-1">
                 Android 15 及以上对后台数据同步有约 6 小时运行预算，系统可能暂停监控，打开应用后可重新开启。省电模式、网络中断、强行停止也可能延迟或中断提醒。常驻通知提供停止按钮。
               </p>
-            )}
+            </AnimatedCollapse>
           </div>
-        </>
-      )}
+        </div>
+      </AnimatedCollapse>
     </section>
   );
 };

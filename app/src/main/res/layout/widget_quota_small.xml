@@ -24,6 +24,7 @@
             android:textColor="#B7EAD4"
             android:textSize="11sp"
             android:textStyle="bold"
+            android:letterSpacing="0.02"
             android:maxLines="1"
             android:ellipsize="end" />
         <FrameLayout
@@ -83,7 +84,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/widget_placeholder"
-                    android:textColor="#C5CDD7"
+                    android:textColor="#C7D1DC"
                     android:textSize="11sp"
                     android:maxLines="1"
                     android:ellipsize="end" />
@@ -128,7 +129,7 @@
         android:layout_height="wrap_content"
         android:paddingTop="3dp"
         android:text="@string/widget_connect"
-        android:textColor="#A3ADBB"
+        android:textColor="#9AA5B4"
         android:textSize="11sp"
         android:maxLines="1"
         android:ellipsize="end" />

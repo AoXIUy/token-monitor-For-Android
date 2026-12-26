@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="04-18 · 今日"
-            android:textColor="#A3ADBB"
+            android:textColor="#9AA5B4"
             android:textSize="11sp"
             android:maxLines="1"
             android:ellipsize="end" />
@@ -39,7 +39,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="1.84M"
-                android:textColor="#EEF5FB"
+                android:textColor="#F3FBF7"
                 android:textSize="19sp"
                 android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"

@@ -3,14 +3,18 @@
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <corners android:radius="999dp" />
-            <solid android:color="#232830" />
+            <solid android:color="#1F2632" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
         <scale android:scaleWidth="100%">
             <shape android:shape="rectangle">
                 <corners android:radius="999dp" />
-                <gradient android:angle="0" android:startColor="#73BDF5" android:endColor="#B7EAD4" />
+                <gradient
+                    android:angle="0"
+                    android:startColor="#5BAEF0"
+                    android:centerColor="#7FD0E9"
+                    android:endColor="#B7EAD4" />
             </shape>
         </scale>
     </item>

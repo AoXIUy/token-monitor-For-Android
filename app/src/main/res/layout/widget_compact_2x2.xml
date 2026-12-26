@@ -25,6 +25,7 @@
             android:textColor="#B7EAD4"
             android:textSize="11sp"
             android:textStyle="bold"
+            android:letterSpacing="0.02"
             android:maxLines="1"
             android:ellipsize="end" />
         <FrameLayout
@@ -56,7 +57,7 @@
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:text="@string/widget_placeholder"
-            android:textColor="#EEF5FB"
+            android:textColor="#F3FBF7"
             android:textSize="24sp"
             android:textStyle="bold"
             android:fontFamily="sans-serif-medium"
@@ -74,7 +75,7 @@
             android:layout_alignBaseline="@id/widget_tokens"
             android:layout_marginStart="5dp"
             android:text="@string/widget_tokens_unit"
-            android:textColor="#A3ADBB"
+            android:textColor="#9AA5B4"
             android:textSize="11sp"
             android:maxLines="1" />
     </RelativeLayout>
@@ -95,7 +96,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_cost_short"
-                android:textColor="#A3ADBB"
+                android:textColor="#9AA5B4"
                 android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end" />
@@ -129,7 +130,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_month_short"
-                android:textColor="#A3ADBB"
+                android:textColor="#9AA5B4"
                 android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end" />
@@ -159,7 +160,7 @@
         android:layout_height="wrap_content"
         android:paddingTop="4dp"
         android:text="@string/widget_connect"
-        android:textColor="#A3ADBB"
+        android:textColor="#9AA5B4"
         android:textSize="11sp"
         android:maxLines="1"
         android:ellipsize="end" />

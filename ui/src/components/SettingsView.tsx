@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowUpDown,
   ArrowUpRight,
   Check,
   ChevronDown,
@@ -20,6 +21,7 @@ import {
   SlidersHorizontal,
   Smartphone,
   Trash2,
+  Unplug,
   X,
 } from 'lucide-react';
 import {
@@ -37,7 +39,16 @@ import { CompletionSettingsCard } from './CompletionSettingsCard';
 import { AppUpdateCard } from './AppUpdateCard';
 import { ThemeStudioCard } from './ThemeStudioCard';
 import { WidgetGalleryCard } from './WidgetGalleryCard';
-import { CopyButton, InlineAlert, SectionHeader, ToggleSwitch } from './ui/Primitives';
+import {
+  AnimatedCollapse,
+  Badge,
+  CopyButton,
+  InlineAlert,
+  MotionSection,
+  SectionHeader,
+  StatusBeacon,
+  ToggleSwitch,
+} from './ui/Primitives';
 
 function isPrivateOrLoopbackHttpUrl(rawUrl: string): boolean {
   const trimmed = rawUrl.trim();
@@ -130,6 +141,9 @@ interface SettingsViewProps {
   onSimulateAutoUpdateToggle?: (enabled: boolean) => void;
 }
 
+const INPUT_CLASS =
+  'w-full min-h-[44px] px-3.5 py-2 rounded-[11px] glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:border-[var(--tm-border-accent)] focus-visible:bg-[var(--tm-bg-surface)] focus-visible:shadow-[0_0_0_3px_var(--tm-focus-glow),var(--tm-shadow-inset)] transition-[background-color,border-color,box-shadow] duration-150 ease-[var(--tm-ease-smooth)]';
+
 export const SettingsView: React.FC<SettingsViewProps> = ({
   appUpdate,
   stats,
@@ -178,6 +192,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [editingProfileId, setEditingProfileId] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [periodOrderOpen, setPeriodOrderOpen] = useState(false);
   const [name, setName] = useState('');
   const [url, setUrl] = useState(connectionUrl);
   const [secret, setSecret] = useState('');
@@ -309,10 +324,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     onConnect(trimmedUrl, secret, allowHttp, draftToken);
   };
 
-  const renderDisconnectControl = () =>
-    connectionUrl ? (
-      confirmDisconnect ? (
-        <div className="rounded-[11px] bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-danger-soft-border)] p-3.5 space-y-2.5">
+  const renderDisconnectConfirmPanel = () => (
+    <AnimatedCollapse open={confirmDisconnect}>
+      <div className="pt-2.5">
+        <div className="rounded-[12px] bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-danger-soft-border)] p-3.5 space-y-2.5">
           <p className="text-xs text-[var(--tm-danger-text)] leading-relaxed">
             {hubProfiles.length > 0
               ? '确认断开当前 Hub 连接？已保存的 Hub 列表仍会保留，可随时重新切换连接。'
@@ -322,60 +337,70 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={() => setConfirmDisconnect(false)}
-              className="min-h-[44px] px-3 py-2 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] transition-all"
+              className="tm-pressable min-h-[44px] px-3 py-2 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)]"
             >
               取消
             </button>
             <button
-              id="disconnect"
+              id={confirmDisconnect ? 'disconnect' : undefined}
               type="button"
               onClick={() => {
                 setConfirmDisconnect(false);
                 onDisconnect();
               }}
-              className="min-h-[44px] px-3 py-2 rounded-[9px] bg-[var(--tm-danger)] hover:brightness-105 active:scale-[0.98] text-xs font-semibold text-[var(--tm-text-inverse)] transition-all"
+              className="tm-pressable min-h-[44px] px-3 py-2 rounded-[10px] bg-[var(--tm-danger)] hover:brightness-105 text-xs font-semibold text-[var(--tm-text-inverse)]"
             >
               {hubProfiles.length > 0 ? '确认断开' : '确认清除并断开'}
             </button>
           </div>
         </div>
-      ) : (
-        <button
-          id="disconnect"
-          type="button"
-          onClick={() => setConfirmDisconnect(true)}
-          className="w-full min-h-[44px] rounded-[10px] hover:bg-[var(--tm-danger-soft-bg)] hover:brightness-105 active:scale-[0.98] text-xs font-medium text-[var(--tm-danger-text)] transition-all text-center px-3"
-        >
-          {hubProfiles.length > 0 ? '断开当前连接（保留已保存列表）' : '断开连接并清除凭据'}
-        </button>
-      )
+      </div>
+    </AnimatedCollapse>
+  );
+
+  const renderStandaloneDisconnect = () =>
+    connectionUrl ? (
+      <div>
+        {!confirmDisconnect && (
+          <button
+            id="disconnect"
+            type="button"
+            onClick={() => setConfirmDisconnect(true)}
+            className="tm-pressable w-full min-h-[44px] rounded-[11px] hover:bg-[var(--tm-danger-soft-bg)] text-xs font-medium text-[var(--tm-danger-text)] text-center px-3 inline-flex items-center justify-center gap-1.5"
+          >
+            <Unplug className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{hubProfiles.length > 0 ? '断开当前连接（保留已保存列表）' : '断开连接并清除凭据'}</span>
+          </button>
+        )}
+        {renderDisconnectConfirmPanel()}
+      </div>
     ) : null;
 
   return (
     <div id="settings" className="space-y-4">
       {connectionUrl ? (
-        <section className="glass-hero rounded-[18px] px-4 py-3.5 space-y-3">
+        <MotionSection stagger={1} className="glass-hero rounded-[18px] p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-10 h-10 rounded-[10px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] flex items-center justify-center text-[var(--tm-success)] shrink-0">
+              <div className="w-10 h-10 rounded-[11px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] flex items-center justify-center text-[var(--tm-success)] shrink-0">
                 <Activity className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[var(--tm-text-primary)] truncate">
-                    <i aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--tm-success)] shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold tracking-[-0.015em] text-[var(--tm-text-primary)] truncate">
+                    <StatusBeacon tone="success" pulse size="sm" />
                     <span className="truncate">{activeProfile?.name || '已连接 Hub'}</span>
                   </span>
                   {allowHttpInitial && (
-                    <span className="px-2 py-0.5 rounded-full bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)] text-[11px] font-mono-tabular shrink-0">
+                    <Badge tone="warning" className="font-mono-tabular shrink-0">
                       HTTP
-                    </span>
+                    </Badge>
                   )}
                   {(hasCustomCaInitial || activeProfile?.hasCustomCa) && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--tm-info-soft-bg)] border border-[var(--tm-info-soft-border)] text-[var(--tm-info-text)] text-[11px] font-medium shrink-0">
-                      <ShieldCheck className="w-3 h-3" aria-hidden="true" />
-                      自定义 CA
-                    </span>
+                    <Badge tone="info" className="shrink-0">
+                      <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>自定义 CA</span>
+                    </Badge>
                   )}
                 </div>
                 <p className="text-[11.5px] font-mono-tabular text-[var(--tm-text-secondary)] truncate mt-0.5">
@@ -392,9 +417,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {activeProfile && !showConnectionForm && (
-            <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] space-y-2">
+            <div className="pt-3 border-t border-[var(--tm-border-subtle)]">
               {formError && (
-                <InlineAlert id="form-error" tone="rose" role="alert">
+                <InlineAlert id="form-error" tone="rose" role="alert" className="mb-2.5">
                   {formError}
                 </InlineAlert>
               )}
@@ -404,54 +429,71 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={connectPending}
                     onClick={() => startEditProfile(activeProfile)}
-                    className="flex-1 min-h-[44px] px-3 py-2 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all disabled:opacity-50"
+                    className="tm-pressable flex-1 min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
-                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Pencil className="w-3.5 h-3.5 text-[var(--tm-accent-text)]" aria-hidden="true" />
                     <span>编辑当前连接</span>
                   </button>
                 )}
-                {onAddHubProfile && (
-                  <button
-                    type="button"
-                    disabled={connectPending}
-                    onClick={startAddProfile}
-                    className="flex-1 min-h-[44px] px-3 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
-                  >
-                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>新增 Hub</span>
-                  </button>
-                )}
+                <button
+                  id={confirmDisconnect ? undefined : 'disconnect'}
+                  type="button"
+                  disabled={connectPending}
+                  onClick={() => setConfirmDisconnect((prev) => !prev)}
+                  className={`tm-pressable min-h-[44px] px-3.5 py-2 rounded-[10px] border text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50 ${
+                    confirmDisconnect
+                      ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
+                      : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border-[var(--tm-border-default)] hover:border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
+                  }`}
+                >
+                  <Unplug className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>断开连接</span>
+                </button>
               </div>
-              {renderDisconnectControl()}
+              {renderDisconnectConfirmPanel()}
             </div>
           )}
-        </section>
+        </MotionSection>
       ) : (
-        <section className="glass-hero rounded-[18px] p-4 flex items-center gap-3">
+        <MotionSection stagger={1} className="glass-hero rounded-[18px] p-4 sm:p-5 flex items-center gap-3.5">
           <div className="flex-1 min-w-0">
-            <h2 className="text-base font-semibold">集中查看设备用量</h2>
+            <h2 className="text-base font-semibold tracking-tight text-[var(--tm-text-primary)]">
+              集中查看设备用量
+            </h2>
             <p className="text-xs text-[var(--tm-text-secondary)] leading-relaxed mt-1">
               连接已有 Hub，查看各设备的用量和额度。手机仅供查看，不参与采集。
             </p>
           </div>
-          <div aria-hidden="true" className="flex items-center gap-1 text-[var(--tm-accent-text)]">
-            <Laptop size={32} strokeWidth={1.6} />
-            <span className="w-4 border-t-2 border-dotted border-[var(--tm-border-accent)]" />
-            <Smartphone size={24} strokeWidth={1.6} />
+          <div
+            aria-hidden="true"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-[13px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] shrink-0"
+          >
+            <Laptop size={26} strokeWidth={1.65} />
+            <span className="w-3 border-t-2 border-dotted border-[var(--tm-border-accent)]" />
+            <Smartphone size={20} strokeWidth={1.65} />
           </div>
-        </section>
+        </MotionSection>
       )}
 
       {hubProfiles.length > 0 && (
-        <section id="saved-hubs" className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3.5">
+        <MotionSection
+          id="saved-hubs"
+          stagger={2}
+          className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3.5"
+        >
           <SectionHeader
             headingLevel="h2"
-            icon={<Server className="w-4 h-4" />}
-            title="已保存的 Hub"
-            badge={
-              <span className="px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] text-[11px] font-mono-tabular text-[var(--tm-text-secondary)]">
-                {hubProfiles.length}
+            icon={
+              <span className="tm-icon-badge w-9 h-9">
+                <Server className="w-4 h-4" />
               </span>
+            }
+            title="已保存的 Hub"
+            subtitle="快速切换或管理已绑定的服务端节点"
+            badge={
+              <Badge tone="neutral" className="font-mono-tabular">
+                {hubProfiles.length}
+              </Badge>
             }
             action={
               onAddHubProfile ? (
@@ -460,14 +502,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   onClick={startAddProfile}
                   disabled={connectPending}
-                  className="inline-flex items-center gap-1 min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+                  className="tm-pressable inline-flex items-center gap-1 min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 disabled:opacity-50 whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>新增 Hub</span>
                 </button>
               ) : undefined
             }
-            className="pb-2 border-b border-[var(--tm-border-subtle)]"
+            className="pb-3 border-b border-[var(--tm-border-subtle)]"
           />
 
           <ul id="saved-hubs-list" className="space-y-2.5">
@@ -479,43 +521,40 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <li
                   key={profile.id}
                   data-hub-profile-id={profile.id}
-                  className={`rounded-[11px] p-3.5 border transition-colors ${
+                  className={`rounded-[13px] p-3.5 border transition-[background-color,border-color,box-shadow] duration-[200ms] ease-[var(--tm-ease-smooth)] ${
                     isEditing
-                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)]'
+                      ? 'bg-[var(--tm-bg-surface-elevated)] border-[var(--tm-border-accent)] ring-1 ring-[var(--tm-accent-soft-border)] shadow-[var(--tm-shadow-panel-hover)]'
                       : isActive
-                        ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)]'
-                        : 'glass-inset border-[var(--tm-border-subtle)]'
+                        ? 'bg-[var(--tm-bg-surface-elevated)] border-[var(--tm-success-soft-border)] shadow-[var(--tm-shadow-panel)]'
+                        : 'glass-inset border-[var(--tm-border-default)]'
                   }`}
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-semibold text-[var(--tm-text-primary)] truncate">
+                      {isActive && <StatusBeacon tone="success" pulse size="sm" />}
+                      <span className="text-[13px] font-semibold text-[var(--tm-text-primary)] truncate">
                         {profile.name}
                       </span>
                       {isActive && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)] text-[11px] font-medium">
-                          <Check className="w-3 h-3" aria-hidden="true" />
-                          当前已连接
-                        </span>
+                        <Badge tone="success">
+                          <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>当前已连接</span>
+                        </Badge>
                       )}
-                      {isEditing && (
-                        <span className="px-2 py-0.5 rounded-full bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] text-[11px] font-medium">
-                          编辑中
-                        </span>
-                      )}
+                      {isEditing && <Badge tone="accent">编辑中</Badge>}
                       {profile.allowHttp && (
-                        <span className="px-2 py-0.5 rounded-full bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] text-[11px] font-mono-tabular">
+                        <Badge tone="warning" className="font-mono-tabular">
                           HTTP
-                        </span>
+                        </Badge>
                       )}
                       {profile.hasCustomCa && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] text-[11px] font-medium">
-                          <ShieldCheck className="w-3 h-3" aria-hidden="true" />
-                          自定义 CA
-                        </span>
+                        <Badge tone="info">
+                          <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>自定义 CA</span>
+                        </Badge>
                       )}
                     </div>
-                    <p className="text-[11.5px] font-mono-tabular text-[var(--tm-text-muted)] break-all mt-1">
+                    <p className="text-[11.5px] font-mono-tabular text-[var(--tm-text-muted)] break-all mt-1.5">
                       {profile.url}
                     </p>
                   </div>
@@ -529,7 +568,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           setConfirmDeleteId('');
                           onSelectHubProfile(profile.id);
                         }}
-                        className="min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+                        className="tm-pressable min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 disabled:opacity-50"
                       >
                         切换连接
                       </button>
@@ -539,7 +578,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         type="button"
                         disabled={connectPending}
                         onClick={() => startEditProfile(profile)}
-                        className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-primary)] text-xs font-medium hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] transition-all disabled:opacity-50"
+                        className="tm-pressable inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-primary)] text-xs font-medium hover:bg-[var(--tm-bg-control-hover)] disabled:opacity-50"
                       >
                         <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>编辑</span>
@@ -552,7 +591,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             type="button"
                             disabled={connectPending}
                             onClick={() => setConfirmDeleteId('')}
-                            className="inline-flex items-center gap-1 min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] text-xs font-medium active:scale-[0.98] transition-all disabled:opacity-50"
+                            className="tm-pop-in tm-pressable inline-flex items-center gap-1 min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] text-xs font-medium disabled:opacity-50"
                           >
                             取消
                           </button>
@@ -569,10 +608,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             if (editingProfileId === profile.id) cancelFormMode();
                             onDeleteHubProfile(profile.id);
                           }}
-                          className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-[9px] text-xs border transition-all active:scale-[0.98] disabled:opacity-50 ${
+                          className={`tm-pressable inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-[10px] text-xs border disabled:opacity-50 ${
                             isConfirmDelete
                               ? 'bg-[var(--tm-danger)] border-transparent text-[var(--tm-text-inverse)] font-semibold'
-                              : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-danger-text)] hover:bg-[var(--tm-danger-soft-bg)]'
+                              : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-danger-text)] hover:bg-[var(--tm-danger-soft-bg)] hover:border-[var(--tm-danger-soft-border)]'
                           }`}
                         >
                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -585,7 +624,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               );
             })}
           </ul>
-        </section>
+        </MotionSection>
       )}
 
       {showConnectionForm && (
@@ -593,7 +632,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           ref={formRef}
           id="connection-form"
           onSubmit={handleSubmit}
-          className={`glass-panel rounded-[18px] p-4 sm:p-5 space-y-4 transition-colors ${
+          className={`tm-enter-up glass-panel rounded-[18px] p-4 sm:p-5 space-y-4 transition-colors ${
             formMode === 'edit'
               ? 'border-[var(--tm-border-accent)]'
               : formMode === 'add'
@@ -603,7 +642,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         >
           <SectionHeader
             headingLevel="h2"
-            icon={<Link2 className="w-4 h-4" />}
+            icon={
+              <span className="tm-icon-badge w-9 h-9">
+                <Link2 className="w-4 h-4" />
+              </span>
+            }
             title={
               formMode === 'edit' && editingProfile
                 ? `编辑连接 · ${editingProfile.name}`
@@ -611,19 +654,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   ? '新增 Hub 连接'
                   : 'Hub 连接凭据'
             }
+            subtitle={
+              formMode === 'edit'
+                ? '修改地址、协议或密钥后将重新验证连接'
+                : '凭据使用 Android Keystore 加密存储于本机'
+            }
             action={
               formMode !== 'connect' ? (
                 <button
                   type="button"
                   onClick={cancelFormMode}
-                  className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] shrink-0 active:scale-[0.98] transition-all"
+                  className="tm-pressable inline-flex items-center gap-1 min-h-[44px] px-3 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] shrink-0"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>取消</span>
                 </button>
               ) : undefined
             }
-            className="pb-2 border-b border-[var(--tm-border-subtle)]"
+            className="pb-3 border-b border-[var(--tm-border-subtle)]"
           />
 
           {formMode !== 'connect' && (
@@ -639,7 +687,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 placeholder="例如：公司台式机 / 家里 Mac"
                 maxLength={64}
                 autoComplete="off"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-[10px] glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors"
+                className={INPUT_CLASS}
               />
             </label>
           )}
@@ -657,7 +705,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-[10px] glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] font-mono-tabular transition-colors"
+              className={`${INPUT_CLASS} font-mono-tabular`}
             />
           </label>
 
@@ -681,14 +729,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 required={secretRequired}
                 autoComplete="new-password"
                 spellCheck={false}
-                className="w-full min-h-[44px] pl-3.5 pr-12 py-2 rounded-[10px] glass-inset text-sm text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)] transition-colors"
+                className={`${INPUT_CLASS} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowSecret((prev) => !prev)}
                 aria-label={showSecret ? '隐藏共享密钥' : '显示共享密钥'}
                 aria-pressed={showSecret}
-                className="w-11 h-11 flex items-center justify-center absolute right-0.5 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] active:scale-95 rounded-[9px] transition-all"
+                className="tm-pressable w-11 h-11 flex items-center justify-center absolute right-0.5 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] rounded-[10px]"
               >
                 {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -707,7 +755,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {showCaSection && (
-            <div id="ca-cert-section" className="rounded-[11px] border border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] overflow-hidden">
+            <div
+              id="ca-cert-section"
+              className="rounded-[13px] border border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] overflow-hidden"
+            >
               <button
                 id="ca-cert-toggle"
                 type="button"
@@ -721,41 +772,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     自签名 / 私有 CA 证书（可选）
                   </span>
                   {caDraft?.cert ? (
-                    <span className="px-2 py-0.5 rounded-full bg-[var(--tm-success-soft-bg)] text-[var(--tm-success-text)] text-[11px] font-medium shrink-0">
+                    <Badge tone="success" className="shrink-0">
                       已载入待保存
-                    </span>
+                    </Badge>
                   ) : editingProfile?.hasCustomCa && !caClearRequested ? (
-                    <span className="px-2 py-0.5 rounded-full bg-[var(--tm-info-soft-bg)] text-[var(--tm-info-text)] text-[11px] font-medium shrink-0">
+                    <Badge tone="info" className="shrink-0">
                       已配置
-                    </span>
+                    </Badge>
                   ) : caClearRequested ? (
-                    <span className="px-2 py-0.5 rounded-full bg-[var(--tm-warning-soft-bg)] text-[var(--tm-warning-text)] text-[11px] font-medium shrink-0">
+                    <Badge tone="warning" className="shrink-0">
                       保存后移除
-                    </span>
+                    </Badge>
                   ) : null}
                 </span>
-                {caSectionOpen ? (
-                  <ChevronUp className="w-4 h-4 text-[var(--tm-text-muted)] shrink-0" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-[var(--tm-text-muted)] shrink-0" aria-hidden="true" />
-                )}
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] shrink-0 ${
+                    caSectionOpen ? 'rotate-180 text-[var(--tm-accent-text)]' : ''
+                  }`}
+                />
               </button>
 
-              {caSectionOpen && (
-                <div className="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-[var(--tm-border-subtle)]">
+              <AnimatedCollapse open={caSectionOpen}>
+                <div className="px-3.5 pb-3.5 pt-2.5 space-y-3 border-t border-[var(--tm-border-subtle)]">
                   <p className="text-[11.5px] text-[var(--tm-text-muted)] leading-relaxed">
                     若 Hub 使用自签名或私有 CA 签发的 HTTPS 证书，可导入公钥 CA 证书（.pem / .crt / .der）。证书仅作用于当前连接并强制校验证书 SAN 域名/IP，绝不影响应用更新。
                   </p>
 
                   {caDraft?.cert ? (
-                    <div className="rounded-[9px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] p-3 space-y-1.5 text-[11.5px]">
+                    <div className="tm-enter-fade rounded-[11px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] p-3 space-y-1.5 text-[11.5px]">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-[var(--tm-success-text)]">新证书已校验（待保存）</span>
                         <button
                           id="clear-ca-draft"
                           type="button"
                           onClick={() => onClearCaDraft?.()}
-                          className="min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-border-default)] text-xs text-[var(--tm-danger-text)] font-medium transition-colors"
+                          className="tm-pressable min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-border-default)] text-xs text-[var(--tm-danger-text)] font-medium"
                         >
                           取消
                         </button>
@@ -775,14 +827,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </p>
                     </div>
                   ) : editingProfile?.hasCustomCa && !caClearRequested ? (
-                    <div className="rounded-[9px] glass-inset border border-[var(--tm-info-soft-border)] p-3 space-y-1.5 text-[11.5px]">
+                    <div className="rounded-[11px] glass-inset border border-[var(--tm-info-soft-border)] p-3 space-y-1.5 text-[11.5px]">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-[var(--tm-info-text)]">当前已绑定自定义 CA</span>
                         <button
                           id="clear-ca-cert"
                           type="button"
                           onClick={() => setCaClearRequested(true)}
-                          className="min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-border-default)] text-xs text-[var(--tm-danger-text)] font-medium transition-colors"
+                          className="tm-pressable min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border border-[var(--tm-border-default)] text-xs text-[var(--tm-danger-text)] font-medium"
                         >
                           移除证书
                         </button>
@@ -801,12 +853,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </p>
                     </div>
                   ) : caClearRequested && editingProfile?.hasCustomCa ? (
-                    <div className="rounded-[9px] bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] p-3 flex items-center justify-between gap-2 text-[11.5px] text-[var(--tm-warning-text)]">
+                    <div className="tm-enter-fade rounded-[11px] bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] p-3 flex items-center justify-between gap-2 text-[11.5px] text-[var(--tm-warning-text)]">
                       <span>保存后将移除自定义 CA 并恢复系统默认根证书校验。</span>
                       <button
                         type="button"
                         onClick={() => setCaClearRequested(false)}
-                        className="min-h-[44px] px-3 py-1.5 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] shrink-0"
+                        className="tm-pressable min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-primary)] shrink-0"
                       >
                         撤销
                       </button>
@@ -819,7 +871,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       type="button"
                       disabled={connectPending || Boolean(caDraft?.loading)}
                       onClick={() => onPickCaCertificate?.()}
-                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+                      className="tm-pressable inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 disabled:opacity-50"
                     >
                       <FileUp className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{caDraft?.loading ? '正在校验…' : '选择证书文件'}</span>
@@ -829,14 +881,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       type="button"
                       disabled={connectPending || Boolean(caDraft?.loading)}
                       onClick={() => setPasteMode((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-primary)] text-xs font-medium hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] transition-all disabled:opacity-50"
+                      className="tm-pressable inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-primary)] text-xs font-medium hover:bg-[var(--tm-bg-control-hover)] disabled:opacity-50"
                     >
                       <span>{pasteMode ? '收起粘贴框' : '粘贴 PEM 证书'}</span>
                     </button>
                   </div>
 
-                  {pasteMode && (
-                    <div className="space-y-2">
+                  <AnimatedCollapse open={pasteMode}>
+                    <div className="space-y-2 pt-1">
                       <label htmlFor="ca-pem-input" className="sr-only">
                         粘贴 PEM 格式 CA 证书
                       </label>
@@ -849,19 +901,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"
                         spellCheck={false}
                         autoComplete="off"
-                        className="w-full px-3 py-2 rounded-[9px] glass-inset text-xs font-mono-tabular text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-focus-ring)] focus-visible:border-[var(--tm-border-accent)]"
+                        className="w-full px-3 py-2 rounded-[10px] glass-inset text-xs font-mono-tabular text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:border-[var(--tm-border-accent)] focus-visible:shadow-[0_0_0_3px_var(--tm-focus-glow),var(--tm-shadow-inset)] transition-[border-color,box-shadow] duration-150"
                       />
                       <button
                         id="validate-ca-pem"
                         type="button"
                         disabled={!pemInput.trim() || Boolean(caDraft?.loading)}
                         onClick={() => onValidateCaPem?.(pemInput)}
-                        className="min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)] text-xs font-semibold disabled:opacity-50"
+                        className="tm-pressable min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)] text-xs font-semibold disabled:opacity-50"
                       >
                         校验并载入证书
                       </button>
                     </div>
-                  )}
+                  </AnimatedCollapse>
 
                   {caDraft?.error && (
                     <InlineAlert id="ca-cert-error" tone="rose" role="alert">
@@ -869,12 +921,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     </InlineAlert>
                   )}
                 </div>
-              )}
+              </AnimatedCollapse>
             </div>
           )}
 
           <label
-            className={`flex items-start gap-3 cursor-pointer rounded-[11px] border px-3.5 py-2.5 min-h-[44px] transition-colors ${
+            className={`flex items-start gap-3 cursor-pointer rounded-[12px] border px-3.5 py-2.5 min-h-[44px] transition-colors ${
               allowHttp
                 ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)]'
                 : 'bg-[var(--tm-bg-row)] border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)]'
@@ -936,7 +988,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             id="connect"
             type="submit"
             disabled={connectPending}
-            className="w-full min-h-[48px] px-5 py-3 rounded-[14px] [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-sm flex items-center justify-between hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+            className="tm-pressable w-full min-h-[48px] px-5 py-3 rounded-[14px] [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-sm flex items-center justify-between hover:brightness-105 disabled:opacity-50 shadow-[0_8px_22px_-10px_var(--tm-accent)]"
           >
             <span>
               {connectPending
@@ -950,7 +1002,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ArrowUpRight className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
           </button>
 
-          {renderDisconnectControl()}
+          {renderStandaloneDisconnect()}
         </form>
       )}
 
@@ -963,7 +1015,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {isBrowserPreview && onLoadDemo && (
-        <section className="glass-panel rounded-[18px] p-4 border-[var(--tm-border-accent)] flex flex-wrap items-center justify-between gap-3">
+        <MotionSection
+          stagger={3}
+          className="glass-panel rounded-[18px] p-4 border-[var(--tm-border-accent)] flex flex-wrap items-center justify-between gap-3"
+        >
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-[var(--tm-accent-text)]">Web 交互预览模式</p>
             <p className="text-[11.5px] text-[var(--tm-text-muted)] mt-0.5 leading-snug">
@@ -973,221 +1028,259 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="button"
             onClick={onLoadDemo}
-            className="min-h-[44px] px-3.5 py-2 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 active:scale-[0.98] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center gap-1.5 shrink-0 transition-all"
+            className="tm-pressable min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] flex items-center gap-1.5 shrink-0"
           >
             <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             <span>加载演示数据</span>
           </button>
-        </section>
+        </MotionSection>
       )}
 
       {onChangeDisplayPrefs && (
-        <section id="settings-display" className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-4">
+        <MotionSection
+          id="settings-display"
+          stagger={4}
+          className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3"
+        >
           <SectionHeader
             headingLevel="h2"
-            icon={<SlidersHorizontal className="w-4 h-4" />}
+            icon={
+              <span className="tm-icon-badge w-9 h-9">
+                <SlidersHorizontal className="w-4 h-4" />
+              </span>
+            }
             title="显示偏好"
-            subtitle="自定义用量合并方式与趋势数值精度"
-            className="pb-2 border-b border-[var(--tm-border-subtle)]"
+            subtitle="自定义用量合并方式、数值精度与周期栏"
+            className="pb-3 border-b border-[var(--tm-border-subtle)]"
           />
 
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-semibold text-[var(--tm-text-primary)]">
-                分开显示 Qoder 与 Qoder CN
-              </h3>
-              <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-1">
-                关闭时将 Qoder 与 Qoder CN 的用量合并为 Qoder（含总览、设备明细与桌面微件）；会话与额度仍保留独立来源。
-              </p>
-            </div>
-            <ToggleSwitch
-              id="separate-qoder-clients"
-              checked={displayPrefs.separateQoderClients}
-              onChange={(checked) =>
-                onChangeDisplayPrefs({ ...displayPrefs, separateQoderClients: checked })
-              }
-              ariaLabel="分开显示 Qoder 与 Qoder CN"
-            />
-          </div>
-
-          <div className="pt-3.5 border-t border-[var(--tm-border-subtle)] flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-semibold text-[var(--tm-text-primary)]">
-                趋势详情显示精确 Token 数
-              </h3>
-              <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-1">
-                开启后在总览每日趋势选中卡片、曲线提示和数值明细中显示精确千分位 Token 计数；关闭时使用紧凑格式。
-              </p>
-            </div>
-            <ToggleSwitch
-              id="exact-trend-tokens"
-              checked={displayPrefs.exactTrendTokens}
-              onChange={(checked) =>
-                onChangeDisplayPrefs({ ...displayPrefs, exactTrendTokens: checked })
-              }
-              ariaLabel="趋势详情显示精确 Token 数"
-            />
-          </div>
-
-          <div className="pt-3.5 border-t border-[var(--tm-border-subtle)] flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-semibold text-[var(--tm-text-primary)]">
-                明细 Token 紧凑显示
-              </h3>
-              <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-1">
-                开启后在总览分布、会话及设备明细中使用紧凑计数，点击数值可临时切换为精确计数。
-              </p>
-            </div>
-            <ToggleSwitch
-              id="compact-detail-tokens"
-              checked={displayPrefs.compactDetailTokens}
-              onChange={(checked) =>
-                onChangeDisplayPrefs({ ...displayPrefs, compactDetailTokens: checked })
-              }
-              ariaLabel="明细 Token 紧凑显示"
-            />
-          </div>
-
-          <div
-            id="period-tabs-customization"
-            className="pt-3.5 border-t border-[var(--tm-border-subtle)] space-y-3"
-          >
-            {(() => {
-              const isCustomized = displayPrefs.periodTabOrder.length >= 3;
-              const activeTabs: PeriodId[] = isCustomized
-                ? displayPrefs.periodTabOrder
-                : ['today', 'month', 'allTime'];
-              const toggleTab = (pId: PeriodId) => {
-                if (activeTabs.includes(pId)) {
-                  if (activeTabs.length <= 3) return;
-                  onChangeDisplayPrefs({
-                    ...displayPrefs,
-                    periodTabOrder: activeTabs.filter((id) => id !== pId),
-                  });
-                } else {
-                  if (activeTabs.length >= 6) return;
-                  onChangeDisplayPrefs({
-                    ...displayPrefs,
-                    periodTabOrder: [...activeTabs, pId],
-                  });
+          <div className="tm-feathered-list">
+            <div className="py-2.5 first:pt-0.5 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[13.5px] font-semibold text-[var(--tm-text-primary)]">
+                  分开显示 Qoder 与 Qoder CN
+                </h3>
+                <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-0.5">
+                  关闭时将 Qoder 与 Qoder CN 的用量合并为 Qoder（含总览、设备明细与桌面微件）；会话与额度仍保留独立来源。
+                </p>
+              </div>
+              <ToggleSwitch
+                id="separate-qoder-clients"
+                checked={displayPrefs.separateQoderClients}
+                onChange={(checked) =>
+                  onChangeDisplayPrefs({ ...displayPrefs, separateQoderClients: checked })
                 }
-              };
-              const moveTab = (idx: number, delta: -1 | 1) => {
-                const target = idx + delta;
-                if (target < 0 || target >= activeTabs.length) return;
-                const next = activeTabs.slice();
-                const [item] = next.splice(idx, 1);
-                next.splice(target, 0, item);
-                onChangeDisplayPrefs({ ...displayPrefs, periodTabOrder: next });
-              };
-              return (
-                <>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-semibold text-[var(--tm-text-primary)]">
-                          统计周期按钮
-                        </h3>
-                        <span className="px-2 py-0.5 rounded-full bg-[var(--tm-bg-control)] text-[11px] tabular-nums text-[var(--tm-text-secondary)]">
-                          {isCustomized ? `自定义 ${activeTabs.length} 项` : '默认三栏'}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-1">
-                        可在顶部周期栏固定 3–6 个常用范围（含昨日、本周、近7天、近30天）并调整排列顺序。
-                      </p>
-                    </div>
-                    {isCustomized && (
-                      <button
-                        id="reset-period-tabs"
-                        type="button"
-                        onClick={() =>
-                          onChangeDisplayPrefs({ ...displayPrefs, periodTabOrder: [] })
-                        }
-                        className="min-h-[44px] px-3 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-accent-text)] shrink-0 active:scale-[0.98] transition-all"
-                      >
-                        恢复默认
-                      </button>
-                    )}
-                  </div>
+                ariaLabel="分开显示 Qoder 与 Qoder CN"
+              />
+            </div>
 
-                  <div
-                    role="group"
-                    aria-label="选择显示的统计周期按钮"
-                    className="flex flex-wrap gap-1.5"
-                  >
-                    {ALL_PERIOD_OPTIONS.map((pId) => {
-                      const selected = activeTabs.includes(pId);
-                      const disabled =
-                        (selected && activeTabs.length <= 3) ||
-                        (!selected && activeTabs.length >= 6);
-                      return (
+            <div className="py-3 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[13.5px] font-semibold text-[var(--tm-text-primary)]">
+                  趋势详情显示精确 Token 数
+                </h3>
+                <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-0.5">
+                  开启后在总览每日趋势选中卡片、曲线提示和数值明细中显示精确千分位 Token 计数；关闭时使用紧凑格式。
+                </p>
+              </div>
+              <ToggleSwitch
+                id="exact-trend-tokens"
+                checked={displayPrefs.exactTrendTokens}
+                onChange={(checked) =>
+                  onChangeDisplayPrefs({ ...displayPrefs, exactTrendTokens: checked })
+                }
+                ariaLabel="趋势详情显示精确 Token 数"
+              />
+            </div>
+
+            <div className="py-3 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[13.5px] font-semibold text-[var(--tm-text-primary)]">
+                  明细 Token 紧凑显示
+                </h3>
+                <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-0.5">
+                  开启后在总览分布、会话及设备明细中使用紧凑计数，点击数值可临时切换为精确计数。
+                </p>
+              </div>
+              <ToggleSwitch
+                id="compact-detail-tokens"
+                checked={displayPrefs.compactDetailTokens}
+                onChange={(checked) =>
+                  onChangeDisplayPrefs({ ...displayPrefs, compactDetailTokens: checked })
+                }
+                ariaLabel="明细 Token 紧凑显示"
+              />
+            </div>
+
+            <div id="period-tabs-customization" className="pt-3.5 space-y-3">
+              {(() => {
+                const isCustomized = displayPrefs.periodTabOrder.length >= 3;
+                const activeTabs: PeriodId[] = isCustomized
+                  ? displayPrefs.periodTabOrder
+                  : ['today', 'month', 'allTime'];
+                const toggleTab = (pId: PeriodId) => {
+                  if (activeTabs.includes(pId)) {
+                    if (activeTabs.length <= 3) return;
+                    onChangeDisplayPrefs({
+                      ...displayPrefs,
+                      periodTabOrder: activeTabs.filter((id) => id !== pId),
+                    });
+                  } else {
+                    if (activeTabs.length >= 6) return;
+                    onChangeDisplayPrefs({
+                      ...displayPrefs,
+                      periodTabOrder: [...activeTabs, pId],
+                    });
+                  }
+                };
+                const moveTab = (idx: number, delta: -1 | 1) => {
+                  const target = idx + delta;
+                  if (target < 0 || target >= activeTabs.length) return;
+                  const next = activeTabs.slice();
+                  const [item] = next.splice(idx, 1);
+                  next.splice(target, 0, item);
+                  onChangeDisplayPrefs({ ...displayPrefs, periodTabOrder: next });
+                };
+                return (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-[13.5px] font-semibold text-[var(--tm-text-primary)]">
+                            统计周期按钮
+                          </h3>
+                          <Badge tone={isCustomized ? 'accent' : 'neutral'}>
+                            {isCustomized ? `自定义 ${activeTabs.length} 项` : '默认三栏'}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed mt-1">
+                          可在顶部周期栏固定 3–6 个常用范围（含昨日、本周、近7天、近30天）并调整排列顺序。
+                        </p>
+                      </div>
+                      {isCustomized && (
                         <button
-                          key={pId}
+                          id="reset-period-tabs"
                           type="button"
-                          data-period-pref-toggle={pId}
-                          aria-pressed={selected}
-                          disabled={disabled}
-                          onClick={() => toggleTab(pId)}
-                          className={`min-h-[44px] px-3.5 rounded-[9px] text-xs font-semibold border transition-all active:scale-[0.98] disabled:opacity-45 ${
-                            selected
-                              ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                              : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
-                          }`}
+                          onClick={() =>
+                            onChangeDisplayPrefs({ ...displayPrefs, periodTabOrder: [] })
+                          }
+                          className="tm-pressable min-h-[44px] px-3 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-accent-text)] shrink-0"
                         >
-                          {PERIOD_LABELS[pId]}
+                          恢复默认
                         </button>
-                      );
-                    })}
-                  </div>
+                      )}
+                    </div>
 
-                  <div className="space-y-1.5">
-                    {activeTabs.map((pId, idx) => (
-                      <div
-                        key={pId}
-                        data-period-pref-item={pId}
-                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] text-xs"
+                    <div
+                      role="group"
+                      aria-label="选择显示的统计周期按钮"
+                      className="flex flex-wrap gap-1.5"
+                    >
+                      {ALL_PERIOD_OPTIONS.map((pId) => {
+                        const selected = activeTabs.includes(pId);
+                        const disabled =
+                          (selected && activeTabs.length <= 3) ||
+                          (!selected && activeTabs.length >= 6);
+                        return (
+                          <button
+                            key={pId}
+                            type="button"
+                            data-period-pref-toggle={pId}
+                            aria-pressed={selected}
+                            disabled={disabled}
+                            onClick={() => toggleTab(pId)}
+                            className={`tm-pressable min-h-[40px] px-3 rounded-[10px] text-xs font-semibold border inline-flex items-center gap-1.5 ${
+                              selected
+                                ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] disabled:opacity-90'
+                                : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)] disabled:opacity-45'
+                            }`}
+                          >
+                            {selected && (
+                              <Check className="tm-pop-in w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            )}
+                            <span>{PERIOD_LABELS[pId]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="rounded-[12px] border border-[var(--tm-border-subtle)] bg-[var(--tm-bg-row)] overflow-hidden">
+                      <button
+                        type="button"
+                        aria-expanded={periodOrderOpen}
+                        onClick={() => setPeriodOrderOpen((prev) => !prev)}
+                        className="w-full min-h-[44px] px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-row-hover)] transition-colors"
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-mono-tabular text-[11px] text-[var(--tm-text-muted)] w-4">
-                            {idx + 1}.
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                          <ArrowUpDown
+                            className="w-3.5 h-3.5 text-[var(--tm-accent-text)] shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">调整周期栏排列顺序</span>
+                          <span className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular shrink-0">
+                            {activeTabs.map((pId) => PERIOD_LABELS[pId]).join(' · ')}
                           </span>
-                          <span className="font-medium text-[var(--tm-text-primary)]">
-                            {PERIOD_LABELS[pId]}
-                          </span>
+                        </span>
+                        <ChevronDown
+                          aria-hidden="true"
+                          className={`w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] shrink-0 ${
+                            periodOrderOpen ? 'rotate-180 text-[var(--tm-accent-text)]' : ''
+                          }`}
+                        />
+                      </button>
+
+                      <AnimatedCollapse open={periodOrderOpen}>
+                        <div className="px-3 pb-3 pt-1.5 space-y-1.5 border-t border-[var(--tm-border-subtle)]">
+                          {activeTabs.map((pId, idx) => (
+                            <div
+                              key={pId}
+                              data-period-pref-item={pId}
+                              className="flex items-center justify-between gap-2 px-3 py-1 rounded-[10px] glass-inset text-xs"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-mono-tabular text-[11px] text-[var(--tm-text-muted)] w-4">
+                                  {idx + 1}.
+                                </span>
+                                <span className="font-medium text-[var(--tm-text-primary)]">
+                                  {PERIOD_LABELS[pId]}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  data-period-move-up={pId}
+                                  disabled={idx === 0}
+                                  aria-label={`上移 ${PERIOD_LABELS[pId]}`}
+                                  onClick={() => moveTab(idx, -1)}
+                                  className="tm-pressable min-h-[44px] min-w-[44px] rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] disabled:bg-transparent disabled:border-[var(--tm-border-subtle)] disabled:text-[var(--tm-text-subtle)] disabled:opacity-45"
+                                >
+                                  <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                                <button
+                                  type="button"
+                                  data-period-move-down={pId}
+                                  disabled={idx === activeTabs.length - 1}
+                                  aria-label={`下移 ${PERIOD_LABELS[pId]}`}
+                                  onClick={() => moveTab(idx, 1)}
+                                  className="tm-pressable min-h-[44px] min-w-[44px] rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] disabled:bg-transparent disabled:border-[var(--tm-border-subtle)] disabled:text-[var(--tm-text-subtle)] disabled:opacity-45"
+                                >
+                                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            data-period-move-up={pId}
-                            disabled={idx === 0}
-                            aria-label={`上移 ${PERIOD_LABELS[pId]}`}
-                            onClick={() => moveTab(idx, -1)}
-                            className="min-h-[44px] min-w-[44px] rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] disabled:bg-[var(--tm-bg-row)] disabled:border-[var(--tm-border-subtle)] disabled:text-[var(--tm-text-subtle)] active:scale-95 transition-all"
-                          >
-                            <ChevronUp className="w-4 h-4" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            data-period-move-down={pId}
-                            disabled={idx === activeTabs.length - 1}
-                            aria-label={`下移 ${PERIOD_LABELS[pId]}`}
-                            onClick={() => moveTab(idx, 1)}
-                            className="min-h-[44px] min-w-[44px] rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] flex items-center justify-center text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] disabled:bg-[var(--tm-bg-row)] disabled:border-[var(--tm-border-subtle)] disabled:text-[var(--tm-text-subtle)] active:scale-95 transition-all"
-                          >
-                            <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              );
-            })()}
+                      </AnimatedCollapse>
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
           </div>
-        </section>
+        </MotionSection>
       )}
 
-      <div id="settings-notifications">
+      <MotionSection as="div" id="settings-notifications" stagger={5}>
         <CompletionSettingsCard
           notifications={notifications}
           monitorPending={monitorPending}
@@ -1199,7 +1292,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onTestNotification={onTestNotification}
           onOpenSystemSettings={onOpenSystemSettings}
         />
-      </div>
+      </MotionSection>
 
       <WidgetGalleryCard
         stats={stats ?? null}
@@ -1214,15 +1307,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         onSimulateAutoToggle={onSimulateAutoUpdateToggle}
       />
 
-      <section className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-2.5">
-        <SectionHeader headingLevel="h2" icon={<HelpCircle className="w-4 h-4" />} title="如何找到 Hub？" />
+      <MotionSection stagger={8} className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-2.5">
+        <SectionHeader
+          headingLevel="h2"
+          icon={
+            <span className="tm-icon-badge w-9 h-9">
+              <HelpCircle className="w-4 h-4" />
+            </span>
+          }
+          title="如何找到 Hub？"
+        />
         <p className="text-xs text-[var(--tm-text-secondary)] leading-relaxed">
           电脑端打开「设置 → 多设备同步 → 在这台设备托管 Hub」，复制显示的地址和共享密钥。也支持已部署的 Node Hub 和 Cloudflare Worker。
         </p>
         <p className="text-xs text-[var(--tm-text-muted)] leading-relaxed">
           手机与电脑须网络互通。localhost 指手机自身，局域网请填写电脑的 IP 地址。
         </p>
-      </section>
+      </MotionSection>
 
       <p className="text-[11.5px] text-[var(--tm-text-muted)] text-center leading-relaxed pt-2 pb-2 tabular-nums">
         Token Monitor for Android

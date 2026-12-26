@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Download, X } from 'lucide-react';
+import { Download, ShieldCheck, X } from 'lucide-react';
 import type { AppUpdateState } from '../types/monitor';
 import { UpdateDownloadPanel } from './UpdateDownloadPanel';
+import { Badge } from './ui/Primitives';
 
 export function AppUpdateDialog({
   state,
@@ -46,26 +47,28 @@ export function AppUpdateDialog({
       onClick={(event) => {
         if (event.target === dialog.current) onDismiss();
       }}
-      className="tm-dialog m-auto w-[calc(100%-1rem)] max-w-[440px] max-h-[88dvh] overflow-hidden overscroll-contain rounded-[16px] border-[var(--tm-border-accent)] p-0"
+      className="tm-dialog m-auto w-[calc(100%-1rem)] max-w-[440px] max-h-[88dvh] overflow-hidden overscroll-contain rounded-[20px] border-[var(--tm-border-accent)] p-0"
     >
       <div ref={contentRef} tabIndex={-1} className="flex flex-col max-h-[88dvh] focus:outline-none">
         {/* Unified Sticky Header */}
-        <div className="px-5 pt-3.5 pb-3 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)] flex items-start justify-between gap-3 shrink-0">
-          <div className="flex items-start gap-2.5 min-w-0 flex-1">
-            <div
-              className="w-9 h-9 rounded-[9px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)] shrink-0 mt-0.5"
-              aria-hidden="true"
-            >
+        <div className="px-5 pt-4 pb-3.5 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)] flex items-start justify-between gap-3 shrink-0">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className="tm-icon-badge w-10 h-10 shrink-0 mt-0.5" aria-hidden="true">
               <Download className="w-4 h-4" />
             </div>
-            <div className="min-w-0 flex-1">
-              <h2
-                id="update-dialog-title"
-                className="text-base font-bold text-[var(--tm-text-primary)] tracking-tight leading-snug"
-              >
-                发现新版本 {state.latestVersion}
-              </h2>
-              <p className="text-xs text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2
+                  id="update-dialog-title"
+                  className="text-base font-bold text-[var(--tm-text-primary)] tracking-tight leading-snug"
+                >
+                  发现新版本 {state.latestVersion}
+                </h2>
+                <Badge tone="success" dot>
+                  正式版
+                </Badge>
+              </div>
+              <p className="text-xs text-[var(--tm-text-muted)] tabular-nums">
                 当前版本 {state.currentVersion}
               </p>
             </div>
@@ -74,7 +77,7 @@ export function AppUpdateDialog({
             type="button"
             aria-label="关闭更新提示"
             onClick={onDismiss}
-            className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] active:scale-95 transition-all shrink-0"
+            className="tm-pressable min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -82,7 +85,10 @@ export function AppUpdateDialog({
 
         {/* Scrollable Body */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-3.5">
-          <div className="glass-inset rounded-[10px] p-3.5">
+          <div className="glass-inset rounded-[12px] p-3.5 space-y-1.5">
+            <div className="text-[11px] font-semibold text-[var(--tm-text-muted)] tracking-wide">
+              更新说明
+            </div>
             <p className="whitespace-pre-wrap break-words max-h-48 overflow-y-auto text-xs leading-relaxed text-[var(--tm-text-secondary)] select-text">
               {state.notes || '此版本包含功能改进和问题修复。'}
             </p>
@@ -93,13 +99,14 @@ export function AppUpdateDialog({
           <button
             type="button"
             onClick={onDismiss}
-            className="w-full min-h-[44px] rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] active:scale-[0.98] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] transition-all"
+            className="tm-pressable w-full min-h-[44px] rounded-[11px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-medium text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]"
           >
             稍后再说
           </button>
 
-          <p className="text-[11.5px] text-[var(--tm-text-muted)] leading-relaxed text-center">
-            安装前会校验文件、版本与官方签名，最后由系统确认安装。
+          <p className="text-[11.5px] text-[var(--tm-text-muted)] leading-relaxed flex items-center justify-center gap-1.5 text-center">
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--tm-success)] shrink-0" aria-hidden="true" />
+            <span>安装前会校验文件、版本与官方签名，最后由系统确认安装。</span>
           </p>
         </div>
       </div>
