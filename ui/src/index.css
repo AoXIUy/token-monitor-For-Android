@@ -1366,7 +1366,7 @@
 
   .tm-collapse[data-open="true"] > .tm-collapse-inner {
     visibility: visible;
-    transition: visibility 0s linear 0s;
+    transition: none;
   }
 
   /* Live status beacon expanding halo */
