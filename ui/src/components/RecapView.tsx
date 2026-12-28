@@ -218,6 +218,49 @@ function weighRecapData(
   ];
 }
 
+function sameRecapMap(a: Record<string, number> | undefined, b: Record<string, number> | undefined): boolean {
+  const ak = Object.keys(a || {});
+  const bk = Object.keys(b || {});
+  if (ak.length !== bk.length) return false;
+  return ak.every((k) => (a || {})[k] === (b || {})[k]);
+}
+
+/**
+ * Matches upstream `recap/view.js` `sameField()` (#2298): opening particle assembly
+ * only depends on daily history, not sessions. Reusing the particle field keeps the
+ * opening animation intact when live sessions arrive mid-opening.
+ */
+function sameRecapField(a: any, b: any): boolean {
+  if (!a?.hasData || !b?.hasData) return false;
+  if (
+    a.rangeId !== b.rangeId ||
+    a.isYear !== b.isYear ||
+    a.startDate !== b.startDate ||
+    a.endDate !== b.endDate ||
+    a.totalTokens !== b.totalTokens ||
+    (a.days?.length || 0) !== (b.days?.length || 0)
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.days.length; i += 1) {
+    const x = a.days[i];
+    const y = b.days[i];
+    if (
+      x.date !== y.date ||
+      x.tokens !== y.tokens ||
+      x.read !== y.read ||
+      x.write !== y.write ||
+      x.output !== y.output ||
+      x.unclassified !== y.unclassified ||
+      !sameRecapMap(x.clients, y.clients) ||
+      !sameRecapMap(x.models, y.models)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function weightsOutgrown(next: number[], prev: number[] | null): boolean {
   if (!prev || next.length !== prev.length) return true;
   return next.some((v, i) => {
@@ -567,9 +610,16 @@ export const RecapView: React.FC<RecapViewProps> = ({
     });
     // Mobile-tuned particle budget: 42k on smartphones gives identical visual density
     // at >2x faster chapter transitions and lower mobile GPU fill-rate & memory pressure.
+    // Reuse the existing particle field when daily history is unchanged (#2298) so
+    // arriving sessions never tear down or restart the opening particle assembly.
     const minDim = typeof window !== 'undefined' ? Math.min(window.innerWidth || 400, window.innerHeight || 800) : 400;
     const particleBudget = minDim < 520 ? 42_000 : 68_000;
-    const builtField = builtSnap?.hasData ? formations.dealParticles(builtSnap, particleBudget) : null;
+    const keepField = Boolean(prev.field && sameRecapField(prev.snap, builtSnap));
+    const builtField = builtSnap?.hasData
+      ? keepField
+        ? prev.field
+        : formations.dealParticles(builtSnap, particleBudget)
+      : null;
     stableDataRef.current = {
       scopeSig,
       weight: nextWeight,
@@ -1329,6 +1379,9 @@ export const RecapView: React.FC<RecapViewProps> = ({
   }, [playing, reducedMotion, foreground, goChapter, revealChapter]);
 
   // Feed particle field, glyph points, and palette whenever snapshot/theme updates.
+  // Only re-deal the GPU field when `field` identity actually changes (#2298).
+  const dealtFieldRef = useRef<any>(null);
+  const dealtRangeRef = useRef<string>('');
   useEffect(() => {
     const stage = stageRef.current;
     const root = rootRef.current;
@@ -1347,10 +1400,19 @@ export const RecapView: React.FC<RecapViewProps> = ({
     };
     stage.setLook({ light, ink });
     if (snap?.hasData && field) {
-      const { fontFamily } = getComputedStyle(root);
-      animRef.current.glyph = glyphPoints(snap.isYear ? snap.rangeId : '365', fontFamily);
-      stage.setField(field);
+      const nextGlyphKey = snap.isYear ? snap.rangeId : '365';
+      if (!animRef.current.glyph || dealtRangeRef.current !== nextGlyphKey) {
+        const { fontFamily } = getComputedStyle(root);
+        animRef.current.glyph = glyphPoints(nextGlyphKey, fontFamily);
+        dealtRangeRef.current = nextGlyphKey;
+      }
+      if (dealtFieldRef.current !== field) {
+        dealtFieldRef.current = field;
+        stage.setField(field);
+      }
     } else {
+      dealtFieldRef.current = null;
+      dealtRangeRef.current = '';
       stage.clear();
     }
   }, [snap, field, resolvedTheme]);
@@ -1360,12 +1422,27 @@ export const RecapView: React.FC<RecapViewProps> = ({
   // hideNames / card options NEVER restarts particle flight.
   const prevChapterIdxRef = useRef(-1);
   const lastShownKeyRef = useRef('');
+  const lastShownFieldRef = useRef<any>(null);
+  const lastShownLookRef = useRef('');
   useEffect(() => {
     const stage = stageRef.current;
     const root = rootRef.current;
     const story = window.TokenMonitorRecapStory;
     const cur = animRef.current;
     if (!stage || !root || !story || !snap?.hasData || !field || !fmt || !cur.palette || !beatsList.length) {
+      return;
+    }
+    const shownKey = `${snap.rangeId}|${chapter}|${beat}|${isRevealed ? '1' : '0'}`;
+    const lookSig = `${resolvedTheme}|${viewportTick}`;
+    // When sessions arrive mid-opening with the same daily field and look,
+    // leave the in-flight opening particle assembly completely untouched (#2298).
+    if (
+      chapter === 'open' &&
+      shownKey === lastShownKeyRef.current &&
+      lastShownFieldRef.current === field &&
+      lastShownLookRef.current === lookSig &&
+      cur.shape
+    ) {
       return;
     }
     const rect = root.getBoundingClientRect();
@@ -1425,12 +1502,13 @@ export const RecapView: React.FC<RecapViewProps> = ({
       hasPeakList: Boolean(chapter === 'peak' && snap.peak?.sessions?.length),
     });
     cur.shape = shape;
-    const shownKey = `${snap.rangeId}|${chapter}|${beat}|${isRevealed ? '1' : '0'}`;
     const isRedrawInPlace = shownKey === lastShownKeyRef.current;
     const onward = prevChapterIdxRef.current >= 0 && chapterIndex > prevChapterIdxRef.current;
     const sameChapter = prevChapterIdxRef.current === chapterIndex;
     prevChapterIdxRef.current = chapterIndex;
     lastShownKeyRef.current = shownKey;
+    lastShownFieldRef.current = field;
+    lastShownLookRef.current = lookSig;
 
     const isHold = isRedrawInPlace && heldRef.current;
     const aside = chapter === 'finale' && sameChapter && !isHold && !prefersReducedMotion() ? 1.1 : 0;
@@ -1442,7 +1520,34 @@ export const RecapView: React.FC<RecapViewProps> = ({
     rebuildMarksDom(shape, isLiveCount ? {} : toldRef.current?.labels || {});
     rebuildCoreDom();
     const rafId = window.requestAnimationFrame(measureCopyBox);
-    return () => window.cancelAnimationFrame(rafId);
+    // Pre-upload the next beat's GPU buffers on an idle slice to reduce chapter transition stalls (#2293).
+    let preloadTimer: number | null = null;
+    if (typeof stage.preload === 'function' && !prefersReducedMotion()) {
+      const formations = window.TokenMonitorRecapFormations;
+      const nextStep =
+        beat + 1 < beatsList.length
+          ? { id: chapter, beat: beat + 1, revealed: isRevealed }
+          : chapterIndex + 1 < snap.chapterIds.length
+            ? { id: snap.chapterIds[chapterIndex + 1], beat: 0, revealed: false }
+            : null;
+      if (nextStep && formations) {
+        preloadTimer = window.setTimeout(() => {
+          if (animRef.current.field !== field || !stageRef.current) return;
+          const nextBeats = formations.beatsOf(nextStep.id, snap);
+          const nextMake: any = nextBeats?.[nextStep.beat];
+          if (!nextMake) return;
+          const nextLayout =
+            typeof nextMake.layout === 'function'
+              ? nextMake.layout(field, { ...env, revealed: nextStep.revealed })
+              : nextMake(field, { ...env, revealed: nextStep.revealed });
+          stageRef.current.preload?.(nextLayout);
+        }, 120);
+      }
+    }
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (preloadTimer !== null) window.clearTimeout(preloadTimer);
+    };
   }, [
     snap,
     field,

@@ -193,7 +193,9 @@ final class UsageWidgetSnapshot {
                                 finiteNumber(win, "remaining"),
                                 finiteNumber(balance, "amount"),
                                 finiteNumber(balance, "monthSpend"),
-                                showMeter);
+                                showMeter,
+                                win.optString("creditsDisplay", ""),
+                                finiteNumber(win, "limit"));
                         if (pct == null) continue;
                         if (WidgetLayoutPolicy.isQuotaWarning(pct)) hasHighUsage = true;
                         String winTitle = WidgetLayoutPolicy.windowLabel(prov.optString("provider"), win.optString("kind", ""), win.optString("label"));

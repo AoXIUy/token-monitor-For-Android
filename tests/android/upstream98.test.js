@@ -337,7 +337,7 @@ for (const [label, getModel] of [
     assert.equal(mixedFleet.period.costUsd, 2.75);
     assert.equal(mixedFleet.period.derivedFixedRange, true);
 
-    // 3. Stale /api/devices updatedAt mismatch fails closed instead of mixing mismatched snapshots
+    // 3. Stale /api/devices updatedAt mismatch fails closed for the mismatched device and fleet while isolating healthy peers (#2305)
     const mismatched = M.resolveFixedRange(
       { devices: stats.devices.slice(1) },
       'yesterday',
@@ -361,8 +361,10 @@ for (const [label, getModel] of [
       },
       nowMs,
     );
-    assert.equal(mismatched.status, 'unavailable');
-    assert.equal(mismatched.projectedStats, null);
+    assert.equal(mismatched.status, 'partial');
+    assert.equal(mismatched.projectedStats.periods.yesterday, null);
+    assert.equal(M.select(mismatched.projectedStats, 'pc-legacy', 'yesterday', nowMs).period, null);
+    assert.equal(M.select(mismatched.projectedStats, 'pc-idle', 'yesterday', nowMs).period.totalTokens, 0);
   });
 
   test(`v0.98.0 (${label}): sessionListPresentation (#1678/#1680), sessionAgeShort (#1648), normalizePeriodTabOrder (#1668), T3 ACP (#1658), and mixed-case thirdparty order (#1645)`, () => {

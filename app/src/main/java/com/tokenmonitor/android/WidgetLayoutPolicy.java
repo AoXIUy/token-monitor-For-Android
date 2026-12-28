@@ -273,7 +273,25 @@ final class WidgetLayoutPolicy {
     // wallet is measured against its remaining funds plus observed month spend.
     static Integer quotaUsedPercent(Double usedPercent, Double remainingPercent, String metric,
                                     Double remaining, Double balanceAmount, Double monthSpend, Boolean showMeter) {
+        return quotaUsedPercent(usedPercent, remainingPercent, metric, remaining, balanceAmount, monthSpend, showMeter, null, null);
+    }
+
+    static Integer quotaUsedPercent(Double usedPercent, Double remainingPercent, String metric,
+                                    Double remaining, Double balanceAmount, Double monthSpend, Boolean showMeter,
+                                    String creditsDisplay, Double limit) {
         if (Boolean.FALSE.equals(showMeter)) return null;
+        if ("credits".equals(metric)) {
+            if ("balance".equals(creditsDisplay)) return null;
+            if ("percent".equals(creditsDisplay)) {
+                Double amount = remaining != null && Double.isFinite(remaining) ? remaining : balanceAmount;
+                if (limit == null || !Double.isFinite(limit) || limit <= 0
+                        || amount == null || !Double.isFinite(amount) || amount < 0 || amount > limit) {
+                    return null;
+                }
+                int clamped = (int) Math.round(Math.max(0.0, Math.min(100.0, 100.0 - (amount / limit) * 100.0)));
+                return clamped;
+            }
+        }
         Double pct = null;
         if (usedPercent != null && Double.isFinite(usedPercent)) {
             pct = usedPercent;

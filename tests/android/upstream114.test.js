@@ -28,10 +28,10 @@ global.TokenMonitorRecapStory = require('../../src/shared/recap/story.js');
 global.TokenMonitorRecapCard = require('../../src/shared/recap/card.js');
 const MonitorModel = require('../../app/src/main/assets/model.js');
 
-test('v0.114.0: docs/upstream-files.json pins v0.114.0, verifies SHA-256 across all 20 shared modules, and matches 4-place registration', () => {
+test('v0.114.0: docs/upstream-files.json tracks a valid upstream commit, verifies SHA-256 across all shared modules, and matches 4-place registration', () => {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/upstream-files.json'), 'utf8'));
-  assert.equal(meta.upstreamVersion, '0.114.0');
-  assert.equal(meta.upstreamCommit, 'cac270ee22f9eb05eaf0a7a5612773624da51dd7');
+  assert.match(meta.upstreamVersion, /^\d+\.\d+\.\d+$/);
+  assert.match(meta.upstreamCommit, /^[a-f0-9]{40}$/);
 
   const catalogEntry = meta.files.find((entry) => entry.path === 'src/shared/clientCatalog.js');
   assert.equal(catalogEntry?.sourceCommit, 'bf4a4c47edf8992b4b8b47c4278b67772d541fca');

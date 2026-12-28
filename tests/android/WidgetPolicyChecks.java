@@ -227,6 +227,16 @@ public final class WidgetPolicyChecks {
         check("更新 11-04 00:00".equals(WidgetLayoutPolicy.footerText(WidgetLayoutPolicy.Size.SMALL, 1.3f, true, false, false, true, "上次读取", "更新", "11-04 00:00")));
         check("上次读取 · 11-04 00:00".equals(WidgetLayoutPolicy.footerText(WidgetLayoutPolicy.Size.MEDIUM, 1.3f, true, false, false, true, "上次读取", "更新", "11-04 00:00")));
 
+        // v0.115.0 (#2339): respect plugin creditsDisplay ('percent' uses limit denominator, 'balance' omits bar).
+        check(Integer.valueOf(75).equals(WidgetLayoutPolicy.quotaUsedPercent(
+                null, null, "credits", 25.0, null, 0.0, true, "percent", 100.0)));
+        check(WidgetLayoutPolicy.quotaUsedPercent(
+                null, null, "credits", 25.0, null, 0.0, true, "balance", 100.0) == null);
+        check(WidgetLayoutPolicy.quotaUsedPercent(
+                null, null, "credits", 125.0, null, 0.0, true, "percent", 100.0) == null);
+        check(WidgetLayoutPolicy.quotaUsedPercent(
+                null, null, "credits", 25.0, null, 0.0, false, "percent", 100.0) == null);
+
         System.out.println(checks + " widget policy checks passed");
     }
 }

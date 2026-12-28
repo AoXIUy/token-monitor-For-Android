@@ -72,7 +72,7 @@ final class HubClient {
     }
 
     JSONObject devices(ConnectionSpec spec) throws Exception {
-        return get(spec, "/api/devices");
+        return getUrl(spec, spec.devicesWithoutSessionsEndpoint(), 16 * 1024 * 1024);
     }
 
     JSONObject history(ConnectionSpec spec) throws Exception {

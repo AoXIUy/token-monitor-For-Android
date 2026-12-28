@@ -137,6 +137,7 @@ export interface QuotaWindow {
   resetDescription?: string;
   boundaryKind?: 'reset' | 'expiry' | 'mixed';
   showMeter?: boolean;
+  creditsDisplay?: 'balance' | 'percent' | string;
   detail?: string;
 }
 

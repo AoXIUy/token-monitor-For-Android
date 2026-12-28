@@ -246,24 +246,24 @@
     if (rawPeriod?.derivedFixedRange === true) out.derivedFixedRange = true;
     return out;
   }
-  function historyFallbackForMissingDevices(selection, missingDevices, deviceHistories, options) {
-    if (!fixedPeriodRanges || !Array.isArray(deviceHistories)) return null;
+  function historyFallbackForSingleDevice(selection, device, deviceHistories, options) {
+    if (!fixedPeriodRanges || !Array.isArray(deviceHistories)) return { ready: false, row: null };
     const byId = new Map(deviceHistories.map(source => [String(source?.deviceId || ''), source]));
-    const sources = missingDevices.map(device => {
-      const fetched = byId.get(String(device?.deviceId || ''));
-      // Never let an older /api/devices response disguise a newer device snapshot as zero usage.
-      const source = fetched && fetched.updatedAt === device.updatedAt ? fetched : device;
-      return {
-        ...device,
-        history: source?.history || null,
-        historyAvailable: source?.historyAvailable === true && Array.isArray(source?.history?.daily),
-      };
-    });
-    const snapshot = fixedPeriodRanges.fixedPeriodSnapshotFromDevices(selection, sources, {
+    const fetched = byId.get(String(device?.deviceId || ''));
+    // Never let an older /api/devices response disguise a newer device snapshot as zero usage.
+    const source = fetched && fetched.updatedAt === device.updatedAt ? fetched : device;
+    const candidate = {
+      ...device,
+      history: source?.history || null,
+      historyAvailable: source?.historyAvailable === true && Array.isArray(source?.history?.daily),
+    };
+    const snapshot = fixedPeriodRanges.fixedPeriodSnapshotFromDevices(selection, [candidate], {
       ...options,
       historyAvailable: true,
     });
-    return snapshot.status === 'ready' ? snapshot.devices : null;
+    return snapshot.status === 'ready'
+      ? { ready: true, row: snapshot.devices[0] || null }
+      : { ready: false, row: null };
   }
   function stripPeriodTitles(period) {
     if (!period?.sessions || typeof period.sessions !== 'object') return period;
@@ -496,71 +496,17 @@
     });
     const scannedCount = entries.filter(e => e.scannedPeriod !== null).length;
     const deviceDetailsAvailable = {};
-    if (scannedCount > 0) {
-      const missing = entries.filter(e => !e.scannedPeriod).map(e => e.device);
-      const fallback = missing.length > 0
-        ? historyFallbackForMissingDevices(periodName, missing, payload.deviceHistories, rangeOptions)
-        : [];
-      const fleetComplete = missing.length === 0 || fallback !== null;
-      const fallbackZeroOnly = !fallback || fallback.every(
-        (row) => count(row?.period?.totalTokens) === 0 && count(row?.period?.costUsd) === 0
-      );
-      const detailsAvailable = fleetComplete && fallbackZeroOnly;
-      const derivedById = new Map((fallback || []).map(row => [String(row.deviceId), row]));
-      const fleetPeriod = emptyFixedPeriod();
-      let bounds = null;
-      const projectedDevices = entries.map(({ device, range, scannedPeriod }) => {
-        if (scannedPeriod) {
-          deviceDetailsAvailable[device.deviceId] = true;
-          if (fleetComplete) mergePeriodInto(fleetPeriod, scannedPeriod, device, detailsAvailable);
-          if (range) {
-            bounds = {
-              start: !bounds || range.start < bounds.start ? range.start : bounds.start,
-              end: !bounds || range.end > bounds.end ? range.end : bounds.end,
-            };
-          }
-          return { ...device, periods: { ...(device.periods || {}), [periodName]: scannedPeriod } };
-        }
-        deviceDetailsAvailable[device.deviceId] = false;
-        const derived = derivedById.get(String(device.deviceId));
-        if (derived?.period) {
-          const normDerived = normalizeFixedPeriod(derived.period, false);
-          normDerived.derivedFixedRange = true;
-          if (fleetComplete) mergePeriodInto(fleetPeriod, normDerived, device, false);
-          if (derived.range) {
-            bounds = {
-              start: !bounds || derived.range.start < bounds.start ? derived.range.start : bounds.start,
-              end: !bounds || derived.range.end > bounds.end ? derived.range.end : bounds.end,
-            };
-          }
-          return { ...device, periods: { ...(device.periods || {}), [periodName]: normDerived } };
-        }
-        // An idle device with empty History contributes 0 tokens once History is verified complete.
-        if (fleetComplete) {
-          const zeroPeriod = emptyFixedPeriod();
-          zeroPeriod.derivedFixedRange = true;
-          return { ...device, periods: { ...(device.periods || {}), [periodName]: zeroPeriod } };
-        }
-        return { ...device, periods: { ...(device.periods || {}), [periodName]: null } };
-      });
-      if (!detailsAvailable) fleetPeriod.derivedFixedRange = true;
-      return {
-        status: fleetComplete ? 'ready' : 'partial',
-        period: periodName,
-        range: bounds,
-        detailsAvailable,
-        deviceDetailsAvailable,
-        projectedStats: {
-          ...stats,
-          periods: { ...(stats.periods || {}), [periodName]: fleetComplete ? fleetPeriod : null },
-          devices: projectedDevices,
-        },
-        reason: fleetComplete ? '' : (payload.historyError || 'historyUnavailable'),
-      };
-    }
-    // Pure History fallback (older Hub or Cloudflare Worker without fixed-range uploads).
-    const fallbackRows = historyFallbackForMissingDevices(periodName, devices, payload.deviceHistories, rangeOptions);
-    if (!fallbackRows) {
+    // Isolate each device's own coverage so an unready peer blocks the fleet
+    // total without erasing healthy scanned or History-backed devices (#2305).
+    const resolvedEntries = entries.map((entry) => {
+      if (entry.scannedPeriod) {
+        return { ...entry, historyReady: false, historyRow: null };
+      }
+      const fallback = historyFallbackForSingleDevice(periodName, entry.device, payload.deviceHistories, rangeOptions);
+      return { ...entry, historyReady: fallback.ready, historyRow: fallback.row };
+    });
+    const anyResolved = resolvedEntries.some(e => e.scannedPeriod !== null || e.historyReady);
+    if (!anyResolved) {
       if (payload.loading === true) {
         return {
           status: 'loading',
@@ -582,42 +528,59 @@
         reason: String(payload.historyError || 'historyUnavailable'),
       };
     }
-    const byId = new Map(fallbackRows.map(row => [String(row.deviceId), row]));
+    const fleetComplete = resolvedEntries.every(e => e.scannedPeriod !== null || e.historyReady);
+    const fallbackZeroOnly = resolvedEntries
+      .filter(e => !e.scannedPeriod)
+      .every(e => !e.historyRow?.period
+        || (count(e.historyRow.period.totalTokens) === 0 && count(e.historyRow.period.costUsd) === 0));
+    const detailsAvailable = fleetComplete && scannedCount > 0 && fallbackZeroOnly;
     const fleetPeriod = emptyFixedPeriod();
-    fleetPeriod.derivedFixedRange = true;
     let bounds = null;
-    const projectedDevices = devices.map((device) => {
-      deviceDetailsAvailable[device.deviceId] = false;
-      const derived = byId.get(String(device.deviceId));
-      if (derived?.period) {
-        const normDerived = normalizeFixedPeriod(derived.period, false);
-        normDerived.derivedFixedRange = true;
-        mergePeriodInto(fleetPeriod, normDerived, device, false);
-        if (derived.range) {
-          bounds = {
-            start: !bounds || derived.range.start < bounds.start ? derived.range.start : bounds.start,
-            end: !bounds || derived.range.end > bounds.end ? derived.range.end : bounds.end,
-          };
-        }
-        return { ...device, periods: { ...(device.periods || {}), [periodName]: normDerived } };
+    const extendBounds = (r) => {
+      if (!r) return;
+      bounds = {
+        start: !bounds || r.start < bounds.start ? r.start : bounds.start,
+        end: !bounds || r.end > bounds.end ? r.end : bounds.end,
+      };
+    };
+    const projectedDevices = resolvedEntries.map(({ device, range, scannedPeriod, historyReady, historyRow }) => {
+      if (scannedPeriod) {
+        deviceDetailsAvailable[device.deviceId] = true;
+        if (fleetComplete) mergePeriodInto(fleetPeriod, scannedPeriod, device, detailsAvailable);
+        extendBounds(range);
+        return { ...device, periods: { ...(device.periods || {}), [periodName]: scannedPeriod } };
       }
-      const zeroPeriod = emptyFixedPeriod();
-      zeroPeriod.derivedFixedRange = true;
-      return { ...device, periods: { ...(device.periods || {}), [periodName]: zeroPeriod } };
+      deviceDetailsAvailable[device.deviceId] = false;
+      if (historyReady) {
+        if (historyRow?.period) {
+          const normDerived = normalizeFixedPeriod(historyRow.period, false);
+          normDerived.derivedFixedRange = true;
+          if (fleetComplete) mergePeriodInto(fleetPeriod, normDerived, device, false);
+          extendBounds(historyRow.range);
+          return { ...device, periods: { ...(device.periods || {}), [periodName]: normDerived } };
+        }
+        // An idle device with verified empty History contributes 0 tokens cleanly.
+        const zeroPeriod = emptyFixedPeriod();
+        zeroPeriod.derivedFixedRange = true;
+        extendBounds(range);
+        return { ...device, periods: { ...(device.periods || {}), [periodName]: zeroPeriod } };
+      }
+      return { ...device, periods: { ...(device.periods || {}), [periodName]: null } };
     });
     if (!bounds) bounds = fixedPeriodRanges.rangeForSelection(periodName, rangeOptions);
+    if (!detailsAvailable) fleetPeriod.derivedFixedRange = true;
     return {
-      status: 'ready',
+      status: fleetComplete ? 'ready' : 'partial',
       period: periodName,
       range: bounds,
-      detailsAvailable: false,
+      detailsAvailable,
       deviceDetailsAvailable,
       projectedStats: {
         ...stats,
-        periods: { ...(stats.periods || {}), [periodName]: fleetPeriod },
+        periods: { ...(stats.periods || {}), [periodName]: fleetComplete ? fleetPeriod : null },
         devices: projectedDevices,
       },
-      reason: '',
+      reason: fleetComplete ? '' : String(payload.historyError || 'historyUnavailable'),
     };
   }
   const FORBIDDEN_PROJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -1362,7 +1325,7 @@
       return {
         label: rawLabel ? resolvedWindowLabel : '账户余额',
         value: amount !== null && currency === 'CREDITS' ? `${money(amount, currency)} 积分` : money(amount, currency),
-        percent: window.showMeter === false ? null : balance.creditsMeterPercent(provider, window),
+        percent: window.showMeter === false ? null : balance.creditsMeterPercent(provider, window, { respectDisplay: true }),
         remaining: true,
         ...(limit > 0 ? { detail: `${used === null ? '' : `已用 ${money(used, currency)} / `}总额 ${money(limit, currency)}` } : {}),
       };

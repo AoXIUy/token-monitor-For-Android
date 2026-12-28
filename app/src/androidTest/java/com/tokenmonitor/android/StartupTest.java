@@ -2457,7 +2457,7 @@ public final class StartupTest {
                             body = page1Payload;
                         } else if (first.contains("/api/fixed-ranges?deviceId=scan-pc&daily=1 ")) {
                             body = indexPayload;
-                        } else if (first.contains("/api/devices ")) {
+                        } else if (first.contains("/api/devices ") || first.contains("/api/devices?sessions=0 ")) {
                             body = devicesPayload;
                         } else {
                             body = statsPayload;
@@ -2547,7 +2547,7 @@ public final class StartupTest {
                 assertTrue(requests.contains("GET /api/fixed-ranges?deviceId=scan-pc&daily=1 HTTP/1.1"));
                 assertTrue(requests.contains("GET /api/fixed-ranges?deviceId=scan-pc&daily=1&revision=rev-fr-1&page=0 HTTP/1.1"));
                 assertTrue(requests.contains("GET /api/fixed-ranges?deviceId=scan-pc&daily=1&revision=rev-fr-1&page=1 HTTP/1.1"));
-                assertTrue(requests.contains("GET /api/devices HTTP/1.1"));
+                assertTrue(requests.contains("GET /api/devices?sessions=0 HTTP/1.1"));
                 assertTrue(requests.stream().allMatch(line -> line.startsWith("GET ")));
                 assertFalse(authorizations.isEmpty());
                 assertTrue(authorizations.stream().allMatch(value -> value.equals("Authorization: Bearer fr-test-secret")));
@@ -2742,7 +2742,7 @@ public final class StartupTest {
                             body = dailyPage1;
                         } else if (first.contains("/api/fixed-ranges?deviceId=daily-pc&daily=1 ")) {
                             body = dailyIndexPayload;
-                        } else if (first.contains("/api/devices ")) {
+                        } else if (first.contains("/api/devices ") || first.contains("/api/devices?sessions=0 ")) {
                             body = devicesPayload;
                         } else {
                             body = statsPayload;

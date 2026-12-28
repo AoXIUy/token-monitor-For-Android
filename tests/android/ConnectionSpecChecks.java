@@ -44,6 +44,10 @@ public final class ConnectionSpecChecks {
             throw new AssertionError("Missing devices read endpoint");
         }
         checks++;
+        if (!prefixed.devicesWithoutSessionsEndpoint().equals("https://monitor.example.com/proxy/api/devices?sessions=0")) {
+            throw new AssertionError("Invalid devicesWithoutSessionsEndpoint");
+        }
+        checks++;
         if (!prefixed.endpoint("/api/history").equals("https://monitor.example.com/proxy/api/history")) {
             throw new AssertionError("Missing history read endpoint");
         }

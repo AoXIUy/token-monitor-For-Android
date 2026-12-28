@@ -75,6 +75,11 @@ final class ConnectionSpec {
         return url + path;
     }
 
+    /** Device list without period sessions (v0.115.0+ Hub/Worker); older Hubs ignore the query. */
+    String devicesWithoutSessionsEndpoint() {
+        return url + "/api/devices?sessions=0";
+    }
+
     private static void validateQueryToken(String value, int maxLength, String field) {
         if (value == null || value.isEmpty() || value.length() > maxLength || value.trim().isEmpty()) {
             throw new IllegalArgumentException("Invalid " + field);
