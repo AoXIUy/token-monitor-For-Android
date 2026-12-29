@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Activity, Gauge, Zap } from 'lucide-react';
+import { Activity, ChevronDown, Gauge, Zap } from 'lucide-react';
 import type { MonitorStats } from '../types/monitor';
 import {
   Badge,
@@ -220,20 +220,30 @@ export function SessionRealtime({
 
       {showSourceSelect && (
         <label className="block text-xs text-[var(--tm-text-secondary)] space-y-1.5">
-          <span>速率来源设备</span>
-          <select
-            aria-label="速率来源设备"
-            value={target}
-            onChange={(event) => setSelected(event.target.value)}
-            className="w-full min-h-[44px] px-3 py-2 text-xs glass-select focus:outline-none focus:border-[var(--tm-border-accent)]"
-          >
-            {selected && !owner && <option value={selected}>{selected}（不可用）</option>}
-            {sources.map((source) => (
-              <option key={source.deviceId} value={source.deviceId}>
-                {source.hostname} · {source.deviceId}
-              </option>
-            ))}
-          </select>
+          <span className="font-medium">速率来源设备</span>
+          <div className="relative">
+            <select
+              aria-label="速率来源设备"
+              value={target}
+              onChange={(event) => setSelected(event.target.value)}
+              className="w-full min-h-[44px] appearance-none pl-3.5 pr-10 py-2 rounded-[11px] glass-inset border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] text-xs font-medium text-[var(--tm-text-primary)] focus-visible:outline-none focus-visible:border-[var(--tm-border-accent)] focus-visible:shadow-[0_0_0_3px_var(--tm-focus-glow),var(--tm-shadow-inset)] transition-[border-color,box-shadow] duration-150"
+            >
+              {selected && !owner && (
+                <option value={selected} className="bg-[var(--tm-bg-dialog)] text-[var(--tm-text-primary)]">
+                  {selected}（不可用）
+                </option>
+              )}
+              {sources.map((source) => (
+                <option key={source.deviceId} value={source.deviceId} className="bg-[var(--tm-bg-dialog)] text-[var(--tm-text-primary)]">
+                  {source.hostname} · {source.deviceId}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="w-4 h-4 text-[var(--tm-text-muted)] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+            />
+          </div>
         </label>
       )}
 
@@ -295,7 +305,7 @@ export function SessionRealtime({
             {/* Dedicated Y-axis gutter outside SVG plot so scale labels never collide with curve */}
             <div
               aria-hidden="true"
-              className="flex flex-col justify-between text-right text-[10.5px] font-mono-tabular text-[var(--tm-chart-axis)] min-w-[26px] py-0.5 select-none"
+              className="flex flex-col justify-between text-right text-[11px] font-mono-tabular text-[var(--tm-chart-axis)] min-w-[28px] py-0.5 select-none"
             >
               <span>{drawing.peak > 0 ? format(drawing.peak) : ''}</span>
               <span>{drawing.peak > 0 ? format(drawing.peak / 2) : ''}</span>

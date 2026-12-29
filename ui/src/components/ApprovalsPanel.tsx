@@ -94,7 +94,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
         <section
           id="approval-alerts-collapsed"
           aria-label="已收起的待确认提醒"
-          className="tm-enter-up rounded-[13px] border border-[var(--tm-warning-soft-border)] bg-[var(--tm-warning-soft-bg)] shadow-[var(--tm-shadow-panel)] pl-3 pr-1 mb-2.5 flex items-center justify-between gap-2"
+          className="tm-enter-up rounded-[13px] border border-[var(--tm-warning-soft-border)] bg-[var(--tm-warning-soft-bg)] shadow-[var(--tm-shadow-panel)] pl-3 pr-1 mb-2 flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1 py-1.5">
             <StatusBeacon tone="warning" size="sm" />
@@ -123,7 +123,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
       return (
         <section
           id="approval-alerts-banner"
-          className="tm-enter-fade glass-panel rounded-[12px] px-3 py-1.5 mb-2.5 flex items-center justify-between gap-2 border-[var(--tm-success-soft-border)]"
+          className="tm-enter-fade glass-panel rounded-[12px] px-3 py-1.5 mb-2 flex items-center justify-between gap-2 border-[var(--tm-success-soft-border)]"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <StatusBeacon tone="success" size="sm" />
@@ -142,7 +142,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
     return (
       <section
         id="approval-alerts-banner"
-        className={`tm-enter-fade glass-panel rounded-[12px] border-l-2 px-3 py-2 mb-2.5 flex items-start gap-2.5 ${
+        className={`tm-enter-fade glass-panel rounded-[12px] border-l-2 px-3 py-2 mb-2 flex items-start gap-2.5 ${
           isWarn ? 'border-l-[var(--tm-warning)]' : 'border-l-[var(--tm-danger)]'
         }`}
       >
@@ -181,18 +181,18 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
     <section
       id="approval-alerts-panel"
       aria-label="待电脑端确认提醒"
-      className="tm-enter-up rounded-[14px] border border-[var(--tm-warning-soft-border)] bg-[var(--tm-warning-soft-bg)] shadow-[var(--tm-shadow-panel)] mb-2.5 overflow-hidden"
+      className="tm-enter-up rounded-[13px] border border-[var(--tm-warning-soft-border)] bg-[var(--tm-warning-soft-bg)] shadow-[var(--tm-shadow-panel)] mb-2 overflow-hidden"
     >
       {/* Compact single-strip summary header keeping the primary Hero cleanly above the fold */}
-      <div className="flex items-center gap-1.5 pl-3 pr-1.5 py-1.5">
+      <div className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1">
         <button
           type="button"
           aria-expanded={expanded}
           aria-controls="approval-alerts-details"
           onClick={() => setExpanded((prev) => !prev)}
-          className="tm-pressable flex-1 min-w-0 min-h-[44px] py-0.5 text-left flex items-center gap-2.5 rounded-[10px]"
+          className="tm-pressable flex-1 min-w-0 min-h-[42px] py-0.5 text-left flex items-center gap-2 rounded-[10px]"
         >
-          <span className="relative w-8 h-8 rounded-[9px] bg-[var(--tm-bg-surface)]/75 border border-[var(--tm-warning-soft-border)] flex items-center justify-center shrink-0">
+          <span className="relative w-7 h-7 rounded-[8px] bg-[var(--tm-bg-surface)]/80 border border-[var(--tm-warning-soft-border)] flex items-center justify-center shrink-0">
             <Bell className="w-3.5 h-3.5 text-[var(--tm-warning-text)]" aria-hidden="true" />
             <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 flex pointer-events-none">
               <StatusBeacon tone="warning" pulse={true} size="sm" />
@@ -245,7 +245,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
                 type="button"
                 data-approval-restore="true"
                 onClick={() => setDismissedIds({})}
-                className="tm-pressable min-h-[38px] px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] tabular-nums shrink-0"
+                className="tm-pressable min-h-[40px] px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)] tabular-nums shrink-0"
               >
                 恢复已收起 ({dismissedCount})
               </button>
@@ -288,7 +288,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ approvals }) => 
                   aria-label="收起提醒"
                   data-approval-dismiss={item.id}
                   onClick={() => setDismissedIds((prev) => ({ ...prev, [item.id]: true }))}
-                  className="tm-pressable shrink-0 inline-flex items-center justify-center gap-0.5 min-h-[38px] px-2 -mr-1 -mt-1 rounded-[9px] hover:bg-[var(--tm-bg-control-hover)] text-[11.5px] font-medium text-[var(--tm-warning-text)]"
+                  className="tm-pressable shrink-0 inline-flex items-center justify-center gap-0.5 min-h-[40px] px-2 -mr-1 -mt-1 rounded-[9px] hover:bg-[var(--tm-bg-control-hover)] text-[11.5px] font-medium text-[var(--tm-warning-text)]"
                 >
                   <span>忽略</span>
                   <ChevronUp size={14} aria-hidden="true" />

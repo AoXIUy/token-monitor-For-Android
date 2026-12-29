@@ -281,20 +281,26 @@ export function SessionConversation({
 
       {owners.length > 1 && (
         <label className="block text-xs text-[var(--tm-text-secondary)] space-y-1.5">
-          <span>来源设备</span>
-          <select
-            aria-label="对话来源设备"
-            value={target}
-            onChange={(event) => setSelected(event.target.value)}
-            className="w-full min-h-[44px] px-3 py-2 text-xs glass-select focus:outline-none focus:border-[var(--tm-border-accent)]"
-          >
-            {owners.map((source) => (
-              <option key={source.deviceId} value={source.deviceId}>
-                {source.hostname} · {source.deviceId}
-                {source.stale ? '（离线）' : ''}
-              </option>
-            ))}
-          </select>
+          <span className="font-medium">来源设备</span>
+          <div className="relative">
+            <select
+              aria-label="对话来源设备"
+              value={target}
+              onChange={(event) => setSelected(event.target.value)}
+              className="w-full min-h-[44px] appearance-none pl-3.5 pr-10 py-2 rounded-[11px] glass-inset border border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] text-xs font-medium text-[var(--tm-text-primary)] focus-visible:outline-none focus-visible:border-[var(--tm-border-accent)] focus-visible:shadow-[0_0_0_3px_var(--tm-focus-glow),var(--tm-shadow-inset)] transition-[border-color,box-shadow] duration-150"
+            >
+              {owners.map((source) => (
+                <option key={source.deviceId} value={source.deviceId} className="bg-[var(--tm-bg-dialog)] text-[var(--tm-text-primary)]">
+                  {source.hostname} · {source.deviceId}
+                  {source.stale ? '（离线）' : ''}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="w-4 h-4 text-[var(--tm-text-muted)] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+            />
+          </div>
         </label>
       )}
 
@@ -381,7 +387,7 @@ export function SessionConversation({
                 onClick={handleToggleAllEvents}
                 className={`tm-pressable min-h-[42px] px-3 rounded-[10px] text-xs font-semibold border inline-flex items-center gap-1.5 ${
                   showAllEvents
-                    ? 'bg-[var(--tm-selection-bg)] border-[var(--tm-border-accent)] text-[var(--tm-accent-text)] shadow-[var(--tm-shadow-pill)]'
+                    ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] shadow-[var(--tm-shadow-panel)]'
                     : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] hover:border-[var(--tm-border-strong)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
                 }`}
               >

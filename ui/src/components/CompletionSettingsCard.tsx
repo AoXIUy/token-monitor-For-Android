@@ -61,7 +61,9 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
   const headerInfo = (
     <>
       <div
-        className={`w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ${
+        className={`${
+          compact ? 'w-8 h-8 rounded-[9px]' : 'w-9 h-9 rounded-[10px]'
+        } border flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ${
           permissionMissing
             ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning)]'
             : 'tm-icon-badge'
@@ -72,7 +74,7 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
       </div>
       <div className="min-w-0 flex-1 text-left">
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-          <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[var(--tm-text-primary)] truncate">
+          <h2 className={`${compact ? 'text-[14px]' : 'text-[15px]'} font-semibold tracking-[-0.015em] text-[var(--tm-text-primary)] truncate`}>
             会话完成提醒
           </h2>
           {monitorPending ? (
@@ -85,18 +87,10 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
           {approvalsActiveCompact && (
             <Badge tone="success" dot className="shrink-0">
               <span>
-                审批提醒
+                审批
                 {approvals && approvals.items.length > 0 ? ` ${approvals.items.length}` : ''}
               </span>
             </Badge>
-          )}
-          {compact && (
-            <ChevronDown
-              aria-hidden="true"
-              className={`w-4 h-4 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] shrink-0 ${
-                expanded ? 'rotate-180 text-[var(--tm-accent-text)]' : ''
-              }`}
-            />
           )}
         </div>
         <p
@@ -109,6 +103,14 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
           {statusText}
         </p>
       </div>
+      {compact && (
+        <ChevronDown
+          aria-hidden="true"
+          className={`w-4 h-4 ml-0.5 text-[var(--tm-text-muted)] transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] shrink-0 ${
+            expanded ? 'rotate-180 text-[var(--tm-accent-text)]' : ''
+          }`}
+        />
+      )}
     </>
   );
 
@@ -116,12 +118,12 @@ export const CompletionSettingsCard: React.FC<CompletionSettingsCardProps> = ({
     <section
       id="completion-settings"
       className={`glass-panel transition-[padding,border-color] duration-[220ms] ease-[var(--tm-ease-spring)] ${
-        compact ? 'rounded-[16px] mb-3' : 'rounded-[18px]'
+        compact ? 'rounded-[15px] mb-2.5' : 'rounded-[18px]'
       } ${
         permissionMissing
           ? 'border-[var(--tm-warning-soft-border)]'
           : 'border-[var(--tm-border-default)]'
-      } ${compact && !expanded ? 'px-4 py-2.5' : 'p-4 sm:p-5'}`}
+      } ${compact && !expanded ? 'px-3.5 py-2' : 'p-4 sm:p-5'}`}
     >
       <div className="flex items-center justify-between gap-2.5">
         {compact ? (

@@ -222,7 +222,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
   const messageCountNum = MonitorModel.numeric(row.messageCount);
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       {/* Crisp back-navigation header bar */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         {backButton}
@@ -239,7 +239,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
       <MotionSection
         as="section"
         stagger={1}
-        className="glass-hero rounded-[20px] p-4 sm:p-5 space-y-3.5"
+        className="glass-hero rounded-[20px] p-4 sm:p-5 space-y-3"
       >
         <div className="flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)]">
@@ -272,14 +272,16 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
 
         {/* Well-proportioned KPI summary strip */}
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="glass-inset rounded-[14px] p-3.5 min-w-0">
-            <span className="text-[11px] font-medium text-[var(--tm-text-muted)] block">
-              总用量
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-[var(--tm-number)] font-display-tabular mt-0.5 break-words">
-              {usageDisplay.tokensText}
+          <div className="glass-inset rounded-[14px] p-3 min-w-0 flex flex-col justify-between gap-1.5">
+            <div>
+              <span className="text-[11px] font-medium text-[var(--tm-text-muted)] block">
+                总用量
+              </span>
+              <div className="text-[24px] sm:text-[26px] font-bold tracking-[-0.03em] leading-none text-[var(--tm-number)] font-display-tabular mt-1.5 break-words">
+                {usageDisplay.tokensText}
+              </div>
             </div>
-            <div className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular mt-1 break-all">
+            <div className="text-[11px] text-[var(--tm-text-muted)] font-mono-tabular pt-1.5 border-t border-[var(--tm-border-subtle)] break-all">
               {usageDisplay.pending && MonitorModel.numeric(row.totalTokens) === null ? (
                 '0'
               ) : compactDetailTokens ? (
@@ -298,18 +300,20 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
             </div>
           </div>
 
-          <div className="glass-inset rounded-[14px] p-3.5 min-w-0">
-            <span className="text-[11px] font-medium text-[var(--tm-text-muted)] block">
-              已知费用 · USD
-            </span>
-            <div className="text-2xl font-bold tracking-tight text-[var(--tm-success-text)] font-display-tabular mt-0.5 break-words">
-              {usageDisplay.costText}
+          <div className="glass-inset rounded-[14px] p-3 min-w-0 flex flex-col justify-between gap-1.5">
+            <div>
+              <span className="text-[11px] font-medium text-[var(--tm-text-muted)] block">
+                已知费用 · USD
+              </span>
+              <div className="text-[24px] sm:text-[26px] font-bold tracking-[-0.03em] leading-none text-[var(--tm-success-text)] font-display-tabular mt-1.5 break-words">
+                {usageDisplay.costText}
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-[11px] text-[var(--tm-text-muted)] font-mono-tabular mt-1 flex-wrap">
+            <div className="flex items-center gap-1.5 text-[11px] text-[var(--tm-text-muted)] font-mono-tabular pt-1.5 border-t border-[var(--tm-border-subtle)] flex-wrap">
               {cache && <span>缓存 {cache.percent.toFixed(0)}%</span>}
-              {cache && messageCountNum !== null && <span aria-hidden="true">·</span>}
+              {cache && messageCountNum !== null && <span className="opacity-60" aria-hidden="true">·</span>}
               {messageCountNum !== null && <span>{MonitorModel.compact(row.messageCount)} 消息</span>}
-              {!cache && messageCountNum === null && <span>按已计价模型汇总</span>}
+              {!cache && messageCountNum === null && <span className="font-sans">按已计价模型汇总</span>}
             </div>
           </div>
         </div>
@@ -339,7 +343,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
       <MotionSection
         as="section"
         stagger={3}
-        className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3.5"
+        className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3"
       >
         <SectionHeader
           icon={
@@ -349,7 +353,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           }
           title="活动与身份"
         />
-        <dl className="glass-inset rounded-[13px] p-3.5 grid grid-cols-2 gap-3.5">
+        <dl className="glass-inset rounded-[13px] p-3 grid grid-cols-2 gap-3">
           {renderField('当前状态', status.label)}
           {renderField('状态依据', status.detail)}
           {renderField('状态观测', formatFullTime(status.observedAt), { mono: true })}
@@ -455,7 +459,7 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           </div>
         )}
 
-        <dl className="glass-inset rounded-[13px] p-3.5 grid grid-cols-2 gap-3.5">
+        <dl className="glass-inset rounded-[13px] p-3 grid grid-cols-2 gap-3">
           {renderField(
             '输入 Tokens',
             formatDetailTokens(row.inputTokens, compactDetailTokens, transientExactDetail),
@@ -544,9 +548,9 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           )}
 
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="glass-inset rounded-[13px] p-3.5 min-w-0">
-              <span className="text-[11px] text-[var(--tm-text-muted)] block">历史匹配均速</span>
-              <div className="text-xl font-bold text-[var(--tm-accent-text)] font-display-tabular mt-1 break-words">
+            <div className="glass-inset rounded-[13px] p-3 min-w-0">
+              <span className="text-[11px] font-medium text-[var(--tm-text-muted)] block">历史匹配均速</span>
+              <div className="text-[22px] leading-tight font-bold tracking-[-0.025em] text-[var(--tm-accent-text)] font-display-tabular mt-1 break-words">
                 {MonitorModel.numeric(data.tokensPerSecond) !== null ? (
                   <>
                     {data.tokensPerSecond!.toFixed(1)}{' '}
@@ -559,9 +563,9 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                 )}
               </div>
             </div>
-            <div className="glass-inset rounded-[13px] p-3.5 min-w-0">
-              <span className="text-[11px] text-[var(--tm-text-muted)] block">提示缓存租约</span>
-              <div className="text-xl font-bold text-[var(--tm-success-text)] font-display-tabular mt-1 break-words">
+            <div className="glass-inset rounded-[13px] p-3 min-w-0">
+              <span className="text-[11px] font-medium text-[var(--tm-text-muted)] block">提示缓存租约</span>
+              <div className="text-[22px] leading-tight font-bold tracking-[-0.025em] text-[var(--tm-success-text)] font-display-tabular mt-1 break-words">
                 {data.promptCache ? (
                   <>
                     {data.promptCache.minutes}{' '}

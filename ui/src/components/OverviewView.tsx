@@ -700,10 +700,44 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   if (!p) {
     if (fixedRangeStatus === 'loading') {
       return (
-        <EmptyState
-          title="正在同步此范围统计…"
-          description="正在向 Hub 读取固定区间扫描与设备历史记录。"
-        />
+        <div className="space-y-3 tm-enter-fade" aria-busy="true">
+          <div className="glass-hero rounded-[20px] px-4 py-4 sm:px-5 space-y-3.5" aria-hidden="true">
+            <div className="flex items-center justify-between gap-2">
+              <div className="tm-skeleton h-4 w-28 rounded-md" />
+              <div className="tm-skeleton h-5 w-24 rounded-full" />
+            </div>
+            <div className="flex items-center justify-between gap-4 py-1">
+              <div className="space-y-2 flex-1">
+                <div className="tm-skeleton h-10 w-36 rounded-lg" />
+                <div className="tm-skeleton h-3.5 w-44 rounded-md" />
+              </div>
+              <div className="tm-skeleton w-[96px] h-[96px] rounded-full shrink-0" />
+            </div>
+            <div className="grid grid-cols-4 gap-1.5 pt-1">
+              <div className="tm-skeleton h-14 rounded-[10px]" />
+              <div className="tm-skeleton h-14 rounded-[10px]" />
+              <div className="tm-skeleton h-14 rounded-[10px]" />
+              <div className="tm-skeleton h-14 rounded-[10px]" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3" aria-hidden="true">
+            <div className="tm-kpi-capsule space-y-2.5">
+              <div className="tm-skeleton h-4 w-20 rounded-md" />
+              <div className="tm-skeleton h-7 w-24 rounded-md" />
+              <div className="tm-skeleton h-3 w-28 rounded-md" />
+            </div>
+            <div className="tm-kpi-capsule space-y-2.5">
+              <div className="tm-skeleton h-4 w-24 rounded-md" />
+              <div className="tm-skeleton h-7 w-20 rounded-md" />
+              <div className="tm-skeleton h-3 w-28 rounded-md" />
+            </div>
+          </div>
+          <EmptyState
+            compact
+            title="正在同步此范围统计…"
+            description="正在向 Hub 读取固定区间扫描与设备历史记录。"
+          />
+        </div>
       );
     }
     if (fixedRangeStatus === 'partial' || fixedRangeStatus === 'unavailable') {
@@ -848,7 +882,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       label: '输入',
       count: inputTokensCount,
       colorVar: 'var(--tm-chart-input)',
-      textClass: 'text-[var(--tm-info-text)]',
+      textClass: 'text-[var(--tm-chart-input-text,var(--tm-info-text))]',
     },
     {
       key: 'output',
@@ -874,23 +908,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   ].filter((seg) => seg.count > 0);
 
   return (
-    <div className="space-y-3">
-      {/* Sleek compact Annual Recap banner keeping the primary Hero comfortably above the fold */}
+    <div className="space-y-2.5">
+      {/* Quiet compact Annual Recap strip keeping the primary Hero commanding above the fold */}
       {recapInviteYear && onOpenRecap && (
         <section
           id="overview-recap-invite"
           aria-label={`${recapInviteYear} 年度回顾邀请`}
-          className="tm-enter-up glass-panel rounded-[14px] px-3 py-2 border-[var(--tm-accent-soft-border)] bg-[var(--tm-accent-soft-bg)]/35 flex items-center justify-between gap-2"
+          className="tm-enter-up glass-panel rounded-[13px] px-2.5 py-1.5 border-[var(--tm-border-default)] flex items-center justify-between gap-2"
         >
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <span aria-hidden="true" className="relative tm-icon-badge w-8 h-8 rounded-[9px] shrink-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span aria-hidden="true" className="tm-icon-badge w-7 h-7 rounded-[8px] shrink-0">
               <Sparkles className="w-3.5 h-3.5" />
-              <span className="absolute -top-0.5 -right-0.5 flex pointer-events-none">
-                <StatusBeacon tone="accent" pulse={true} size="sm" />
-              </span>
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[12.5px] font-bold text-[var(--tm-text-primary)] leading-tight truncate">
+              <h2 className="text-[12.5px] font-semibold text-[var(--tm-text-primary)] leading-tight truncate">
                 {recapInviteYear} 年度回顾已就绪
               </h2>
               <p className="text-[11px] text-[var(--tm-text-muted)] mt-0.5 leading-tight truncate">
@@ -904,7 +935,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               id="overview-recap-invite-play"
               type="button"
               onClick={() => onOpenRecap(true)}
-              className="tm-pressable min-h-[38px] px-3 rounded-[9px] [background-image:var(--tm-accent-gradient)] text-[var(--tm-text-inverse)] font-bold text-xs shadow-[var(--tm-shadow-panel)] inline-flex items-center justify-center gap-1 whitespace-nowrap"
+              className="tm-pressable min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:brightness-105 border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] font-semibold text-xs inline-flex items-center justify-center gap-1 whitespace-nowrap"
             >
               <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
               <span>立即观看</span>
@@ -916,7 +947,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 aria-label="不再显示年度回顾邀请"
                 title="不再显示"
                 onClick={() => onDismissRecapInvite(recapInviteYear)}
-                className="tm-pressable min-h-[38px] min-w-[38px] rounded-[9px] text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] inline-flex items-center justify-center shrink-0"
+                className="tm-pressable min-h-[40px] min-w-[40px] rounded-[9px] text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] inline-flex items-center justify-center shrink-0"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -989,8 +1020,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               </span>
             </div>
             {unclassified > 0 && (
-              <p className="mt-1 text-xs text-[var(--tm-text-muted)]">
-                未分类 {MonitorModel.compact(unclassified)}
+              <p className="mt-1 text-xs text-[var(--tm-text-muted)] tabular-nums">
+                未分类 <span className="font-mono-tabular">{MonitorModel.compact(unclassified)}</span>
               </p>
             )}
             {components && heroPartsSum === 0 && (
@@ -1056,42 +1087,44 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           )}
         </div>
 
-        {/* Refined 4-part composition legend micro-cards */}
+        {/* Unified hairline-divided 4-part composition inset tray */}
         {components && heroPartsSum > 0 && (
-          <dl
-            aria-label="已分类 Token 构成"
-            className="tm-usage-legend grid gap-1.5 border-t border-[var(--tm-border-subtle)] pt-2.5"
-          >
-            {heroSegments.map((seg) => (
-              <div
-                key={seg.key}
-                className="min-w-0 rounded-[10px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2 py-1.5"
-              >
-                <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--tm-text-secondary)]">
-                  <i
-                    aria-hidden="true"
-                    className="size-2 rounded-full shrink-0"
-                    style={{ backgroundColor: seg.colorVar }}
-                  />
-                  <span className="truncate">{seg.label}</span>
-                </dt>
-                <dd className="mt-1 tabular-nums break-all">
-                  <span className="block text-[14.5px] font-semibold font-mono-tabular text-[var(--tm-text-primary)] leading-tight">
-                    {MonitorModel.compact(seg.count)}
-                  </span>
-                  <span className={`text-[11px] font-mono-tabular font-medium ${seg.textClass}`}>
-                    {((seg.count / heroPartsSum) * 100).toFixed(1)}%
-                  </span>
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="mt-1 rounded-[14px] border border-[var(--tm-border-subtle)] bg-[var(--tm-bg-inset)] overflow-hidden shadow-[var(--tm-shadow-inset)]">
+            <dl
+              aria-label="已分类 Token 构成"
+              className="tm-usage-legend grid gap-px bg-[var(--tm-row-divider)]"
+            >
+              {heroSegments.map((seg) => (
+                <div
+                  key={seg.key}
+                  className="min-w-0 bg-[var(--tm-bg-inset)] px-2.5 py-2"
+                >
+                  <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--tm-text-secondary)]">
+                    <i
+                      aria-hidden="true"
+                      className="size-2 rounded-full shrink-0"
+                      style={{ backgroundColor: seg.colorVar }}
+                    />
+                    <span className="truncate">{seg.label}</span>
+                  </dt>
+                  <dd className="mt-1 tabular-nums break-all">
+                    <span className="block text-[14px] font-semibold font-mono-tabular text-[var(--tm-number)] leading-tight">
+                      {MonitorModel.compact(seg.count)}
+                    </span>
+                    <span className={`text-[11px] font-mono-tabular font-semibold ${seg.textClass}`}>
+                      {((seg.count / heroPartsSum) * 100).toFixed(1)}%
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         )}
       </MotionSection>
 
       {/* Secondary KPI Capsules */}
-      <MotionSection as="div" variant="up" stagger={2} className="grid grid-cols-2 gap-3">
-        <section className="tm-kpi-capsule flex flex-col justify-between">
+      <MotionSection as="div" variant="up" stagger={2} className="grid grid-cols-2 gap-2.5">
+        <section className="tm-kpi-capsule flex flex-col justify-between gap-2.5">
           <div>
             <h2 className="flex items-center gap-1.5 text-xs font-medium text-[var(--tm-text-secondary)]">
               <span
@@ -1102,29 +1135,33 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               </span>
               <span>费用 · USD</span>
             </h2>
-            <div className="text-[24px] sm:text-[26px] font-bold font-display-tabular text-[var(--tm-number)] my-2 tracking-[-0.03em] leading-none break-all">
+            <div className="text-[24px] sm:text-[26px] font-bold font-display-tabular text-[var(--tm-number)] mt-2 tracking-[-0.03em] leading-none break-all">
               {MonitorModel.money(p.costUsd)}
             </div>
-          </div>
-          <div className="space-y-1">
             {avgCostPerMillion !== null && (
-              <p className="text-[11.5px] font-mono-tabular font-medium text-[var(--tm-info-text)]">
+              <p className="mt-1.5 text-[11px] font-mono-tabular font-medium text-[var(--tm-info-text)]">
                 均价 {MonitorModel.money(avgCostPerMillion)} / 1M
               </p>
             )}
-            <p className="text-[11px] text-[var(--tm-text-muted)] leading-snug">
-              {unpriced ? (
-                <>
-                  {MonitorModel.compact(unpriced)} tokens 暂无定价
-                  <br />
-                  仅统计已知费用
-                </>
-              ) : '按采集端定价统计'}
-            </p>
           </div>
+          <p className="pt-2 border-t border-[var(--tm-border-subtle)] text-[11px] text-[var(--tm-text-muted)] leading-snug tabular-nums">
+            {unpriced ? (
+              <>
+                <span className="block">
+                  <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                    {MonitorModel.compact(unpriced)}
+                  </span>{' '}
+                  tokens 暂无定价
+                </span>
+                <span className="block">仅统计已知费用</span>
+              </>
+            ) : (
+              '按采集端定价统计'
+            )}
+          </p>
         </section>
 
-        <section data-cache-hit className="tm-kpi-capsule flex flex-col justify-between">
+        <section data-cache-hit className="tm-kpi-capsule flex flex-col justify-between gap-2.5">
           <div>
             <h2 className="flex items-center gap-1.5 text-xs font-medium text-[var(--tm-text-secondary)]">
               <span
@@ -1135,21 +1172,36 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               </span>
               <span>输入缓存命中率</span>
             </h2>
-            <div className="text-[24px] sm:text-[26px] font-bold font-display-tabular text-[var(--tm-number)] my-2 tracking-[-0.03em] leading-none">
+            <div className="text-[24px] sm:text-[26px] font-bold font-display-tabular text-[var(--tm-number)] mt-2 tracking-[-0.03em] leading-none">
               {cache ? `${cache.percent.toFixed(1)}%` : '—'}
             </div>
+            {cache && (
+              <div className="mt-2">
+                <ProgressMeter percent={cache.percent} tone="emerald" />
+              </div>
+            )}
           </div>
-          <div className="space-y-1.5">
-            {cache && <ProgressMeter percent={cache.percent} tone="emerald" />}
-            <p className="text-[11px] text-[var(--tm-text-muted)] leading-snug tabular-nums">
-              {cache ? (
-                <>
-                  <span className="inline-block mr-2">命中 {MonitorModel.compact(cache.hit)}</span>
-                  <span className="inline-block">未命中 {MonitorModel.compact(cache.miss)}</span>
-                </>
-              ) : '暂无可用的输入缓存读数'}
-            </p>
-          </div>
+          <p className="pt-2 border-t border-[var(--tm-border-subtle)] text-[11px] text-[var(--tm-text-muted)] leading-snug tabular-nums">
+            {cache ? (
+              <span className="inline-flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
+                <span className="whitespace-nowrap">
+                  命中{' '}
+                  <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                    {MonitorModel.compact(cache.hit)}
+                  </span>
+                </span>
+                <span className="opacity-55 select-none" aria-hidden="true">·</span>
+                <span className="whitespace-nowrap">
+                  未命中{' '}
+                  <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                    {MonitorModel.compact(cache.miss)}
+                  </span>
+                </span>
+              </span>
+            ) : (
+              '暂无可用的输入缓存读数'
+            )}
+          </p>
         </section>
       </MotionSection>
 
@@ -1589,7 +1641,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                             {wq.label}
                                           </span>
                                           {resetHint && (
-                                            <span className="text-[10.5px] font-mono-tabular text-[var(--tm-text-muted)] truncate">
+                                            <span className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate">
                                               · {resetHint}
                                             </span>
                                           )}
@@ -1847,7 +1899,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     )}
                   </div>
                   {activeDayShare && (
-                    <Badge tone="neutral" size="xs" className="font-mono-tabular !px-1.5 text-[10.5px] shrink-0">
+                    <Badge tone="neutral" size="xs" className="font-mono-tabular !px-1.5 text-[11px] shrink-0">
                       占比 {activeDayShare}%
                     </Badge>
                   )}
@@ -2090,44 +2142,75 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 return (
                   <div
                     key={row.id}
-                    className={`${staggerClass}py-2.5 first:pt-0.5 last:pb-0.5 space-y-1.5`}
+                    className={`${staggerClass}py-2.5 first:pt-0.5 last:pb-0.5 space-y-2`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <span className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] w-5 shrink-0">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        {effectiveBreakdownKind === 'clients' && (
-                          <i
-                            className={`w-2 h-2 rounded-[2.5px] shrink-0 ${tone.dot}`}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="font-semibold text-[var(--tm-text-primary)] truncate min-w-0">
-                          {displayLabel}
-                        </span>
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-2 min-w-0 text-xs">
+                          <span className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] w-5 shrink-0">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          {effectiveBreakdownKind === 'clients' && (
+                            <i
+                              className={`w-2 h-2 rounded-[2.5px] shrink-0 ${tone.dot}`}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="font-semibold text-[var(--tm-text-primary)] truncate min-w-0">
+                            {displayLabel}
+                          </span>
+                        </div>
+                        <div className="pl-7 text-[11px] text-[var(--tm-text-muted)] tabular-nums">
+                          占比 {formatSharePct(pct)}
+                        </div>
                       </div>
+
                       <div className="flex items-center gap-2 shrink-0">
-                        {breakdownSort === 'cost' ? (
-                          <span
-                            className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-success-text)]"
-                          >
-                            {MonitorModel.money(row.cost)}
-                          </span>
-                        ) : compactDetailTokens ? (
-                          <button
-                            type="button"
-                            data-detail-token-toggle="true"
-                            onClick={() => onToggleTransientExact?.()}
-                            className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-text-primary)] underline decoration-dotted underline-offset-2"
-                          >
-                            {formatDetail(row.tokens)}
-                          </button>
-                        ) : (
-                          <span className="shrink-0 font-mono-tabular font-semibold text-[var(--tm-text-primary)]">
-                            {formatDetail(row.tokens)}
-                          </span>
-                        )}
+                        <div className="text-right tabular-nums space-y-0.5">
+                          <div className="text-[13px] leading-tight">
+                            {breakdownSort === 'cost' ? (
+                              <span className="font-mono-tabular font-semibold text-[var(--tm-success-text)]">
+                                {MonitorModel.money(row.cost)}
+                              </span>
+                            ) : compactDetailTokens ? (
+                              <button
+                                type="button"
+                                data-detail-token-toggle="true"
+                                onClick={() => onToggleTransientExact?.()}
+                                className="font-mono-tabular font-semibold text-[var(--tm-number)] underline decoration-dotted underline-offset-2"
+                              >
+                                {formatDetail(row.tokens)}
+                              </button>
+                            ) : (
+                              <span className="font-mono-tabular font-semibold text-[var(--tm-number)]">
+                                {formatDetail(row.tokens)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] leading-tight">
+                            {breakdownSort === 'cost' ? (
+                              compactDetailTokens ? (
+                                <button
+                                  type="button"
+                                  data-detail-token-toggle="true"
+                                  onClick={() => onToggleTransientExact?.()}
+                                  className="font-mono-tabular text-[var(--tm-text-secondary)] underline decoration-dotted underline-offset-2"
+                                >
+                                  {formatDetail(row.tokens)}
+                                </button>
+                              ) : (
+                                <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                                  {formatDetail(row.tokens)}
+                                </span>
+                              )
+                            ) : (
+                              <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
+                                {MonitorModel.money(row.cost)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
                         {canDrillSessions && (
                           <button
                             type="button"
@@ -2146,37 +2229,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                               }
                             }}
                             aria-label={`查看 ${displayLabel} 的会话`}
-                            className="tm-pressable inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 rounded-[9px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[11px] font-semibold text-[var(--tm-accent-text)] shrink-0"
+                            className="tm-pressable inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[11px] font-semibold text-[var(--tm-accent-text)] shrink-0"
                           >
                             <span>会话</span>
                             <ArrowRight className="w-3 h-3" aria-hidden="true" />
                           </button>
                         )}
                       </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--tm-text-muted)] tabular-nums">
-                      <span>占比 {formatSharePct(pct)}</span>
-                      {breakdownSort === 'cost' ? (
-                        compactDetailTokens ? (
-                          <button
-                            type="button"
-                            data-detail-token-toggle="true"
-                            onClick={() => onToggleTransientExact?.()}
-                            className="font-mono-tabular text-[var(--tm-text-secondary)] underline decoration-dotted underline-offset-2"
-                          >
-                            {formatDetail(row.tokens)}
-                          </button>
-                        ) : (
-                          <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
-                            {formatDetail(row.tokens)}
-                          </span>
-                        )
-                      ) : (
-                        <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
-                          {MonitorModel.money(row.cost)}
-                        </span>
-                      )}
                     </div>
 
                     <ProgressMeter

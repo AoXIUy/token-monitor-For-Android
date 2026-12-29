@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  ChevronDown,
   ChevronRight,
   Cpu,
   GitBranch,
@@ -144,7 +145,7 @@ export function renderStatusText(status: SessionStatusResult) {
         </span>
       )}
       <span>{status.label}</span>
-      {inferred && <span className="text-[10.5px] opacity-85">(推断)</span>}
+      {inferred && <span className="text-[11px] opacity-85">(推断)</span>}
     </span>
   );
 }
@@ -444,9 +445,9 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                   data-session-tool={client}
                   aria-pressed={active}
                   onClick={() => onToolChange(active ? '' : client)}
-                  className={`tm-pressable min-h-[38px] shrink-0 px-3 rounded-full text-xs font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 ${
+                  className={`tm-pressable min-h-[40px] shrink-0 px-3 rounded-full text-xs font-semibold border whitespace-nowrap inline-flex items-center gap-1.5 ${
                     active
-                      ? 'bg-[var(--tm-selection-bg)] border-[var(--tm-border-accent)] text-[var(--tm-accent-text)] shadow-[var(--tm-shadow-pill)]'
+                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] shadow-[var(--tm-shadow-panel)]'
                       : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
                   }`}
                 >
@@ -658,7 +659,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                     type="button"
                     onClick={() => onToggleOpen(encodedKey)}
                     aria-expanded={isOpen}
-                    className="session-toggle w-full text-left px-3.5 pt-3.5 pb-3 hover:bg-[var(--tm-bg-row)] active:bg-[var(--tm-bg-row-hover)] transition-colors duration-150"
+                    className="session-toggle w-full text-left px-3.5 pt-3 pb-2.5 hover:bg-[var(--tm-bg-row)] active:bg-[var(--tm-bg-row-hover)] transition-colors duration-150"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -727,20 +728,20 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--tm-text-primary)] leading-snug mt-2 mb-1 break-words">
+                    <div className="text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--tm-text-primary)] leading-snug mt-1.5 mb-1 break-words">
                       {presentation.heading}
                     </div>
 
                     {!isOpen && presentation.showInlineSessionId && (row.sessionId || row.key) && (
                       <div
                         data-session-inline-id={row.sessionId || row.key}
-                        className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate mb-1.5"
+                        className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate mb-1"
                       >
                         {row.sessionId || row.key}
                       </div>
                     )}
 
-                    <div className="flex flex-wrap gap-x-2.5 gap-y-1 mb-2 text-[11px] text-[var(--tm-text-muted)]">
+                    <div className="flex flex-wrap gap-x-2.5 gap-y-1 mb-1.5 text-[11px] text-[var(--tm-text-muted)]">
                       {sources.length ? (
                         sources.map((source) => (
                           <span
@@ -788,30 +789,30 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                           ]
                             .filter(Boolean)
                             .join('\n')}
-                          className="font-mono-tabular text-[var(--tm-text-secondary)] px-1.5 py-0.5 rounded-[6px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] truncate min-w-0"
+                          className="inline-flex items-center font-mono-tabular text-[var(--tm-text-secondary)] px-1.5 py-0.5 leading-tight rounded-[6px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] truncate min-w-0"
                         >
                           {modelNames}
                         </span>
                       </div>
-                      <ChevronRight
+                      <ChevronDown
                         aria-hidden="true"
                         className={`w-4 h-4 shrink-0 transition-transform duration-[220ms] ease-[var(--tm-ease-spring)] ${
                           isOpen
-                            ? 'rotate-90 text-[var(--tm-accent-text)]'
+                            ? 'rotate-180 text-[var(--tm-accent-text)]'
                             : 'text-[var(--tm-text-muted)]'
                         }`}
                       />
                     </div>
 
                     {(effort || row.subagentCount) && (
-                      <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                         {effort && (
                           <Badge tone="info" size="xs" data-reasoning-effort={effort}>
                             推理 {effort}
                           </Badge>
                         )}
                         {row.subagentCount ? (
-                          <Badge tone="violet" size="xs" data-subagent-count={row.subagentCount}>
+                          <Badge tone="violet" size="xs" className="tabular-nums" data-subagent-count={row.subagentCount}>
                             {row.subagentCount} 个子代理
                           </Badge>
                         ) : null}
@@ -825,7 +826,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                         type="button"
                         data-session-quick-detail={encodeURIComponent(row.detailKey || row.key)}
                         onClick={() => onOpenSessionDetail(row.detailKey || row.key)}
-                        className="tm-pressable w-full min-h-[42px] flex items-center justify-between gap-2 text-xs font-semibold text-[var(--tm-accent-text)] hover:text-[var(--tm-accent)]"
+                        className="tm-pressable w-full min-h-[40px] py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--tm-accent-text)] hover:text-[var(--tm-accent)]"
                       >
                         <span>
                           {supportsConversation
@@ -886,7 +887,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                               )}
                             </div>
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums">
-                              <span className="inline-flex items-center gap-1 text-[var(--tm-info-text)]">
+                              <span className="inline-flex items-center gap-1 text-[var(--tm-chart-input-text,var(--tm-info-text))]">
                                 <i
                                   aria-hidden="true"
                                   className="w-1.5 h-1.5 rounded-full shrink-0"

@@ -23,9 +23,10 @@ const VIEW_HEIGHT = 126;
 const PLOT_TOP = 14;
 const PLOT_BOTTOM = 112;
 const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
-const PLOT_LEFT = 42;
+const PLOT_LEFT = 44;
 const PLOT_RIGHT = 312;
 const PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
+const EDGE_HIT_EXTEND = 14;
 
 export function HistoryChart({
   trend,
@@ -136,13 +137,17 @@ export function HistoryChart({
   const seriesColor = mode === 'cumulative' ? 'var(--tm-chart-secondary)' : 'var(--tm-chart-primary)';
   const isBarMode = chartStyle === 'bar';
 
-  // Compute centered Voronoi hit zones for line mode inside the plot area so uneven date gaps stay crisp.
+  // Compute generous Voronoi hit zones (with wider edge wings) so first/last days tap cleanly.
+  const minLeftEdge = Math.max(0, PLOT_LEFT - EDGE_HIT_EXTEND);
   const hitZones = points.map((point, index) => {
-    const leftMid = index === 0 ? PLOT_LEFT : (points[index - 1].x + point.x) / 2;
-    const rightMid = index === points.length - 1 ? VIEW_WIDTH : (point.x + points[index + 1].x) / 2;
-    const rawWidth = Math.max(12, rightMid - leftMid);
-    const half = rawWidth / 2;
-    const xStart = Math.max(PLOT_LEFT, Math.min(VIEW_WIDTH - rawWidth, point.x - half));
+    const leftEdge = index === 0 ? minLeftEdge : (points[index - 1].x + point.x) / 2;
+    const rightEdge = index === points.length - 1 ? VIEW_WIDTH : (point.x + points[index + 1].x) / 2;
+    const spanWidth = Math.max(0, rightEdge - leftEdge);
+    const rawWidth = Math.max(18, spanWidth);
+    const xStart =
+      spanWidth >= 18
+        ? leftEdge
+        : Math.max(minLeftEdge, Math.min(VIEW_WIDTH - rawWidth, point.x - rawWidth / 2));
     return {
       leftPct: (xStart / VIEW_WIDTH) * 100,
       widthPct: (rawWidth / VIEW_WIDTH) * 100,
@@ -352,7 +357,7 @@ export function HistoryChart({
                 y={PLOT_TOP + 3.5}
                 textAnchor="end"
                 fill="var(--tm-chart-axis)"
-                fontSize="9.5"
+                fontSize="10"
                 fontFamily="var(--font-mono)"
               >
                 {MonitorModel.compact(peak)}
@@ -362,8 +367,8 @@ export function HistoryChart({
                 y={midY + 3.5}
                 textAnchor="end"
                 fill="var(--tm-chart-axis)"
-                fillOpacity="0.86"
-                fontSize="9.5"
+                fillOpacity="0.88"
+                fontSize="10"
                 fontFamily="var(--font-mono)"
               >
                 {MonitorModel.compact(Math.round(peak / 2))}
@@ -375,8 +380,8 @@ export function HistoryChart({
             y={PLOT_BOTTOM + 3.5}
             textAnchor="end"
             fill="var(--tm-chart-axis)"
-            fillOpacity="0.86"
-            fontSize="9.5"
+            fillOpacity="0.88"
+            fontSize="10"
             fontFamily="var(--font-mono)"
           >
             0
