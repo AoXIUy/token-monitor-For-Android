@@ -1114,14 +1114,14 @@ function Dashboard({
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             {connection && stats && (
               <button
                 id="header-recap-button"
                 type="button"
                 aria-label="打开年度回顾"
                 onClick={() => openRecap(false)}
-                className="tm-pressable min-h-[44px] py-1 inline-flex items-center shrink-0 group"
+                className="tm-pressable min-h-[44px] min-w-[40px] py-1 inline-flex items-center justify-center shrink-0 group"
               >
                 <span className="h-8 min-w-8 min-[431px]:px-2.5 px-2 justify-center rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] group-hover:border-[var(--tm-border-accent)] inline-flex items-center gap-1 text-xs font-semibold text-[var(--tm-accent-text)] transition-colors whitespace-nowrap">
                   <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1135,7 +1135,7 @@ function Dashboard({
                 type="button"
                 aria-label="打开报告专区"
                 onClick={() => openReportsZone('daily', false)}
-                className="tm-pressable min-h-[44px] py-1 inline-flex items-center shrink-0 group"
+                className="tm-pressable min-h-[44px] min-w-[40px] py-1 inline-flex items-center justify-center shrink-0 group"
               >
                 <span className="h-8 min-w-9 justify-center px-2.5 max-[360px]:px-2 rounded-full bg-[var(--tm-bg-control)] group-hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] group-hover:border-[var(--tm-border-default)] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--tm-text-secondary)] group-hover:text-[var(--tm-text-primary)] transition-colors whitespace-nowrap">
                   <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
