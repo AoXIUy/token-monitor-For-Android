@@ -92,9 +92,9 @@
             <TextView
                 android:id="@+id/widget_cost_label"
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="16dp"
                 android:autoSizeMaxTextSize="10sp"
-                android:autoSizeMinTextSize="7sp"
+                android:autoSizeMinTextSize="6sp"
                 android:autoSizeStepGranularity="1sp"
                 android:autoSizeTextType="uniform"
                 android:ellipsize="end"
@@ -141,9 +141,9 @@
 
             <TextView
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="16dp"
                 android:autoSizeMaxTextSize="10sp"
-                android:autoSizeMinTextSize="7sp"
+                android:autoSizeMinTextSize="6sp"
                 android:autoSizeStepGranularity="1sp"
                 android:autoSizeTextType="uniform"
                 android:ellipsize="end"

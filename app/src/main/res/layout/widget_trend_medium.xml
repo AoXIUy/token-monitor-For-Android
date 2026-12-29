@@ -73,10 +73,10 @@
             <TextView
                 android:id="@+id/widget_seven_day_label"
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="16dp"
                 android:layout_alignParentTop="true"
                 android:autoSizeMaxTextSize="10sp"
-                android:autoSizeMinTextSize="7sp"
+                android:autoSizeMinTextSize="6sp"
                 android:autoSizeStepGranularity="1sp"
                 android:autoSizeTextType="uniform"
                 android:ellipsize="end"
@@ -97,9 +97,9 @@
                 <TextView
                     android:id="@+id/widget_seven_day_avg"
                     android:layout_width="match_parent"
-                    android:layout_height="15dp"
+                    android:layout_height="16dp"
                     android:autoSizeMaxTextSize="10sp"
-                    android:autoSizeMinTextSize="7sp"
+                    android:autoSizeMinTextSize="6sp"
                     android:autoSizeStepGranularity="1sp"
                     android:autoSizeTextType="uniform"
                     android:fontFeatureSettings="tnum"
@@ -113,9 +113,9 @@
                 <TextView
                     android:id="@+id/widget_trend_today"
                     android:layout_width="match_parent"
-                    android:layout_height="15dp"
+                    android:layout_height="16dp"
                     android:autoSizeMaxTextSize="10sp"
-                    android:autoSizeMinTextSize="7sp"
+                    android:autoSizeMinTextSize="6sp"
                     android:autoSizeStepGranularity="1sp"
                     android:autoSizeTextType="uniform"
                     android:fontFeatureSettings="tnum"
@@ -159,31 +159,31 @@
             android:paddingVertical="5dp">
 
             <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
-                <TextView android:id="@+id/widget_trend_day_0" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <TextView android:id="@+id/widget_trend_day_0" android:layout_width="match_parent" android:layout_height="16dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="6sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
                 <ProgressBar android:id="@+id/widget_trend_bar_0" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_0" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
             </RelativeLayout>
             <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
-                <TextView android:id="@+id/widget_trend_day_1" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <TextView android:id="@+id/widget_trend_day_1" android:layout_width="match_parent" android:layout_height="16dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="6sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
                 <ProgressBar android:id="@+id/widget_trend_bar_1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_1" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
             </RelativeLayout>
             <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
-                <TextView android:id="@+id/widget_trend_day_2" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <TextView android:id="@+id/widget_trend_day_2" android:layout_width="match_parent" android:layout_height="16dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="6sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
                 <ProgressBar android:id="@+id/widget_trend_bar_2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_2" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
             </RelativeLayout>
             <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
-                <TextView android:id="@+id/widget_trend_day_3" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <TextView android:id="@+id/widget_trend_day_3" android:layout_width="match_parent" android:layout_height="16dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="6sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
                 <ProgressBar android:id="@+id/widget_trend_bar_3" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_3" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
             </RelativeLayout>
             <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
-                <TextView android:id="@+id/widget_trend_day_4" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <TextView android:id="@+id/widget_trend_day_4" android:layout_width="match_parent" android:layout_height="16dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="6sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
                 <ProgressBar android:id="@+id/widget_trend_bar_4" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_4" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
             </RelativeLayout>
             <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
-                <TextView android:id="@+id/widget_trend_day_5" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <TextView android:id="@+id/widget_trend_day_5" android:layout_width="match_parent" android:layout_height="16dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="6sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
                 <ProgressBar android:id="@+id/widget_trend_bar_5" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_5" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
             </RelativeLayout>
             <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
-                <TextView android:id="@+id/widget_trend_day_6" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#B7EAD4" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:id="@+id/widget_trend_day_6" android:layout_width="match_parent" android:layout_height="16dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="6sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#B7EAD4" android:textSize="11sp" android:textStyle="bold" />
                 <ProgressBar android:id="@+id/widget_trend_bar_6" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_6" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_mint" />
             </RelativeLayout>
         </LinearLayout>
