@@ -76,7 +76,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
       textMuted: '#54524E',
       accent: '#1D63B0',
       accentSecondary: '#18794E',
-      accentGradient: 'linear-gradient(90deg, #1D63B0 0%, #18794E 100%)',
+      accentGradient: 'linear-gradient(90deg, #1D63B0 0%, #2563EB 100%)',
     },
   },
   {
@@ -145,7 +145,7 @@ export const THEME_CATALOG: readonly ThemeMeta[] = [
       hero: '#F8FBFF',
       border: 'rgba(14, 27, 46, 0.12)',
       textPrimary: '#0E1B2E',
-      textMuted: '#4C607D',
+      textMuted: '#465B78',
       accent: '#4F46E5',
       accentSecondary: '#18794E',
       accentGradient: 'linear-gradient(90deg, #4F46E5 0%, #0D9488 100%)',

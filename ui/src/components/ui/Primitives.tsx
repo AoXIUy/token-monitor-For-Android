@@ -130,14 +130,14 @@ export const SearchField: React.FC<SearchFieldProps> = ({
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
       autoComplete="off"
-      className={`w-full min-h-[44px] pl-10 pr-10 py-1.5 rounded-[13px] glass-inset text-[13px] text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:border-[var(--tm-border-accent)] focus-visible:bg-[var(--tm-bg-surface)] transition-[background-color,border-color,box-shadow] duration-150 ease-[var(--tm-ease-smooth)] ${inputClassName}`}
+      className={`w-full min-h-[44px] pl-10 pr-11 py-1.5 rounded-[13px] glass-inset text-[13px] text-[var(--tm-text-primary)] placeholder:text-[var(--tm-text-subtle)] focus-visible:outline-none focus-visible:border-[var(--tm-border-accent)] focus-visible:bg-[var(--tm-bg-surface)] transition-[background-color,border-color,box-shadow] duration-150 ease-[var(--tm-ease-smooth)] ${inputClassName}`}
     />
     {value && (
       <button
         type="button"
         onClick={() => onChange('')}
         aria-label={clearAriaLabel}
-        className="tm-pop-in tm-pressable w-10 h-10 flex items-center justify-center absolute right-0 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] rounded-[10px]"
+        className="tm-pop-in tm-pressable w-11 h-11 flex items-center justify-center absolute right-0 text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] rounded-[10px]"
       >
         <span className="w-5 h-5 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] flex items-center justify-center transition-colors">
           <X className="w-3 h-3" />
@@ -236,7 +236,7 @@ export function SegmentedControl<T extends string>({
       className={`${
         isFullWidth ? 'flex w-full' : 'inline-flex max-w-full overflow-x-auto no-scrollbar'
       } tm-seg-track ${
-        isSm ? 'p-[3px] rounded-[11px] gap-0.5' : 'p-[3px] rounded-[14px] gap-0.5'
+        isSm ? 'p-[3px] rounded-[12px] gap-0.5' : 'p-[3px] rounded-[14px] gap-0.5'
       } ${className}`}
     >
       {indicator.ready && (
@@ -247,7 +247,7 @@ export function SegmentedControl<T extends string>({
             transform: `translateX(${indicator.left}px)`,
           }}
           className={`tm-seg-indicator top-[3px] bottom-[3px] left-0 motion-reduce:transition-none ${
-            isSm ? 'rounded-[8px]' : 'rounded-[11px]'
+            isSm ? 'rounded-[9px]' : 'rounded-[11px]'
           } ${
             tone === 'accent'
               ? '!bg-[var(--tm-accent-soft-bg)] !border-[var(--tm-accent-soft-border)]'
@@ -278,7 +278,7 @@ export function SegmentedControl<T extends string>({
             {...option.dataAttrs}
             className={`relative z-[1] ${isFullWidth ? 'flex-1 min-w-0' : 'shrink-0'} ${
               isSm
-                ? `min-h-[36px] rounded-[8px] text-xs ${isFullWidth ? 'px-1' : 'px-2.5'}`
+                ? `min-h-[40px] rounded-[9px] text-xs ${isFullWidth ? 'px-1' : 'px-2.5'}`
                 : 'min-h-[40px] px-2 rounded-[11px] text-xs'
             } font-semibold border transition-[color,transform] duration-150 ease-[var(--tm-ease-spring)] whitespace-nowrap inline-flex items-center justify-center gap-1 active:scale-[0.975] disabled:opacity-45 ${
               active

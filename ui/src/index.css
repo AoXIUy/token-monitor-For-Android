@@ -16,6 +16,7 @@
   --color-tm-elevated: var(--tm-bg-surface-elevated);
   --color-tm-inset: var(--tm-bg-inset);
   --color-tm-chrome: var(--tm-bg-chrome);
+  --color-tm-nav: var(--tm-bg-nav);
   --color-tm-pill: var(--tm-bg-pill);
   --color-tm-dialog: var(--tm-bg-dialog);
 
@@ -65,6 +66,9 @@
   --color-tm-violet-text: var(--tm-violet-text);
   --color-tm-violet-soft: var(--tm-violet-soft-bg);
   --color-tm-violet-border: var(--tm-violet-soft-border);
+
+  /* Chart Labels */
+  --color-tm-chart-input-text: var(--tm-chart-input-text);
 }
 
 @layer base {
@@ -94,6 +98,7 @@
     --tm-bg-surface-elevated: #191F27;
     --tm-bg-inset: #0B0E13;
     --tm-bg-chrome: rgba(9, 12, 16, 0.90);
+    --tm-bg-nav: rgba(9, 12, 16, 0.94);
     --tm-bg-pill: rgba(20, 26, 34, 0.93);
     --tm-bg-dialog: #141920;
     --tm-bg-dialog-header: rgba(20, 25, 32, 0.96);
@@ -188,6 +193,7 @@
     --tm-chart-primary: #73BDF5;
     --tm-chart-secondary: #B7EAD4;
     --tm-chart-input: #73BDF5;
+    --tm-chart-input-text: #9CD1F9;
     --tm-chart-output: #B394F4;
     --tm-chart-cache-read: #7FE0B8;
     --tm-chart-cache-write: #F4A073;
@@ -224,6 +230,7 @@
     --tm-bg-surface-elevated: #FFFFFF;
     --tm-bg-inset: #EEF1F6;
     --tm-bg-chrome: rgba(244, 246, 249, 0.90);
+    --tm-bg-nav: rgba(255, 255, 255, 0.94);
     --tm-bg-pill: rgba(255, 255, 255, 0.96);
     --tm-bg-dialog: #FFFFFF;
     --tm-bg-dialog-header: rgba(255, 255, 255, 0.96);
@@ -265,7 +272,7 @@
     --tm-accent: #1D63B0;
     --tm-accent-text: #1D63B0;
     --tm-accent-secondary: #18794E;
-    --tm-accent-gradient: linear-gradient(90deg, #1D63B0 0%, #18794E 100%);
+    --tm-accent-gradient: linear-gradient(90deg, #1D63B0 0%, #2563EB 100%);
     --tm-accent-soft-bg: rgba(29, 99, 176, 0.095);
     --tm-accent-soft-border: rgba(29, 99, 176, 0.25);
     --tm-focus-ring: #1D63B0;
@@ -276,8 +283,8 @@
     --tm-seg-track-bg: rgba(24, 28, 36, 0.065);
     --tm-seg-indicator-shadow: 0 2px 6px -2px rgba(15, 18, 24, 0.12), 0 1px 2px rgba(15, 18, 24, 0.05);
     --tm-nav-active-bg: rgba(29, 99, 176, 0.14);
-    --tm-nav-active-text: #1D63B0;
-    --tm-nav-pill-border: rgba(29, 99, 176, 0.20);
+    --tm-nav-active-text: #144B8A;
+    --tm-nav-pill-border: rgba(29, 99, 176, 0.24);
     --tm-nav-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 2px 8px -4px rgba(29, 99, 176, 0.22);
     --tm-skeleton-base: rgba(24, 28, 36, 0.065);
     --tm-skeleton-highlight: rgba(255, 255, 255, 0.72);
@@ -312,6 +319,7 @@
     --tm-chart-primary: #2374C7;
     --tm-chart-secondary: #18794E;
     --tm-chart-input: #2374C7;
+    --tm-chart-input-text: #1D63B0;
     --tm-chart-output: #6D28D9;
     --tm-chart-cache-read: #059669;
     --tm-chart-cache-write: #D97706;
@@ -348,6 +356,7 @@
     --tm-bg-surface-elevated: #1E1915;
     --tm-bg-inset: #090705;
     --tm-bg-chrome: rgba(13, 11, 9, 0.90);
+    --tm-bg-nav: rgba(18, 15, 12, 0.94);
     --tm-bg-pill: rgba(22, 18, 15, 0.92);
     --tm-bg-dialog: #16120F;
     --tm-bg-dialog-header: rgba(22, 18, 15, 0.96);
@@ -435,7 +444,8 @@
     --tm-chart-axis: #A39689;
     --tm-chart-primary: #F59E0B;
     --tm-chart-secondary: #7FE0B8;
-    --tm-chart-input: #F59E0B;
+    --tm-chart-input: #73BDF5;
+    --tm-chart-input-text: #9CD1F9;
     --tm-chart-output: #C084FC;
     --tm-chart-cache-read: #7FE0B8;
     --tm-chart-cache-write: #FB923C;
@@ -472,6 +482,7 @@
     --tm-bg-surface-elevated: #13221E;
     --tm-bg-inset: #050A08;
     --tm-bg-chrome: rgba(6, 14, 12, 0.90);
+    --tm-bg-nav: rgba(9, 19, 16, 0.94);
     --tm-bg-pill: rgba(13, 24, 21, 0.92);
     --tm-bg-dialog: #0D1714;
     --tm-bg-dialog-header: rgba(13, 23, 20, 0.96);
@@ -559,7 +570,8 @@
     --tm-chart-axis: #8CAEA2;
     --tm-chart-primary: #5EEAD4;
     --tm-chart-secondary: #B7EAD4;
-    --tm-chart-input: #5EEAD4;
+    --tm-chart-input: #73BDF5;
+    --tm-chart-input-text: #9CD1F9;
     --tm-chart-output: #B394F4;
     --tm-chart-cache-read: #7FE0B8;
     --tm-chart-cache-write: #F1D973;
@@ -596,6 +608,7 @@
     --tm-bg-surface-elevated: #1A1A30;
     --tm-bg-inset: #070710;
     --tm-bg-chrome: rgba(9, 9, 20, 0.90);
+    --tm-bg-nav: rgba(13, 13, 29, 0.94);
     --tm-bg-pill: rgba(19, 19, 36, 0.92);
     --tm-bg-dialog: #131324;
     --tm-bg-dialog-header: rgba(19, 19, 36, 0.96);
@@ -684,6 +697,7 @@
     --tm-chart-primary: #B394F4;
     --tm-chart-secondary: #73BDF5;
     --tm-chart-input: #73BDF5;
+    --tm-chart-input-text: #9CD1F9;
     --tm-chart-output: #B394F4;
     --tm-chart-cache-read: #7FE0B8;
     --tm-chart-cache-write: #F1D973;
@@ -720,6 +734,7 @@
     --tm-bg-surface-elevated: #FFFFFF;
     --tm-bg-inset: #E2EAF4;
     --tm-bg-chrome: rgba(235, 241, 248, 0.90);
+    --tm-bg-nav: rgba(248, 251, 255, 0.94);
     --tm-bg-pill: rgba(248, 251, 255, 0.96);
     --tm-bg-dialog: #FAFCFF;
     --tm-bg-dialog-header: rgba(250, 252, 255, 0.96);
@@ -754,8 +769,8 @@
     --tm-text-primary: #0E1B2E;
     --tm-number: #091322;
     --tm-text-secondary: #2E4059;
-    --tm-text-muted: #4C607D;
-    --tm-text-subtle: #4B5F7D;
+    --tm-text-muted: #465B78;
+    --tm-text-subtle: #556A87;
     --tm-text-inverse: #FFFFFF;
 
     --tm-accent: #4F46E5;
@@ -804,10 +819,11 @@
     --tm-violet-soft-border: rgba(109, 40, 217, 0.26);
 
     --tm-chart-grid: rgba(14, 27, 46, 0.085);
-    --tm-chart-axis: #4C607D;
+    --tm-chart-axis: #465B78;
     --tm-chart-primary: #4F46E5;
     --tm-chart-secondary: #18794E;
-    --tm-chart-input: #4F46E5;
+    --tm-chart-input: #2563EB;
+    --tm-chart-input-text: #1D4ED8;
     --tm-chart-output: #7C3AED;
     --tm-chart-cache-read: #18794E;
     --tm-chart-cache-write: #D97706;
@@ -910,12 +926,12 @@
 @layer components {
   .font-mono-tabular {
     font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   .font-display-tabular {
     font-family: var(--font-display);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   .no-scrollbar {
@@ -1042,7 +1058,7 @@
   }
 
   .tm-badge {
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: 0.005em;
   }
 
@@ -1067,6 +1083,7 @@
   }
 
   .bottom-nav {
+    background-color: var(--tm-bg-nav);
     box-shadow: var(--tm-shadow-nav);
   }
 

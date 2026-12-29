@@ -1114,7 +1114,7 @@ function Dashboard({
             </span>
           </button>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {connection && stats && (
               <button
                 id="header-recap-button"
@@ -1123,8 +1123,8 @@ function Dashboard({
                 onClick={() => openRecap(false)}
                 className="tm-pressable min-h-[44px] py-1 inline-flex items-center shrink-0 group"
               >
-                <span className="h-8 min-w-10 justify-center px-2 rounded-full inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--tm-accent-text)] group-hover:bg-[var(--tm-accent-soft-bg)] transition-colors whitespace-nowrap">
-                  <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="h-8 min-w-8 min-[431px]:px-2.5 px-2 justify-center rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] group-hover:border-[var(--tm-border-accent)] inline-flex items-center gap-1 text-xs font-semibold text-[var(--tm-accent-text)] transition-colors whitespace-nowrap">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="max-[430px]:sr-only">回顾</span>
                 </span>
               </button>
@@ -1137,8 +1137,8 @@ function Dashboard({
                 onClick={() => openReportsZone('daily', false)}
                 className="tm-pressable min-h-[44px] py-1 inline-flex items-center shrink-0 group"
               >
-                <span className="h-8 min-w-11 justify-center px-2 rounded-full inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--tm-text-secondary)] group-hover:bg-[var(--tm-bg-control-hover)] group-hover:text-[var(--tm-text-primary)] transition-colors whitespace-nowrap">
-                  <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="h-8 min-w-9 justify-center px-2.5 max-[360px]:px-2 rounded-full bg-[var(--tm-bg-control)] group-hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] group-hover:border-[var(--tm-border-default)] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--tm-text-secondary)] group-hover:text-[var(--tm-text-primary)] transition-colors whitespace-nowrap">
+                  <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="max-[360px]:sr-only">报告</span>
                 </span>
               </button>
@@ -1151,7 +1151,7 @@ function Dashboard({
               aria-label="连接设置"
               className="tm-pressable min-h-[44px] py-1 inline-flex items-center shrink-0 group"
             >
-              <span className="h-8 px-3 rounded-full bg-[var(--tm-bg-control)] group-hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] group-hover:border-[var(--tm-border-default)] inline-flex items-center gap-2 text-xs font-medium text-[var(--tm-text-secondary)] group-hover:text-[var(--tm-text-primary)] transition-colors whitespace-nowrap">
+              <span className="h-8 px-2.5 min-[380px]:px-3 rounded-full bg-[var(--tm-bg-control)] group-hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] group-hover:border-[var(--tm-border-default)] inline-flex items-center gap-1.5 min-[380px]:gap-2 text-xs font-medium text-[var(--tm-text-secondary)] group-hover:text-[var(--tm-text-primary)] transition-colors whitespace-nowrap">
                 <StatusBeacon
                   id="status-dot"
                   tone={statusBeaconTone}
@@ -1424,10 +1424,10 @@ function Dashboard({
                     aria-expanded={rangeMenuOpen || isDerivedPeriodId(period)}
                     aria-label="切换昨日、本周、近7天或近30天统计范围"
                     onClick={() => setRangeMenuOpen((prev) => !prev)}
-                    className={`tm-pressable min-h-[44px] px-2.5 py-1.5 rounded-[14px] glass-pill-bar hover:border-[var(--tm-border-strong)] inline-flex items-center gap-1.5 text-xs font-medium shrink-0 ${
+                    className={`tm-pressable self-stretch min-h-[46px] px-3 py-1.5 rounded-[14px] glass-pill-bar hover:border-[var(--tm-border-strong)] inline-flex items-center justify-center gap-1.5 text-xs font-semibold shrink-0 ${
                       isDerivedPeriodId(period) || rangeMenuOpen
                         ? 'border-[var(--tm-accent-soft-border)] bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)]'
-                        : 'text-[var(--tm-text-secondary)]'
+                        : 'text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
                     }`}
                   >
                     <CalendarRange className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1788,7 +1788,7 @@ function Dashboard({
       <nav
         aria-label="主导航"
         aria-hidden={hideBottomNav || undefined}
-        className={`bottom-nav fixed bottom-0 inset-x-0 z-40 tm-chrome-bar border-t border-[var(--tm-border-subtle)] transition-[transform,opacity] duration-[200ms] ease-[var(--tm-ease-spring)] ${
+        className={`bottom-nav fixed bottom-0 inset-x-0 z-40 tm-chrome-bar border-t border-[var(--tm-border-default)] transition-[transform,opacity] duration-[200ms] ease-[var(--tm-ease-spring)] ${
           hideBottomNav ? 'opacity-0 pointer-events-none translate-y-full' : ''
         }`}
       >

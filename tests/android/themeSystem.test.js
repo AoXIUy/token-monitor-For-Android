@@ -9,12 +9,12 @@ const ROOT = path.resolve(__dirname, '../..');
 const stateModule = import('../../ui/src/nativeState.js');
 
 const EXPECTED_THEMES = {
-  obsidian: { isLight: false, canvas: '#090C10' },
-  daylight: { isLight: true, canvas: '#F4F6F9' },
-  amber: { isLight: false, canvas: '#0D0B09' },
-  emerald: { isLight: false, canvas: '#060E0C' },
-  nebula: { isLight: false, canvas: '#090914' },
-  frost: { isLight: true, canvas: '#EBF1F8' },
+  obsidian: { isLight: false, canvas: '#090C10', navRgb: '9, 12, 16' },
+  daylight: { isLight: true, canvas: '#F4F6F9', navRgb: '255, 255, 255' },
+  amber: { isLight: false, canvas: '#0D0B09', navRgb: '18, 15, 12' },
+  emerald: { isLight: false, canvas: '#060E0C', navRgb: '9, 19, 16' },
+  nebula: { isLight: false, canvas: '#090914', navRgb: '13, 13, 29' },
+  frost: { isLight: true, canvas: '#EBF1F8', navRgb: '248, 251, 255' },
 };
 
 const REQUIRED_TOKENS = [
@@ -23,6 +23,7 @@ const REQUIRED_TOKENS = [
   '--tm-bg-surface-elevated',
   '--tm-bg-inset',
   '--tm-bg-chrome',
+  '--tm-bg-nav',
   '--tm-bg-pill',
   '--tm-bg-dialog',
   '--tm-bg-hero',
@@ -49,6 +50,8 @@ const REQUIRED_TOKENS = [
   '--tm-chart-grid',
   '--tm-chart-axis',
   '--tm-chart-primary',
+  '--tm-chart-input',
+  '--tm-chart-input-text',
   '--tm-chart-tooltip-bg',
 ];
 
@@ -123,6 +126,11 @@ test('index.css defines all 6 theme blocks, required tokens, literal ::backdrop 
       new RegExp(`--tm-bg-canvas:\\s*${spec.canvas};`, 'i'),
       `${id} canvas hex must match native ThemePolicy`,
     );
+    assert.match(
+      themeBlock,
+      new RegExp(`--tm-bg-nav:\\s*rgba\\(${spec.navRgb},`),
+      `${id} --tm-bg-nav RGB must match native ThemePolicy navBarColor`,
+    );
     for (const token of REQUIRED_TOKENS) {
       assert.ok(themeBlock.includes(`${token}:`), `${id} is missing CSS token ${token}`);
     }
@@ -153,9 +161,40 @@ test('index.css defines all 6 theme blocks, required tokens, literal ::backdrop 
     /\.tm-meter-track\s*\{/,
     /\.tm-meter-fill\s*\{/,
     /\.font-display-tabular\s*\{/,
+    /\.bottom-nav\s*\{[^}]*background-color:\s*var\(--tm-bg-nav\);/,
   ]) {
     assert.match(css, selector, `index.css must define desktop Whisper-Glass rule ${selector}`);
   }
+
+  // Tabular numerals also use lining-nums to prevent vertical baseline jitter
+  assert.match(css, /\.font-mono-tabular\s*\{[^}]*font-variant-numeric:\s*tabular-nums lining-nums;/);
+  assert.match(css, /\.font-display-tabular\s*\{[^}]*font-variant-numeric:\s*tabular-nums lining-nums;/);
+
+  // Frost hierarchy guard (--tm-text-subtle must be lighter than --tm-text-muted)
+  // and daylight active nav text must maintain >= 6:1 contrast on --tm-nav-active-bg
+  const hexLuminance = (hex) => {
+    const clean = hex.replace('#', '');
+    const [r, g, b] = [0, 2, 4].map((i) => {
+      const c = parseInt(clean.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const frostBlock = extractCssBlock(css, /:root\[data-theme="frost"\]\s*\{/);
+  const frostMuted = frostBlock.match(/--tm-text-muted:\s*(#[0-9a-fA-F]{6});/)?.[1];
+  const frostSubtle = frostBlock.match(/--tm-text-subtle:\s*(#[0-9a-fA-F]{6});/)?.[1];
+  assert.ok(frostMuted && frostSubtle, 'frost must define hex --tm-text-muted and --tm-text-subtle');
+  assert.ok(
+    hexLuminance(frostSubtle) > hexLuminance(frostMuted),
+    `frost --tm-text-subtle (${frostSubtle}) must be lighter than --tm-text-muted (${frostMuted})`,
+  );
+
+  const daylightBlock = extractCssBlock(css, /:root\[data-theme="daylight"\]\s*\{/);
+  const daylightNavText = daylightBlock.match(/--tm-nav-active-text:\s*(#[0-9a-fA-F]{6});/)?.[1];
+  assert.ok(daylightNavText, 'daylight must define hex --tm-nav-active-text');
+  const navBgLum = hexLuminance('#DFE9F4'); // rgba(29,99,176,0.14) over #FFFFFF
+  const navRatio = (navBgLum + 0.05) / (hexLuminance(daylightNavText) + 0.05);
+  assert.ok(navRatio >= 6.0, `daylight --tm-nav-active-text contrast (${navRatio.toFixed(2)}) must be >= 6.0`);
 
   // Polarity-aware client tone rules for light mode
   assert.match(css, /:root\[data-color-mode="light"\]\s+\.tm-tone-sky\s*\{/);
