@@ -1183,14 +1183,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
           <p className="pt-2 border-t border-[var(--tm-border-subtle)] text-[11px] text-[var(--tm-text-muted)] leading-snug tabular-nums">
             {cache ? (
-              <span className="inline-flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
+              <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                 <span className="whitespace-nowrap">
                   命中{' '}
                   <span className="font-mono-tabular text-[var(--tm-text-secondary)]">
                     {MonitorModel.compact(cache.hit)}
                   </span>
                 </span>
-                <span className="opacity-55 select-none" aria-hidden="true">·</span>
                 <span className="whitespace-nowrap">
                   未命中{' '}
                   <span className="font-mono-tabular text-[var(--tm-text-secondary)]">

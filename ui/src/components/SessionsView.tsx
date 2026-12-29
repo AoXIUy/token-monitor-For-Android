@@ -789,7 +789,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({
                           ]
                             .filter(Boolean)
                             .join('\n')}
-                          className="inline-flex items-center font-mono-tabular text-[var(--tm-text-secondary)] px-1.5 py-0.5 leading-tight rounded-[6px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] truncate min-w-0"
+                          className="block font-mono-tabular text-[var(--tm-text-secondary)] px-1.5 py-0.5 leading-tight rounded-[6px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] truncate min-w-0"
                         >
                           {modelNames}
                         </span>
