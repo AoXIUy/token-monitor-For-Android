@@ -59,7 +59,7 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
             <p className="text-[11.5px] text-[var(--tm-text-muted)] mt-0.5 leading-snug">
               {isAuto
                 ? `当前解析：${resolvedMeta.name}（系统${systemDark ? '深色' : '浅色'}）`
-                : '开启后自动随系统切换深空遥测与晴空纸韵'}
+                : '随系统自动切换深空遥测与晴空纸韵'}
             </p>
           </div>
         </div>
@@ -201,12 +201,12 @@ export const ThemeStudioCard: React.FC<ThemeStudioCardProps> = ({
                   <div className="text-xs font-semibold text-[var(--tm-text-primary)] truncate">
                     {meta.name}
                   </div>
-                  <div className="flex items-center gap-1 min-w-0">
-                    <span className="inline-flex items-center px-1.5 py-[1px] rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] text-[10px] font-medium text-[var(--tm-text-muted)] leading-tight shrink-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="inline-flex items-center px-1.5 py-[1px] rounded-full bg-[var(--tm-bg-control)] border border-[var(--tm-border-subtle)] text-[11px] font-medium text-[var(--tm-text-muted)] leading-tight shrink-0">
                       {meta.polarityLabel}
                     </span>
                     {isAutoResolved && (
-                      <span className="text-[10px] font-medium text-[var(--tm-accent-text)] truncate">
+                      <span className="text-[11px] font-medium text-[var(--tm-accent-text)] truncate">
                         系统
                       </span>
                     )}

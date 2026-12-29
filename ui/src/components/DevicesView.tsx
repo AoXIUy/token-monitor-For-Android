@@ -179,9 +179,13 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
             todayPeriod && devices.length > 1 && fleetTodayTokens > 0
               ? Math.min(100, ((todayTokens ?? 0) / fleetTodayTokens) * 100)
               : null;
+          const osLabel = device.osName
+            ? device.osVersion
+              ? `${device.osName} ${device.osVersion}`
+              : device.osName
+            : device.platform || '';
           const metaParts = [
-            device.osName || device.platform,
-            device.osVersion,
+            osLabel,
             device.agentVersion ? `Agent v${device.agentVersion}` : '',
           ].filter(Boolean);
 
@@ -189,7 +193,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
             <MotionSection
               key={device.deviceId}
               stagger={clampStagger(idx + 2)}
-              className={`glass-panel-interactive rounded-[18px] p-4 sm:p-5 space-y-3 ${
+              className={`glass-panel rounded-[18px] p-4 sm:p-5 space-y-3 ${
                 device.stale ? 'border-[var(--tm-warning-soft-border)]' : ''
               }`}
             >
@@ -239,7 +243,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
                   </Badge>
                 )}
                 {metaParts.length > 0 && (
-                  <span className="text-xs text-[var(--tm-text-secondary)] break-words">
+                  <span className="text-xs text-[var(--tm-text-secondary)] break-words tabular-nums">
                     {metaParts.join(' · ')}
                   </span>
                 )}

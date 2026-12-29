@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUp,
   BookOpen,
   Bot,
   ChevronDown,
@@ -324,7 +325,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                   data-report-window-tab={id}
                   aria-selected={selected}
                   onClick={() => onChangeTab(id)}
-                  className={`relative z-[1] flex-1 min-h-[38px] px-2 rounded-[9px] border text-xs font-semibold transition-colors duration-150 whitespace-nowrap inline-flex items-center justify-center gap-1.5 active:scale-[0.975] ${
+                  className={`relative z-[1] flex-1 min-h-[40px] px-2 rounded-[9px] border text-xs font-semibold transition-colors duration-150 whitespace-nowrap inline-flex items-center justify-center gap-1.5 active:scale-[0.975] ${
                     selected
                       ? !tabIndicator.ready
                         ? id === 'ai'
@@ -434,7 +435,7 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
                         type="button"
                         data-report-toc-target={heading.id}
                         onClick={() => handleJumpHeading(heading.id)}
-                        className={`tm-pressable min-h-[36px] px-3 py-1 rounded-[9px] text-xs font-medium border text-left max-w-full truncate ${
+                        className={`tm-pressable min-h-[40px] px-3 py-1 rounded-[9px] text-xs font-medium border text-left max-w-full truncate ${
                           isCurrent
                             ? activeTab === 'ai'
                               ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)] text-[var(--tm-violet-text)]'
@@ -547,6 +548,24 @@ export const ReportWindowDialog: React.FC<ReportWindowDialogProps> = ({
             )}
           </div>
         </div>
+
+        {/* Quiet Floating Back-to-Top Affordance for Deep Reading */}
+        {scrollPct > 35 && (
+          <button
+            type="button"
+            data-report-scroll-top="true"
+            aria-label="返回报告顶部"
+            onClick={() => {
+              if (bodyRef.current) {
+                scrollContainerTo(bodyRef.current, { top: 0 });
+              }
+            }}
+            className="tm-pop-in tm-pressable absolute right-4 bottom-4 z-10 min-h-[40px] px-3 rounded-full glass-pill-bar hover:border-[var(--tm-border-accent)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 shadow-[var(--tm-shadow-panel-hover)]"
+          >
+            <ArrowUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>顶部</span>
+          </button>
+        )}
       </div>
     </dialog>
   );

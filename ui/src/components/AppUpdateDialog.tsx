@@ -50,6 +50,12 @@ export function AppUpdateDialog({
       className="tm-dialog m-auto w-[calc(100%-1rem)] max-w-[440px] max-h-[88dvh] overflow-hidden overscroll-contain rounded-[20px] border-[var(--tm-border-accent)] p-0"
     >
       <div ref={contentRef} tabIndex={-1} className="flex flex-col max-h-[88dvh] focus:outline-none">
+        {/* Top Accent Edge Hairline */}
+        <span
+          aria-hidden="true"
+          className="h-[2px] w-full shrink-0 [background:var(--tm-accent-gradient)]"
+        />
+
         {/* Unified Sticky Header */}
         <div className="px-5 pt-4 pb-3.5 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)] flex items-start justify-between gap-3 shrink-0">
           <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -62,14 +68,14 @@ export function AppUpdateDialog({
                   id="update-dialog-title"
                   className="text-base font-bold text-[var(--tm-text-primary)] tracking-tight leading-snug"
                 >
-                  发现新版本 {state.latestVersion}
+                  发现新版本 <span className="font-mono-tabular">{state.latestVersion}</span>
                 </h2>
                 <Badge tone="success" dot>
                   正式版
                 </Badge>
               </div>
               <p className="text-xs text-[var(--tm-text-muted)] tabular-nums">
-                当前版本 {state.currentVersion}
+                当前版本 <span className="font-mono-tabular">{state.currentVersion}</span>
               </p>
             </div>
           </div>

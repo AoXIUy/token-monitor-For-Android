@@ -176,9 +176,15 @@ export function QuotaHistoryPreview({
         </p>
       )}
       {key && !data && canLoadNative && (
-        <p role="status" className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[11px] p-3">
-          正在读取额度历史…
-        </p>
+        <div className="glass-inset rounded-[12px] p-3.5 space-y-2.5 tm-enter-fade" aria-busy="true">
+          <div className="flex items-center justify-between gap-2">
+            <p role="status" className="text-xs text-[var(--tm-text-muted)]">
+              正在读取额度历史…
+            </p>
+            <div className="tm-skeleton h-4 w-16 rounded-full" />
+          </div>
+          <div className="tm-skeleton h-24 w-full rounded-[10px]" />
+        </div>
       )}
       {key && !data && !canLoadNative && (
         <p className="text-xs text-[var(--tm-text-muted)] glass-inset rounded-[11px] p-3">
@@ -220,7 +226,7 @@ export function QuotaHistoryPreview({
                     setActivePointKey('');
                     onSelectWindow?.(row.key);
                   }}
-                  className={`tm-pressable shrink-0 min-h-[38px] px-3 rounded-full text-xs font-semibold border whitespace-nowrap ${
+                  className={`tm-pressable shrink-0 min-h-[40px] px-3 rounded-full text-xs font-semibold border whitespace-nowrap ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                       : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
@@ -257,7 +263,7 @@ export function QuotaHistoryPreview({
             <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-stretch">
               <div
                 aria-hidden="true"
-                className="flex flex-col justify-between text-right text-[10.5px] leading-none font-mono-tabular text-[var(--tm-chart-axis)] py-[6%] select-none"
+                className="flex flex-col justify-between text-right text-[11px] leading-none font-mono-tabular text-[var(--tm-chart-axis)] py-[6%] select-none"
               >
                 <span>{percent ? '100%' : points.length > 0 ? value(peak) : value(0)}</span>
                 <span>{percent ? '0%' : value(0)}</span>

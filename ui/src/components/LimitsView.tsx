@@ -102,9 +102,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
   const [subSearch, setSubSearch] = useState('');
   const [clock, setClock] = useState(() => Date.now());
   const subStripRef = useRef<HTMLDivElement>(null);
-  const statusStripRef = useRef<HTMLDivElement>(null);
   const [subCanFadeRight, setSubCanFadeRight] = useState(false);
-  const [statusCanFadeRight, setStatusCanFadeRight] = useState(false);
 
   const updateSubStripFade = useCallback(() => {
     const el = subStripRef.current;
@@ -116,28 +114,15 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
     setSubCanFadeRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   }, []);
 
-  const updateStatusStripFade = useCallback(() => {
-    const el = statusStripRef.current;
-    if (!el) {
-      setStatusCanFadeRight(false);
-      return;
-    }
-    const overflow = el.scrollWidth > el.clientWidth + 2;
-    setStatusCanFadeRight(overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
-  }, []);
-
   useEffect(() => {
     updateSubStripFade();
-    updateStatusStripFade();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
       updateSubStripFade();
-      updateStatusStripFade();
     });
     if (subStripRef.current) observer.observe(subStripRef.current);
-    if (statusStripRef.current) observer.observe(statusStripRef.current);
     return () => observer.disconnect();
-  }, [quotaTab, providers.length, subscriptions?.subscriptions?.length, updateSubStripFade, updateStatusStripFade]);
+  }, [quotaTab, subscriptions?.subscriptions?.length, updateSubStripFade]);
 
   useEffect(() => {
     if (!foreground || now !== undefined) return;
@@ -556,13 +541,51 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         )}
 
         {!rows ? (
-          <EmptyState
-            icon={<CreditCard className="w-6 h-6" />}
-            title="尚未读到共享订阅"
-            description={
-              subscriptionError ? '点击右上角刷新重试。' : '正在从 Hub 读取共享订阅…'
-            }
-          />
+          subscriptionError ? (
+            <EmptyState
+              icon={<CreditCard className="w-6 h-6" />}
+              title="尚未读到共享订阅"
+              description="点击右上角刷新重试。"
+            />
+          ) : (
+            <div className="space-y-3 tm-enter-fade" aria-busy="true" aria-label="正在从 Hub 读取共享订阅">
+              <div className="glass-hero rounded-[16px] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="tm-skeleton w-8 h-8 rounded-[10px] shrink-0" />
+                    <div className="space-y-1.5">
+                      <div className="tm-skeleton h-3 w-24 rounded-md" />
+                      <div className="tm-skeleton h-5 w-32 rounded-md" />
+                    </div>
+                  </div>
+                  <div className="tm-skeleton h-5 w-20 rounded-full" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="tm-skeleton h-14 rounded-[11px]" />
+                  <div className="tm-skeleton h-14 rounded-[11px]" />
+                </div>
+              </div>
+              {[0, 1].map((idx) => (
+                <div key={idx} className="glass-panel rounded-[16px] p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <div className="tm-skeleton w-7 h-7 rounded-[9px]" />
+                      <div className="space-y-1.5">
+                        <div className="tm-skeleton h-4 w-28 rounded-md" />
+                        <div className="tm-skeleton h-3 w-40 rounded-md" />
+                      </div>
+                    </div>
+                    <div className="tm-skeleton h-5 w-14 rounded-full" />
+                  </div>
+                  <div className="tm-skeleton h-7 w-24 rounded-md" />
+                  <div className="tm-skeleton h-14 w-full rounded-[11px]" />
+                </div>
+              ))}
+              <p role="status" className="text-center text-xs text-[var(--tm-text-muted)]">
+                正在从 Hub 读取共享订阅…
+              </p>
+            </div>
+          )
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<CreditCard className="w-6 h-6" />}
@@ -711,7 +734,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setSubKindFilter(kindId)}
-                          className={`tm-pressable shrink-0 min-h-[38px] px-3.5 rounded-full text-xs font-semibold border whitespace-nowrap tabular-nums ${
+                          className={`tm-pressable shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-semibold border whitespace-nowrap tabular-nums ${
                             active
                               ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                               : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
@@ -1039,19 +1062,33 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
     statusFilter !== 'all' ||
     sortBy !== 'default';
 
-  const statusFilterOptions: Array<[StatusFilterId, string]> = [
-    ['all', `全部 ${summary.total}`],
-    ['collected', `有采集 ${summary.collectedCount}`],
+  const statusFilterOptions: Array<{
+    id: StatusFilterId;
+    label: string;
+    count: number;
+    tone: 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
+  }> = [
+    { id: 'all', label: '全部', count: summary.total, tone: 'neutral' },
+    { id: 'collected', label: '有采集', count: summary.collectedCount, tone: 'accent' },
     ...(summary.healthyCount > 0
-      ? ([['healthy', `正常 ${summary.healthyCount}`]] as Array<[StatusFilterId, string]>)
+      ? ([{ id: 'healthy', label: '正常', count: summary.healthyCount, tone: 'success' }] as const)
       : []),
     ...(summary.warnCount > 0
-      ? ([['warn', `预警 ${summary.warnCount}`]] as Array<[StatusFilterId, string]>)
+      ? ([{ id: 'warn', label: '预警', count: summary.warnCount, tone: 'warning' }] as const)
       : []),
     ...(summary.abnormalCount > 0
-      ? ([['abnormal', `异常 ${summary.abnormalCount}`]] as Array<[StatusFilterId, string]>)
+      ? ([{ id: 'abnormal', label: '异常', count: summary.abnormalCount, tone: 'danger' }] as const)
       : []),
   ];
+
+  const kpiGridColsClass =
+    statusFilterOptions.length >= 5
+      ? 'grid-cols-5'
+      : statusFilterOptions.length === 4
+        ? 'grid-cols-4'
+        : statusFilterOptions.length === 3
+          ? 'grid-cols-3'
+          : 'grid-cols-2';
 
   const hasLimitsFilter = search !== '' || statusFilter !== 'all' || sortBy !== 'default';
   const showSearchField = searchOpen || search !== '';
@@ -1075,7 +1112,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             <button
               type="button"
               onClick={() => toggleManualHide(lastHidden.hash)}
-              className="tm-pressable min-h-[38px] px-3 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1"
+              className="tm-pressable min-h-[40px] px-3 rounded-[9px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>撤销</span>
@@ -1086,7 +1123,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         </InlineAlert>
       )}
 
-      {/* 1. Compact Telemetry Summary Strip */}
+      {/* 1. Unified Telemetry Summary & Interactive Status Filter Strip */}
       <MotionSection
         stagger={1}
         data-limits-summary="true"
@@ -1124,7 +1161,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     : `隐藏无采集历史 (${summary.autoHideableCount})`
                 }
                 onClick={() => setHideUncollected((prev) => !prev)}
-                className={`tm-pressable min-h-[38px] px-2.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1 tabular-nums whitespace-nowrap ${
+                className={`tm-pressable min-h-[40px] px-2.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1 tabular-nums whitespace-nowrap ${
                   hideUncollected
                     ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                     : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)]'
@@ -1148,7 +1185,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               data-limits-mode-toggle="true"
               aria-pressed={showRemaining}
               onClick={() => setShowRemaining((prev) => !prev)}
-              className={`tm-pressable min-h-[38px] px-3 rounded-full border text-[11.5px] font-semibold shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
+              className={`tm-pressable min-h-[40px] px-3 rounded-full border text-[11.5px] font-semibold shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
                 showRemaining
                   ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                   : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-primary)]'
@@ -1193,145 +1230,76 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
           </div>
         )}
 
-        {/* Compact 4-column interactive KPI telemetry strip */}
-        <div className="grid grid-cols-4 gap-1 p-1 rounded-[12px] glass-inset tabular-nums">
-          <button
-            type="button"
-            disabled={summary.collectedCount === 0}
-            aria-pressed={statusFilter === 'collected'}
-            onClick={() =>
-              setStatusFilter((prev) => (prev === 'collected' ? 'all' : 'collected'))
-            }
-            className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-              statusFilter === 'collected'
-                ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)]'
-                : summary.collectedCount > 0
-                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
-                  : 'border-transparent'
-            }`}
-          >
-            <div
-              className={`text-[15px] font-bold font-display-tabular leading-tight ${
-                summary.collectedCount > 0
-                  ? 'text-[var(--tm-accent-text)]'
-                  : 'text-[var(--tm-text-subtle)]'
-              }`}
-            >
-              {summary.collectedCount}
-            </div>
-            <div
-              className={`text-[11px] font-medium leading-none mt-0.5 ${
-                summary.collectedCount > 0
-                  ? 'text-[var(--tm-text-secondary)]'
-                  : 'text-[var(--tm-text-subtle)]'
-              }`}
-            >
-              有采集
-            </div>
-          </button>
-
-          <button
-            type="button"
-            disabled={summary.healthyCount === 0}
-            aria-pressed={statusFilter === 'healthy'}
-            onClick={() =>
-              setStatusFilter((prev) => (prev === 'healthy' ? 'all' : 'healthy'))
-            }
-            className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-              statusFilter === 'healthy'
-                ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)]'
-                : summary.healthyCount > 0
-                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
-                  : 'border-transparent'
-            }`}
-          >
-            <div
-              className={`text-[15px] font-bold font-display-tabular leading-tight ${
-                summary.healthyCount > 0
-                  ? 'text-[var(--tm-success-text)]'
-                  : 'text-[var(--tm-text-subtle)]'
-              }`}
-            >
-              {summary.healthyCount}
-            </div>
-            <div
-              className={`text-[11px] font-medium leading-none mt-0.5 ${
-                summary.healthyCount > 0
-                  ? 'text-[var(--tm-success-text)]'
-                  : 'text-[var(--tm-text-subtle)]'
-              }`}
-            >
-              正常
-            </div>
-          </button>
-
-          <button
-            type="button"
-            disabled={summary.warnCount === 0}
-            aria-pressed={statusFilter === 'warn'}
-            onClick={() => setStatusFilter((prev) => (prev === 'warn' ? 'all' : 'warn'))}
-            className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-              statusFilter === 'warn'
+        {/* Single authoritative interactive KPI + status filter strip (eliminates duplicate chip row) */}
+        <div
+          role="group"
+          aria-label="额度状态筛选"
+          className={`grid ${kpiGridColsClass} gap-1 p-1 rounded-[12px] glass-inset tabular-nums`}
+        >
+          {statusFilterOptions.map((opt) => {
+            const active = statusFilter === opt.id;
+            const disabled = opt.id !== 'all' && opt.count === 0;
+            const activeClasses =
+              opt.tone === 'warning'
                 ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)]'
-                : summary.warnCount > 0
-                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
-                  : 'border-transparent'
-            }`}
-          >
-            <div
-              className={`text-[15px] font-bold font-display-tabular leading-tight ${
-                summary.warnCount > 0
-                  ? 'text-[var(--tm-warning-text)]'
-                  : 'text-[var(--tm-text-subtle)]'
-              }`}
-            >
-              {summary.warnCount}
-            </div>
-            <div
-              className={`text-[11px] font-medium leading-none mt-0.5 ${
-                summary.warnCount > 0
-                  ? 'text-[var(--tm-warning-text)]'
-                  : 'text-[var(--tm-text-subtle)]'
-              }`}
-            >
-              预警
-            </div>
-          </button>
-
-          <button
-            type="button"
-            disabled={summary.abnormalCount === 0}
-            aria-pressed={statusFilter === 'abnormal'}
-            onClick={() =>
-              setStatusFilter((prev) => (prev === 'abnormal' ? 'all' : 'abnormal'))
-            }
-            className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-              statusFilter === 'abnormal'
-                ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)]'
-                : summary.abnormalCount > 0
-                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
-                  : 'border-transparent'
-            }`}
-          >
-            <div
-              className={`text-[15px] font-bold font-display-tabular leading-tight ${
-                summary.abnormalCount > 0
+                : opt.tone === 'danger'
+                  ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)]'
+                  : opt.tone === 'success'
+                    ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)]'
+                    : opt.tone === 'accent'
+                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)]'
+                      : 'bg-[var(--tm-selection-bg)] border-[var(--tm-selection-border)] shadow-[var(--tm-seg-indicator-shadow)]';
+            const valueColor = disabled
+              ? 'text-[var(--tm-text-subtle)]'
+              : opt.tone === 'warning'
+                ? 'text-[var(--tm-warning-text)]'
+                : opt.tone === 'danger'
                   ? 'text-[var(--tm-danger-text)]'
-                  : 'text-[var(--tm-text-subtle)]'
-              }`}
-            >
-              {summary.abnormalCount}
-            </div>
-            <div
-              className={`text-[11px] font-medium leading-none mt-0.5 ${
-                summary.abnormalCount > 0
+                  : opt.tone === 'success'
+                    ? 'text-[var(--tm-success-text)]'
+                    : opt.tone === 'accent'
+                      ? 'text-[var(--tm-accent-text)]'
+                      : 'text-[var(--tm-number)]';
+            const labelColor = disabled
+              ? 'text-[var(--tm-text-subtle)]'
+              : opt.tone === 'warning'
+                ? 'text-[var(--tm-warning-text)]'
+                : opt.tone === 'danger'
                   ? 'text-[var(--tm-danger-text)]'
-                  : 'text-[var(--tm-text-subtle)]'
-              }`}
-            >
-              异常
-            </div>
-          </button>
+                  : opt.tone === 'success'
+                    ? 'text-[var(--tm-success-text)]'
+                    : active
+                      ? 'text-[var(--tm-text-primary)]'
+                      : 'text-[var(--tm-text-secondary)]';
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                data-limits-filter={opt.id}
+                disabled={disabled}
+                aria-pressed={active}
+                onClick={() =>
+                  setStatusFilter((prev) =>
+                    opt.id === 'all' ? 'all' : prev === opt.id ? 'all' : opt.id,
+                  )
+                }
+                className={`tm-pressable min-h-[44px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
+                  active
+                    ? activeClasses
+                    : !disabled
+                      ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
+                      : 'border-transparent'
+                }`}
+              >
+                <div className={`text-[15px] font-bold font-display-tabular leading-tight ${valueColor}`}>
+                  {opt.count}
+                </div>
+                <div className={`text-[11px] font-medium leading-none mt-0.5 truncate max-w-full ${labelColor}`}>
+                  {opt.label}
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {/* Single-line next upcoming quota reset spotlight */}
@@ -1340,11 +1308,11 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             <span className="inline-flex items-center gap-1.5 text-[var(--tm-text-secondary)] min-w-0 flex-1">
               <Clock className="w-3.5 h-3.5 text-[var(--tm-accent)] shrink-0" aria-hidden="true" />
               <span className="truncate">
-                最近重置 ·{' '}
                 <strong className="text-[var(--tm-text-primary)] font-semibold">
                   {nextResetSpotlight.title}
-                </strong>{' '}
-                · {nextResetSpotlight.windowLabel}
+                </strong>
+                {' · '}
+                {nextResetSpotlight.windowLabel}
               </span>
             </span>
             <Badge tone="accent" size="xs" className="shrink-0">
@@ -1354,93 +1322,39 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         )}
       </MotionSection>
 
-      {/* 2. Sleek Collapsible Search + Status Filter + Unified Sort Bar */}
+      {/* 2. Compact Single-Row Search, Count & Sort Toolbar */}
       {showControlsBar && (
         <MotionSection
           as="div"
           stagger={2}
-          className="glass-panel rounded-[14px] p-2.5 space-y-2"
+          className="glass-panel rounded-[14px] p-2 space-y-2"
         >
-          <div className="flex items-center gap-1.5 min-w-0">
-            {canSearch && (
-              <button
-                type="button"
-                aria-expanded={showSearchField}
-                aria-label={showSearchField ? '收起额度搜索框' : '展开额度搜索框'}
-                onClick={() => setSearchOpen((prev) => !prev)}
-                className={`tm-pressable shrink-0 min-h-[36px] min-w-[36px] px-2.5 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1 ${
-                  showSearchField
-                    ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
-                    : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
-                }`}
-              >
-                <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              </button>
-            )}
+          <div className="flex items-center justify-between gap-2 min-w-0 flex-wrap">
+            <div className="flex items-center gap-1.5 min-w-0">
+              {canSearch && (
+                <button
+                  type="button"
+                  aria-expanded={showSearchField}
+                  aria-label={showSearchField ? '收起额度搜索框' : '展开额度搜索框'}
+                  onClick={() => setSearchOpen((prev) => !prev)}
+                  className={`tm-pressable shrink-0 min-h-[40px] min-w-[40px] px-2.5 rounded-[10px] border text-xs font-semibold inline-flex items-center justify-center gap-1 ${
+                    showSearchField
+                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
+                      : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
+                  }`}
+                >
+                  <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                </button>
+              )}
 
-            <div
-              ref={statusStripRef}
-              onScroll={updateStatusStripFade}
-              className={`flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 ${
-                statusCanFadeRight ? 'pr-5 tm-scroll-fade-right' : ''
-              }`}
-              role="group"
-              aria-label="额度状态筛选"
-            >
-              {statusFilterOptions.map(([fId, fLabel]) => {
-                const active = statusFilter === fId;
-                const activeTone =
-                  fId === 'warn'
-                    ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
-                    : fId === 'abnormal'
-                      ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
-                      : fId === 'healthy'
-                        ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)] text-[var(--tm-success-text)]'
-                        : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]';
-                return (
-                  <button
-                    key={fId}
-                    type="button"
-                    data-limits-filter={fId}
-                    aria-pressed={active}
-                    onClick={() => setStatusFilter(fId)}
-                    className={`tm-pressable shrink-0 min-h-[36px] px-3 rounded-full text-xs font-semibold border whitespace-nowrap tabular-nums ${
-                      active
-                        ? activeTone
-                        : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:border-[var(--tm-border-strong)]'
-                    }`}
-                  >
-                    {fLabel}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {canSearch && (
-            <AnimatedCollapse open={showSearchField}>
-              <div className="pt-0.5">
-                <SearchField
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="搜索工具、账户、邮箱或来源设备…"
-                  ariaLabel="搜索额度工具、账户或来源设备"
-                  clearAriaLabel="清除额度搜索"
-                  inputProps={{ 'data-limits-search': 'true' }}
-                />
-              </div>
-            </AnimatedCollapse>
-          )}
-
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--tm-border-subtle)] flex-wrap">
-            <div className="flex items-center gap-2 text-[11.5px] text-[var(--tm-text-muted)] tabular-nums">
-              <span>
+              <span className="text-[11.5px] text-[var(--tm-text-muted)] tabular-nums px-1 whitespace-nowrap">
                 显示{' '}
                 <strong className="text-[var(--tm-text-primary)] font-semibold">
                   {visibleCount}
                 </strong>{' '}
                 项
               </span>
+
               {hasLimitsFilter && (
                 <button
                   type="button"
@@ -1450,7 +1364,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     setStatusFilter('all');
                     setSortBy('default');
                   }}
-                  className="tm-pressable inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)]"
+                  className="tm-pressable inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)] shrink-0"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>重置</span>
@@ -1472,6 +1386,21 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
               ]}
             />
           </div>
+
+          {canSearch && (
+            <AnimatedCollapse open={showSearchField}>
+              <div className="pt-0.5">
+                <SearchField
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="搜索工具、账户、邮箱或来源设备…"
+                  ariaLabel="搜索额度工具、账户或来源设备"
+                  clearAriaLabel="清除额度搜索"
+                  inputProps={{ 'data-limits-search': 'true' }}
+                />
+              </div>
+            </AnimatedCollapse>
+          )}
         </MotionSection>
       )}
 
@@ -1640,79 +1569,82 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                           : ''
                     }`}
                   >
-                    <div className="space-y-1.5">
-                      <div className="flex items-start justify-between gap-2.5">
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <span
-                            aria-hidden="true"
-                            className="w-8 h-8 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex items-center justify-center shrink-0"
-                          >
-                            <span className={`w-2.5 h-2.5 rounded-full ${tone.dot}`} />
-                          </span>
-                          <h3 className="text-[15px] font-bold tracking-[-0.01em] text-[var(--tm-text-primary)] leading-snug break-words min-w-0">
-                            {cardTitle}
-                          </h3>
-                        </div>
+                    <div className="space-y-2">
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="w-8 h-8 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex items-center justify-center shrink-0 mt-0.5"
+                        >
+                          <span className={`w-2.5 h-2.5 rounded-full ${tone.dot}`} />
+                        </span>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {isWarn && isHealthy && (
-                            <Badge
-                              tone={accountWarning === 'exhausted' ? 'danger' : 'warning'}
-                              size="xs"
-                            >
-                              <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                              <span>{accountWarning === 'exhausted' ? '已耗尽' : '预警'}</span>
-                            </Badge>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <h3 className="text-[15px] font-bold tracking-[-0.01em] text-[var(--tm-text-primary)] leading-snug break-words">
+                                {cardTitle}
+                              </h3>
+                              {subMeta.length > 0 && (
+                                <p className="text-xs text-[var(--tm-text-secondary)] break-words mt-0.5 leading-snug">
+                                  {subMeta.join(' · ')}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {isWarn && isHealthy && (
+                                <Badge
+                                  tone={accountWarning === 'exhausted' ? 'danger' : 'warning'}
+                                  size="xs"
+                                >
+                                  <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                  <span>{accountWarning === 'exhausted' ? '已耗尽' : '预警'}</span>
+                                </Badge>
+                              )}
+                              <Badge tone={isHealthy ? 'success' : 'warning'} size="xs">
+                                <StatusBeacon
+                                  tone={isHealthy ? 'success' : 'warning'}
+                                  size="sm"
+                                />
+                                <span>{statusText}</span>
+                              </Badge>
+                            </div>
+                          </div>
+
+                          {!preferEmailPrimary &&
+                            (account.displayName || provider.accountName) &&
+                            provider.accountEmail &&
+                            accountTitle?.toLowerCase() !== provider.accountEmail.toLowerCase() && (
+                              <p className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate">
+                                {provider.accountEmail}
+                              </p>
+                            )}
+
+                          {(account.regionLabel || !hasHistory || account.sourceLabel) && (
+                            <div className="flex items-center gap-x-2 gap-y-1 flex-wrap pt-0.5">
+                              {account.regionLabel && (
+                                <Badge tone="neutral" size="xs">
+                                  {account.regionLabel}
+                                </Badge>
+                              )}
+                              {!hasHistory && (
+                                <Badge tone="neutral" size="xs" className="text-[var(--tm-text-muted)] font-medium">
+                                  无采集历史
+                                </Badge>
+                              )}
+                              {account.sourceLabel && (
+                                <span className="text-[11px] text-[var(--tm-text-muted)] break-words inline-flex items-center gap-1 min-w-0">
+                                  <Server
+                                    className="w-3 h-3 text-[var(--tm-text-subtle)] shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>来源设备：{account.sourceLabel}</span>
+                                </span>
+                              )}
+                            </div>
                           )}
-                          <Badge tone={isHealthy ? 'success' : 'warning'} size="xs">
-                            <StatusBeacon
-                              tone={isHealthy ? 'success' : 'warning'}
-                              size="sm"
-                            />
-                            <span>{statusText}</span>
-                          </Badge>
                         </div>
                       </div>
-
-                      {(account.regionLabel || !hasHistory) && (
-                        <div className="flex items-center gap-1.5 flex-wrap pl-[42px]">
-                          {account.regionLabel && (
-                            <Badge tone="neutral" size="xs">
-                              {account.regionLabel}
-                            </Badge>
-                          )}
-                          {!hasHistory && (
-                            <Badge tone="neutral" size="xs" className="text-[var(--tm-text-muted)] font-medium">
-                              无采集历史
-                            </Badge>
-                          )}
-                        </div>
-                      )}
-
-                      {subMeta.length > 0 && (
-                        <p className="text-xs text-[var(--tm-text-secondary)] break-words pl-[42px]">
-                          {subMeta.join(' · ')}
-                        </p>
-                      )}
-
-                      {!preferEmailPrimary &&
-                        (account.displayName || provider.accountName) &&
-                        provider.accountEmail &&
-                        accountTitle?.toLowerCase() !== provider.accountEmail.toLowerCase() && (
-                          <p className="text-[11px] font-mono-tabular text-[var(--tm-text-muted)] truncate pl-[42px]">
-                            {provider.accountEmail}
-                          </p>
-                        )}
-
-                      {account.sourceLabel && (
-                        <p className="text-[11px] text-[var(--tm-text-muted)] break-words pl-[42px] inline-flex items-center gap-1">
-                          <Server
-                            className="w-3 h-3 text-[var(--tm-text-subtle)] shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span>来源设备：{account.sourceLabel}</span>
-                        </p>
-                      )}
                     </div>
 
                     {quotas.length > 0 ? (

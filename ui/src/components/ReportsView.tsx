@@ -344,7 +344,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             id="reports-back"
             type="button"
             onClick={onBack}
-            className="tm-pressable min-h-[38px] px-2.5 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] whitespace-nowrap shrink-0"
+            className="tm-pressable min-h-[40px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[var(--tm-accent-text)]" aria-hidden="true" />
             <span>返回总览</span>
@@ -356,7 +356,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               type="button"
               disabled={!connected && !report}
               onClick={() => onOpenWindow(preferredWindowTab)}
-              className="tm-pressable min-h-[38px] px-2.5 py-1.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-accent-text)] disabled:opacity-45 whitespace-nowrap shrink-0"
+              className="tm-pressable min-h-[40px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-accent-text)] disabled:opacity-45 whitespace-nowrap shrink-0"
             >
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
               <span>报告窗口</span>
@@ -369,7 +369,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               aria-busy={isLoading || undefined}
               onClick={() => onRefresh(reports.granularity, reports.periodKey || 'current')}
               aria-label={isLoading ? '正在刷新分析报告' : '刷新分析报告'}
-              className="tm-pressable min-h-[38px] px-2.5 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] disabled:opacity-45 whitespace-nowrap shrink-0"
+              className="tm-pressable min-h-[40px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tm-text-primary)] disabled:opacity-45 whitespace-nowrap shrink-0"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${
@@ -414,7 +414,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   data-report-granularity={tab.id}
                   aria-selected={active}
                   onClick={() => onSelectGranularity(tab.id)}
-                  className={`relative z-[1] flex-1 min-h-[34px] rounded-[8px] border text-xs font-semibold transition-colors duration-150 whitespace-nowrap active:scale-[0.975] ${
+                  className={`relative z-[1] flex-1 min-h-[40px] rounded-[8px] border text-xs font-semibold transition-colors duration-150 whitespace-nowrap active:scale-[0.975] ${
                     active
                       ? !granIndicator.ready
                         ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border-[var(--tm-selection-border)]'
@@ -435,7 +435,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             fullWidth={false}
             value={viewMode}
             onChange={setViewMode}
-            className="shrink-0"
+            className="shrink-0 [&>button]:min-h-[40px]"
             options={[
               {
                 value: 'structured',
@@ -480,7 +480,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   data-report-period={choice.key}
                   aria-pressed={active}
                   onClick={() => onSelectPeriodKey(reports.granularity, choice.key)}
-                  className={`tm-pressable min-h-[32px] px-3 py-1 rounded-full text-[11.5px] font-semibold whitespace-nowrap shrink-0 border inline-flex items-center gap-1.5 tabular-nums ${
+                  className={`tm-pressable min-h-[40px] px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 border inline-flex items-center gap-1.5 tabular-nums ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] text-[var(--tm-accent-text)] border-[var(--tm-accent-soft-border)]'
                       : 'bg-[var(--tm-bg-row)] text-[var(--tm-text-secondary)] border-[var(--tm-border-subtle)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
@@ -647,7 +647,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   id="reports-open-doc-window"
                   type="button"
                   onClick={() => onOpenWindow('rendered')}
-                  className="tm-pressable min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] shrink-0 inline-flex items-center gap-1.5"
+                  className="tm-pressable min-h-[40px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] shrink-0 inline-flex items-center gap-1.5"
                 >
                   <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>精读</span>
@@ -680,7 +680,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   type="button"
                   aria-pressed={markdownSubMode === 'rendered'}
                   onClick={() => setMarkdownSubMode('rendered')}
-                  className={`relative z-[1] min-h-[34px] px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.975] ${
+                  className={`relative z-[1] min-h-[40px] px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.975] ${
                     markdownSubMode === 'rendered'
                       ? !mdIndicator.ready
                         ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border-[var(--tm-selection-border)]'
@@ -699,7 +699,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   type="button"
                   aria-pressed={markdownSubMode === 'source'}
                   onClick={() => setMarkdownSubMode('source')}
-                  className={`relative z-[1] min-h-[34px] px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.975] ${
+                  className={`relative z-[1] min-h-[40px] px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.975] ${
                     markdownSubMode === 'source'
                       ? !mdIndicator.ready
                         ? 'bg-[var(--tm-selection-bg)] text-[var(--tm-selection-text)] border-[var(--tm-selection-border)]'
@@ -718,7 +718,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 ariaLabel="复制报告 Markdown 全文"
                 label="复制全文"
                 copiedLabel="已复制"
-                className="min-h-[38px] px-3 text-xs"
+                className="min-h-[40px] px-3 text-xs"
               />
             </div>
 
@@ -946,15 +946,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 }
               />
 
-              <div className="flex items-center justify-end gap-2 flex-wrap">
+              <div className="flex items-center gap-2 pt-0.5">
                 <button
                   id="reports-open-ai-window"
                   type="button"
                   onClick={() => onOpenWindow('ai')}
-                  className="tm-pressable min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-violet-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-violet-soft-border)] text-xs font-semibold text-[var(--tm-violet-text)] inline-flex items-center gap-1.5"
+                  className="tm-pressable flex-1 min-h-[40px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-violet-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-violet-soft-border)] text-xs font-semibold text-[var(--tm-violet-text)] inline-flex items-center justify-center gap-1.5"
                 >
                   <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>精读</span>
+                  <span>精读全文</span>
                 </button>
                 {reports.aiAnalysis?.summaryMarkdown && (
                   <CopyButton
@@ -963,7 +963,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     ariaLabel="复制 AI 智能分析"
                     label="复制分析"
                     copiedLabel="已复制"
-                    className="min-h-[38px] px-3 text-xs"
+                    className="min-h-[40px] px-3 text-xs"
                   />
                 )}
               </div>
@@ -1205,7 +1205,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   >
                     <div className="flex items-baseline justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--tm-bg-control)] text-[10.5px] font-mono-tabular font-semibold text-[var(--tm-text-muted)] shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--tm-bg-control)] text-[11px] font-mono-tabular font-semibold text-[var(--tm-text-muted)] shrink-0">
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         <span className="font-semibold text-[var(--tm-text-primary)] truncate">

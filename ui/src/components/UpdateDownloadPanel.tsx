@@ -54,12 +54,20 @@ export function UpdateDownloadPanel({
             ) : null}
           </div>
 
-          <ProgressMeter
-            percent={percent}
-            tone={verifying ? 'emerald' : 'sky'}
-            heightClass="h-2"
-            ariaLabel="更新下载进度"
-          />
+          <div className="relative rounded-full overflow-hidden">
+            <ProgressMeter
+              percent={percent}
+              tone={verifying ? 'emerald' : 'sky'}
+              heightClass="h-2"
+              ariaLabel="更新下载进度"
+            />
+            {downloading && !hasTotal && (
+              <span
+                aria-hidden="true"
+                className="tm-skeleton absolute inset-0 rounded-full pointer-events-none"
+              />
+            )}
+          </div>
 
           {verifying ? (
             <p className="text-[11.5px] text-[var(--tm-success-text)] leading-snug">

@@ -264,8 +264,8 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                   </div>
                 </div>
                 {selectedDeviceId === '' && (
-                  <span className="tm-pop-in w-6 h-6 rounded-full bg-[var(--tm-accent)] text-[var(--tm-text-inverse)] shadow-[var(--tm-shadow-panel)] flex items-center justify-center shrink-0">
-                    <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                  <span className="tm-pop-in w-5 h-5 rounded-full bg-[var(--tm-accent)] text-[var(--tm-text-inverse)] shadow-[var(--tm-shadow-panel)] flex items-center justify-center shrink-0">
+                    <Check className="w-3 h-3" strokeWidth={2.5} />
                   </span>
                 )}
               </div>

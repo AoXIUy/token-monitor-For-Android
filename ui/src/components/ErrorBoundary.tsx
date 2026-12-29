@@ -33,8 +33,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       <div className="min-h-screen bg-[var(--tm-bg-canvas)] [background-image:var(--tm-ambient-glow)] text-[var(--tm-text-primary)] flex items-center justify-center p-5">
         <section
           role="alert"
-          className="tm-enter-scale w-full max-w-[400px] glass-hero rounded-[22px] p-6 text-center space-y-4"
+          className="tm-enter-scale relative overflow-hidden w-full max-w-[400px] glass-hero rounded-[20px] p-6 text-center space-y-4"
         >
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-[2px] bg-[var(--tm-warning)] opacity-75 pointer-events-none"
+          />
           <div className="relative inline-flex items-center justify-center mx-auto" aria-hidden="true">
             <span className="absolute -inset-2 rounded-[22px] bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] opacity-50 blur-[1px] pointer-events-none" />
             <div className="relative w-12 h-12 rounded-2xl bg-[var(--tm-warning-soft-bg)] border border-[var(--tm-warning-soft-border)] flex items-center justify-center text-[var(--tm-warning)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">

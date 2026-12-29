@@ -198,7 +198,7 @@ function renderInlines(
         return (
           <code
             key={key}
-            className={`px-1.5 py-[1px] mx-[1px] rounded-[6px] font-mono-tabular text-[0.86em] font-medium border break-words [overflow-wrap:anywhere] [-webkit-box-decoration-break:clone] [box-decoration-break:clone] ${theme.inlineCode}`}
+            className={`px-1.5 py-[1px] mx-[1px] rounded-[6px] font-mono-tabular text-[max(11px,0.88em)] font-medium border break-words [overflow-wrap:anywhere] [-webkit-box-decoration-break:clone] [box-decoration-break:clone] ${theme.inlineCode}`}
           >
             {inline.text}
           </code>
@@ -374,7 +374,7 @@ const MarkdownTableBlockView: React.FC<MarkdownTableBlockViewProps> = ({
           copiedLabel="已复制"
           failedLabel="复制失败"
           dataAttrs={{ 'data-copy-table': 'true' }}
-          className="min-h-[36px] px-2.5 py-1 text-[11px]"
+          className="min-h-[40px] px-2.5 py-1 text-[11px]"
         />
       </div>
     </div>
@@ -506,7 +506,7 @@ function renderBlocks(
                   aria-hidden="true"
                 />
                 <span
-                  className={`px-2 py-0.5 rounded-md border text-[10.5px] font-mono-tabular font-semibold uppercase tracking-wider truncate ${theme.codeLangBadge}`}
+                  className={`px-2 py-0.5 rounded-md border text-[11px] font-mono-tabular font-semibold uppercase tracking-wider truncate ${theme.codeLangBadge}`}
                 >
                   {block.lang || 'code'}
                 </span>
@@ -516,7 +516,7 @@ function renderBlocks(
                 ariaLabel={`复制 ${block.lang || 'code'} 代码块`}
                 label="复制"
                 copiedLabel="已复制"
-                className="min-h-[34px] px-2.5 py-1 text-[11px]"
+                className="min-h-[40px] px-2.5 py-1 text-[11px]"
               />
             </div>
             <pre
@@ -663,7 +663,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                 key={`${entry.key}-${idx}`}
                 className="rounded-[9px] bg-[var(--tm-bg-row)] border border-[var(--tm-border-subtle)] px-2.5 py-1.5 min-w-0"
               >
-                <dt className="text-[10.5px] text-[var(--tm-text-muted)] truncate">{entry.key}</dt>
+                <dt className="text-[11px] text-[var(--tm-text-muted)] truncate">{entry.key}</dt>
                 <dd className="text-[11px] font-mono-tabular text-[var(--tm-text-primary)] mt-0.5 break-all">
                   {entry.value || '—'}
                 </dd>

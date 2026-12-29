@@ -378,13 +378,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     ) : null;
 
   return (
-    <div id="settings" className="space-y-4">
+    <div id="settings" className="space-y-3.5">
       {connectionUrl ? (
-        <MotionSection stagger={1} className="glass-hero rounded-[18px] p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-10 h-10 rounded-[11px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] flex items-center justify-center text-[var(--tm-success)] shrink-0">
-                <Activity className="w-5 h-5" aria-hidden="true" />
+        <MotionSection stagger={1} className="glass-hero rounded-[18px] p-3.5 sm:p-4 space-y-2.5">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-[10px] bg-[var(--tm-success-soft-bg)] border border-[var(--tm-success-soft-border)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] flex items-center justify-center text-[var(--tm-success)] shrink-0 mt-0.5">
+                <Activity className="w-4 h-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -404,7 +404,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     </Badge>
                   )}
                 </div>
-                <p className="text-[11.5px] font-mono-tabular text-[var(--tm-text-secondary)] truncate mt-0.5">
+                <p className="text-[11.5px] font-mono-tabular text-[var(--tm-text-secondary)] break-all mt-0.5 leading-snug">
                   {connectionUrl}
                 </p>
               </div>
@@ -418,7 +418,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {activeProfile && !showConnectionForm && (
-            <div className="pt-3 border-t border-[var(--tm-border-subtle)]">
+            <div className="pt-2.5 border-t border-[var(--tm-border-subtle)]">
               {formError && (
                 <InlineAlert id="form-error" tone="rose" role="alert" className="mb-2.5">
                   {formError}
@@ -430,7 +430,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={connectPending}
                     onClick={() => startEditProfile(activeProfile)}
-                    className="tm-pressable flex-1 min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="tm-pressable flex-1 min-h-[42px] px-3.5 py-2 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <Pencil className="w-3.5 h-3.5 text-[var(--tm-accent-text)]" aria-hidden="true" />
                     <span>编辑当前连接</span>
@@ -441,7 +441,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   disabled={connectPending}
                   onClick={() => setConfirmDisconnect((prev) => !prev)}
-                  className={`tm-pressable min-h-[44px] px-3.5 py-2 rounded-[10px] border text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50 ${
+                  className={`tm-pressable min-h-[42px] px-3.5 py-2 rounded-[10px] border text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50 ${
                     confirmDisconnect
                       ? 'bg-[var(--tm-danger-soft-bg)] border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
                       : 'bg-[var(--tm-bg-control)] hover:bg-[var(--tm-danger-soft-bg)] border-[var(--tm-border-default)] hover:border-[var(--tm-danger-soft-border)] text-[var(--tm-danger-text)]'
@@ -480,17 +480,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <MotionSection
           id="saved-hubs"
           stagger={2}
-          className="glass-panel rounded-[18px] p-4 sm:p-5 space-y-3.5"
+          className="glass-panel rounded-[18px] p-3.5 sm:p-4 space-y-2.5"
         >
           <SectionHeader
             headingLevel="h2"
             icon={
-              <span className="tm-icon-badge w-9 h-9">
+              <span className="tm-icon-badge w-8 h-8 rounded-[9px]">
                 <Server className="w-4 h-4" />
               </span>
             }
             title="已保存的 Hub"
-            subtitle="快速切换或管理已绑定的服务端节点"
+            subtitle="切换或管理已绑定节点"
             badge={
               <Badge tone="neutral" className="font-mono-tabular">
                 {hubProfiles.length}
@@ -503,21 +503,80 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   onClick={startAddProfile}
                   disabled={connectPending}
-                  className="tm-pressable inline-flex items-center gap-1 min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 disabled:opacity-50 whitespace-nowrap"
+                  className="tm-pressable inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-[10px] bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] text-xs font-semibold hover:brightness-105 disabled:opacity-50 whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>新增 Hub</span>
                 </button>
               ) : undefined
             }
-            className="pb-3 border-b border-[var(--tm-border-subtle)]"
+            className="pb-2.5 border-b border-[var(--tm-border-subtle)]"
           />
 
-          <ul id="saved-hubs-list" className="space-y-2.5">
+          <ul id="saved-hubs-list" className="space-y-2">
             {hubProfiles.map((profile) => {
               const isActive = profile.id === activeHubProfileId && Boolean(connectionUrl);
               const isEditing = formMode === 'edit' && editingProfileId === profile.id;
               const isConfirmDelete = confirmDeleteId === profile.id;
+              const isCompactSingleActive =
+                hubProfiles.length === 1 && isActive && !isEditing && !showConnectionForm;
+              if (isCompactSingleActive) {
+                return (
+                  <li
+                    key={profile.id}
+                    data-hub-profile-id={profile.id}
+                    className="rounded-[12px] px-3 py-2 border bg-[var(--tm-bg-surface-elevated)] border-[var(--tm-success-soft-border)] shadow-[var(--tm-shadow-panel)] flex items-center justify-between gap-2 flex-wrap"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                      <StatusBeacon tone="success" pulse size="sm" />
+                      <span className="text-[13px] font-semibold text-[var(--tm-text-primary)] truncate">
+                        {profile.name}
+                      </span>
+                      <Badge tone="success" className="shrink-0">
+                        <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>当前已连接</span>
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {onDeleteHubProfile && (
+                        <>
+                          {isConfirmDelete && (
+                            <button
+                              type="button"
+                              disabled={connectPending}
+                              onClick={() => setConfirmDeleteId('')}
+                              className="tm-pop-in tm-pressable inline-flex items-center gap-1 min-h-[40px] px-2.5 py-1.5 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] text-xs font-medium disabled:opacity-50"
+                            >
+                              取消
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={connectPending}
+                            onClick={() => {
+                              if (!isConfirmDelete) {
+                                setConfirmDeleteId(profile.id);
+                                return;
+                              }
+                              setConfirmDeleteId('');
+                              if (editingProfileId === profile.id) cancelFormMode();
+                              onDeleteHubProfile(profile.id);
+                            }}
+                            className={`tm-pressable inline-flex items-center gap-1 min-h-[40px] px-2.5 py-1.5 rounded-[10px] text-xs border disabled:opacity-50 ${
+                              isConfirmDelete
+                                ? 'bg-[var(--tm-danger)] border-transparent text-[var(--tm-text-inverse)] font-semibold'
+                                : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-danger-text)] hover:bg-[var(--tm-danger-soft-bg)] hover:border-[var(--tm-danger-soft-border)]'
+                            }`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>{isConfirmDelete ? '确认删除' : '删除'}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              }
               return (
                 <li
                   key={profile.id}

@@ -230,31 +230,37 @@ function AgDevicePickerDialog({
       onClick={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
-      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%-2rem)] sm:max-w-[440px] max-h-[84dvh] rounded-t-[18px] sm:rounded-[16px] p-0 overflow-hidden overscroll-contain"
+      className="tm-dialog device-picker-sheet mt-auto mb-0 mx-auto w-full max-w-[460px] sm:my-auto sm:w-[calc(100%-2rem)] sm:max-w-[440px] max-h-[84dvh] rounded-t-[22px] sm:rounded-[18px] p-0 overflow-hidden overscroll-contain"
     >
       <div ref={sheetRef} tabIndex={-1} className="flex flex-col max-h-[84dvh] focus:outline-none">
         <div className="shrink-0 border-b border-[var(--tm-border-default)] bg-[var(--tm-bg-dialog-header)]">
           <div
             aria-hidden="true"
-            className="w-9 h-1 rounded-full bg-[var(--tm-border-strong)] mx-auto mt-2.5 sm:hidden"
+            className="w-10 h-1 rounded-full bg-[var(--tm-border-strong)] mx-auto mt-2.5 sm:hidden"
           />
-          <div className="px-5 pt-3 pb-3 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Laptop className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
-                <h2 id="ag-device-picker-title" className="text-base font-bold text-[var(--tm-text-primary)]">
+          <div className="px-4 sm:px-5 pt-3 pb-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span aria-hidden="true" className="tm-icon-badge w-9 h-9 rounded-[11px] shrink-0">
+                <Laptop className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h2
+                  id="ag-device-picker-title"
+                  className="text-[15.5px] font-bold tracking-[-0.015em] text-[var(--tm-text-primary)] leading-snug"
+                >
                   选择 AG 同步主机
                 </h2>
+                <p className="inline-flex items-center gap-1.5 text-xs text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
+                  <StatusBeacon tone={devices.length > 0 ? 'success' : 'muted'} size="sm" />
+                  <span>共 {devices.length} 台主机上报账号池快照</span>
+                </p>
               </div>
-              <p className="text-xs text-[var(--tm-text-muted)] mt-0.5 tabular-nums">
-                共 {devices.length} 台主机上报账号池快照
-              </p>
             </div>
             <button
               type="button"
               aria-label="关闭主机选择"
               onClick={onClose}
-              className="tm-pressable min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] shrink-0"
+              className="tm-pressable min-h-[44px] min-w-[44px] -mr-1.5 rounded-full flex items-center justify-center text-[var(--tm-text-muted)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)] shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -285,15 +291,21 @@ function AgDevicePickerDialog({
                   data-agm-picker-device={dev.deviceId}
                   aria-pressed={isSelected}
                   onClick={() => choose(dev.deviceId)}
-                  className={`tm-pressable w-full text-left rounded-[12px] p-3.5 border ${
+                  className={`tm-pressable w-full text-left rounded-[14px] p-3.5 border ${
                     isSelected
-                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] shadow-[var(--tm-shadow-panel)]'
-                      : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-default)]'
+                      ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] ring-1 ring-[var(--tm-border-accent)] shadow-[var(--tm-shadow-panel)]'
+                      : 'bg-[var(--tm-bg-row)] hover:bg-[var(--tm-bg-row-hover)] border-[var(--tm-border-subtle)] hover:border-[var(--tm-border-default)]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="tm-icon-badge w-9 h-9 rounded-[10px] shrink-0 mt-0.5">
+                      <div
+                        className={`w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                          isSelected
+                            ? 'bg-[var(--tm-bg-surface)]/80 border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)] shadow-[var(--tm-shadow-panel)]'
+                            : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-subtle)] text-[var(--tm-accent-text)]'
+                        }`}
+                      >
                         <Server className="w-4 h-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -302,7 +314,7 @@ function AgDevicePickerDialog({
                             {label}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[var(--tm-text-muted)] truncate mt-0.5">
+                        <p className="text-[11.5px] text-[var(--tm-text-muted)] truncate mt-0.5">
                           <span className="font-mono-tabular">{dev.deviceId}</span>
                           {' · '}
                           {dev.settings.autoRefresh
@@ -317,14 +329,16 @@ function AgDevicePickerDialog({
                         可用 {summary.available}/{summary.total}
                       </Badge>
                       {isSelected && (
-                        <span className="tm-pop-in w-5 h-5 rounded-full bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-accent-soft-border)] flex items-center justify-center text-[var(--tm-accent-text)]">
-                          <Check className="w-3 h-3" />
+                        <span className="tm-pop-in w-5 h-5 rounded-full bg-[var(--tm-accent)] text-[var(--tm-text-inverse)] shadow-[var(--tm-shadow-panel)] flex items-center justify-center">
+                          <Check className="w-3 h-3" strokeWidth={2.5} />
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="mt-2.5 pt-2 border-t border-[var(--tm-border-subtle)] flex items-center justify-between gap-2 text-[11px] tabular-nums flex-wrap">
+                  <div className="tm-feathered-divider my-2.5" aria-hidden="true" />
+
+                  <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {summary.ultra > 0 && (
                         <Badge tone="violet" size="xs">
@@ -627,7 +641,7 @@ function AccountCard({
                   {group.modelsHint && (
                     <span
                       title={group.modelsHint}
-                      className="text-[10px] text-[var(--tm-text-muted)] truncate min-w-0 text-right"
+                      className="text-[11px] text-[var(--tm-text-muted)] truncate min-w-0 text-right"
                     >
                       {group.modelsHint}
                     </span>
@@ -691,7 +705,7 @@ function AccountCard({
                             <span>{cell.resetText}</span>
                           </span>
                           {isSuperseded && (
-                            <Badge tone="warning" size="xs" className="text-[10px] px-1.5 py-0 truncate min-w-0">
+                            <Badge tone="warning" size="xs" className="text-[11px] px-1.5 py-0.5 truncate min-w-0">
                               受5h限制
                             </Badge>
                           )}
@@ -989,12 +1003,12 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
 
   return (
     <div id="ag-manager-view" className="space-y-3">
-      {/* Hero Summary & Bounded Multi-Host Switcher */}
+      {/* Compact Hero Summary & Bounded Multi-Host Switcher */}
       <MotionSection
         stagger={1}
-        className="glass-hero rounded-[16px] p-3.5 space-y-2.5"
+        className="glass-hero rounded-[16px] p-3 space-y-2"
       >
-        <div className="flex items-start justify-between gap-2.5">
+        <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-2.5 min-w-0 flex-1">
             <span className="tm-icon-badge w-8 h-8 rounded-[10px] shrink-0 mt-0.5" aria-hidden="true">
               <Server className="w-4 h-4" />
@@ -1009,7 +1023,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   <span>只读</span>
                 </Badge>
               </div>
-              <p className="text-[11px] text-[var(--tm-text-secondary)] mt-1 truncate">
+              <p className="text-[11px] text-[var(--tm-text-secondary)] mt-0.5 truncate tabular-nums">
                 {activeDevice ? (
                   <>
                     {state.devices.length === 1 && (
@@ -1043,6 +1057,40 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
           </button>
         </div>
 
+        {/* Compact inline telemetry summary pills (replaces tall 5/6-col duplicate button strip) */}
+        {activeDevice && activeDeviceSummary && (
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px] tabular-nums">
+            <Badge tone="neutral" size="xs">
+              总计 <strong className="font-mono-tabular text-[var(--tm-number)]">{counts.total}</strong>
+            </Badge>
+            {activeDeviceSummary.ultra > 0 && (
+              <Badge tone="violet" size="xs">
+                Ultra <strong className="font-mono-tabular">{activeDeviceSummary.ultra}</strong>
+              </Badge>
+            )}
+            {activeDeviceSummary.pro > 0 && (
+              <Badge tone="info" size="xs">
+                Pro <strong className="font-mono-tabular">{activeDeviceSummary.pro}</strong>
+              </Badge>
+            )}
+            {(activeDeviceSummary.plus || 0) > 0 && (
+              <Badge tone="success" size="xs">
+                Plus <strong className="font-mono-tabular">{activeDeviceSummary.plus}</strong>
+              </Badge>
+            )}
+            {activeDeviceSummary.free > 0 && (
+              <Badge tone="neutral" size="xs">
+                Free <strong className="font-mono-tabular">{activeDeviceSummary.free}</strong>
+              </Badge>
+            )}
+            {counts.abnormal > 0 && (
+              <Badge tone="warning" size="xs">
+                异常 <strong className="font-mono-tabular">{counts.abnormal}</strong>
+              </Badge>
+            )}
+          </div>
+        )}
+
         {/* Bounded horizontally-scrollable host pill rail + quick picker trigger */}
         {state.devices.length > 1 && (
           <div className="space-y-1.5 pt-2 border-t border-[var(--tm-border-subtle)] min-w-0">
@@ -1058,10 +1106,10 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   aria-haspopup="dialog"
                   aria-expanded={devicePickerOpen}
                   onClick={() => setDevicePickerOpen(true)}
-                  className="tm-pressable min-h-[36px] px-3 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-[11px] font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 shrink-0"
+                  className="tm-pressable min-h-[40px] px-3 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-accent-soft-bg)] border border-[var(--tm-border-default)] hover:border-[var(--tm-accent-soft-border)] text-xs font-semibold text-[var(--tm-accent-text)] inline-flex items-center gap-1 shrink-0"
                 >
                   <span>切换主机</span>
-                  <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -1101,7 +1149,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                     data-agm-device={dev.deviceId}
                     aria-pressed={isSelected}
                     onClick={() => onFilterChange({ deviceId: dev.deviceId })}
-                    className={`tm-pressable shrink-0 min-h-[38px] max-w-[220px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`tm-pressable shrink-0 min-h-[40px] max-w-[220px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap ${
                       isSelected
                         ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-border-accent)] text-[var(--tm-text-primary)]'
                         : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
@@ -1125,147 +1173,9 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
           </div>
         )}
 
-        {/* Responsive Equalized KPI Telemetry Strip */}
-        {activeDevice && activeDeviceSummary && (
-          <div
-            className={`grid ${(activeDeviceSummary.plus || 0) > 0 ? 'grid-cols-6' : 'grid-cols-5'} gap-1 p-1 rounded-[12px] glass-inset tabular-nums`}
-          >
-            <button
-              type="button"
-              aria-pressed={!hasActiveFilter}
-              onClick={resetFilters}
-              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-                hasActiveFilter
-                  ? 'border-transparent hover:bg-[var(--tm-bg-row-hover)] text-[var(--tm-text-secondary)]'
-                  : 'bg-[var(--tm-selection-bg)] border-[var(--tm-selection-border)] shadow-[var(--tm-seg-indicator-shadow)] text-[var(--tm-selection-text)]'
-              }`}
-            >
-              <div className="text-[15px] font-bold font-display-tabular leading-tight">{counts.total}</div>
-              <div
-                className={`text-[11px] font-medium leading-none mt-0.5 ${
-                  hasActiveFilter ? 'text-[var(--tm-text-muted)]' : 'text-[var(--tm-text-secondary)]'
-                }`}
-              >
-                总计
-              </div>
-            </button>
-            <button
-              type="button"
-              aria-pressed={state.tierFilter === 'ULTRA'}
-              onClick={() =>
-                onFilterChange({ tierFilter: state.tierFilter === 'ULTRA' ? 'all' : 'ULTRA' })
-              }
-              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-                state.tierFilter === 'ULTRA'
-                  ? 'bg-[var(--tm-violet-soft-bg)] border-[var(--tm-violet-soft-border)]'
-                  : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
-              }`}
-            >
-              <div className="text-[15px] font-bold font-display-tabular text-[var(--tm-violet-text)] leading-tight">
-                {activeDeviceSummary.ultra}
-              </div>
-              <div className="text-[11px] text-[var(--tm-violet-text)] font-medium leading-none mt-0.5">
-                Ultra
-              </div>
-            </button>
-            <button
-              type="button"
-              aria-pressed={state.tierFilter === 'PRO'}
-              onClick={() =>
-                onFilterChange({ tierFilter: state.tierFilter === 'PRO' ? 'all' : 'PRO' })
-              }
-              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-                state.tierFilter === 'PRO'
-                  ? 'bg-[var(--tm-info-soft-bg)] border-[var(--tm-info-soft-border)]'
-                  : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
-              }`}
-            >
-              <div className="text-[15px] font-bold font-display-tabular text-[var(--tm-info-text)] leading-tight">
-                {activeDeviceSummary.pro}
-              </div>
-              <div className="text-[11px] text-[var(--tm-info-text)] font-medium leading-none mt-0.5">
-                Pro
-              </div>
-            </button>
-            {(activeDeviceSummary.plus || 0) > 0 && (
-              <button
-                type="button"
-                aria-pressed={state.tierFilter === 'PLUS'}
-                onClick={() =>
-                  onFilterChange({ tierFilter: state.tierFilter === 'PLUS' ? 'all' : 'PLUS' })
-                }
-                className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-                  state.tierFilter === 'PLUS'
-                    ? 'bg-[var(--tm-success-soft-bg)] border-[var(--tm-success-soft-border)]'
-                    : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
-                }`}
-              >
-                <div className="text-[15px] font-bold font-display-tabular text-[var(--tm-success-text)] leading-tight">
-                  {activeDeviceSummary.plus}
-                </div>
-                <div className="text-[11px] text-[var(--tm-success-text)] font-medium leading-none mt-0.5">
-                  Plus
-                </div>
-              </button>
-            )}
-            <button
-              type="button"
-              aria-pressed={state.tierFilter === 'FREE'}
-              onClick={() =>
-                onFilterChange({ tierFilter: state.tierFilter === 'FREE' ? 'all' : 'FREE' })
-              }
-              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-                state.tierFilter === 'FREE'
-                  ? 'bg-[var(--tm-selection-bg)] border-[var(--tm-selection-border)] shadow-[var(--tm-seg-indicator-shadow)]'
-                  : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
-              }`}
-            >
-              <div className="text-[15px] font-bold font-display-tabular text-[var(--tm-text-primary)] leading-tight">
-                {activeDeviceSummary.free}
-              </div>
-              <div className="text-[11px] text-[var(--tm-text-muted)] font-medium leading-none mt-0.5">
-                Free
-              </div>
-            </button>
-            <button
-              type="button"
-              aria-pressed={state.statusFilter === 'abnormal'}
-              onClick={() =>
-                onFilterChange({
-                  statusFilter: state.statusFilter === 'abnormal' ? 'all' : 'abnormal',
-                })
-              }
-              className={`tm-pressable min-h-[42px] rounded-[9px] py-1 px-1 text-center border flex flex-col items-center justify-center ${
-                state.statusFilter === 'abnormal'
-                  ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)]'
-                  : 'border-transparent hover:bg-[var(--tm-bg-row-hover)]'
-              }`}
-            >
-              <div
-                className={`text-[15px] font-bold font-display-tabular leading-tight ${
-                  counts.abnormal > 0
-                    ? 'text-[var(--tm-warning-text)]'
-                    : 'text-[var(--tm-text-subtle)]'
-                }`}
-              >
-                {counts.abnormal}
-              </div>
-              <div
-                className={`text-[11px] font-medium leading-none mt-0.5 ${
-                  counts.abnormal > 0
-                    ? 'text-[var(--tm-warning-text)]'
-                    : 'text-[var(--tm-text-subtle)]'
-                }`}
-              >
-                异常
-              </div>
-            </button>
-          </div>
-        )}
-
         {/* Active client slots spotlight */}
         {activeDeviceSummary && activeDeviceSummary.activeSlots.length > 0 && (
-          <div className="rounded-[11px] glass-inset px-2.5 py-2 flex items-center gap-1.5 min-w-0">
+          <div className="rounded-[11px] glass-inset px-2.5 py-1.5 flex items-center gap-1.5 min-w-0">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--tm-text-muted)] shrink-0">
               <StatusBeacon tone="success" size="sm" pulse />
               <span>当前槽位</span>
@@ -1337,7 +1247,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onFilterChange({ statusFilter: statusKey })}
-                  className={`tm-pressable shrink-0 min-h-[36px] px-3 rounded-full border text-xs font-semibold tabular-nums whitespace-nowrap ${
+                  className={`tm-pressable shrink-0 min-h-[40px] px-3 rounded-full border text-xs font-semibold tabular-nums whitespace-nowrap ${
                     active
                       ? activeTone
                       : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
@@ -1372,7 +1282,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onFilterChange({ tierFilter: tierKey })}
-                  className={`tm-pressable shrink-0 min-h-[36px] px-3 rounded-full border text-xs font-semibold whitespace-nowrap ${
+                  className={`tm-pressable shrink-0 min-h-[40px] px-3 rounded-full border text-xs font-semibold whitespace-nowrap ${
                     active
                       ? 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                       : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)] hover:bg-[var(--tm-bg-control-hover)]'
@@ -1398,7 +1308,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="tm-pressable inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-[11px] font-semibold text-[var(--tm-accent-text)]"
+                className="tm-pressable inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-[10px] bg-[var(--tm-bg-control)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-accent-text)]"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>重置筛选</span>
@@ -1411,7 +1321,7 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
               type="button"
               aria-pressed={hideClaudeGpt}
               onClick={toggleHideClaudeGpt}
-              className={`tm-pressable min-h-[36px] px-2.5 rounded-[10px] border text-[11px] font-semibold ${
+              className={`tm-pressable min-h-[40px] px-3 rounded-[10px] border text-xs font-semibold ${
                 hideClaudeGpt
                   ? 'bg-[var(--tm-warning-soft-bg)] border-[var(--tm-warning-soft-border)] text-[var(--tm-warning-text)]'
                   : 'bg-[var(--tm-bg-control)] border-[var(--tm-border-default)] text-[var(--tm-text-secondary)] hover:text-[var(--tm-text-primary)]'
@@ -1419,19 +1329,25 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
             >
               {hideClaudeGpt ? '显示 Claude' : '隐藏 Claude'}
             </button>
-            <select
-              aria-label="账号排序"
-              value={sortBy}
-              onChange={(ev) => setSortBy(ev.target.value as AgAccountSortId)}
-              className="min-h-[36px] px-2.5 rounded-[10px] bg-[var(--tm-bg-control)] border border-[var(--tm-border-default)] text-xs font-semibold text-[var(--tm-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--tm-border-accent)]"
-            >
-              <option value="default">默认排序</option>
-              <option value="quota">综合配额</option>
-              <option value="gemini5h">Gemini 5h</option>
-              <option value="geminiWeekly">Gemini 周配额</option>
-              <option value="claude5h">Claude 5h</option>
-              <option value="claudeWeekly">Claude 周配额</option>
-            </select>
+            <div className="relative inline-flex items-center">
+              <select
+                aria-label="账号排序"
+                value={sortBy}
+                onChange={(ev) => setSortBy(ev.target.value as AgAccountSortId)}
+                className="appearance-none min-h-[40px] pl-3 pr-7 rounded-[10px] glass-select text-xs font-semibold text-[var(--tm-text-primary)] focus:outline-none focus:border-[var(--tm-border-accent)]"
+              >
+                <option value="default">默认排序</option>
+                <option value="quota">综合配额</option>
+                <option value="gemini5h">Gemini 5h</option>
+                <option value="geminiWeekly">Gemini 周配额</option>
+                <option value="claude5h">Claude 5h</option>
+                <option value="claudeWeekly">Claude 周配额</option>
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="w-3.5 h-3.5 text-[var(--tm-text-muted)] pointer-events-none absolute right-2"
+              />
+            </div>
           </div>
         </div>
       </MotionSection>
@@ -1445,7 +1361,26 @@ export const AntigravityManagerView: React.FC<AntigravityManagerViewProps> = ({
         </InlineAlert>
       )}
 
-      {sortedAccounts.length > 0 ? (
+      {state.loading && sortedAccounts.length === 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 tm-enter-fade" aria-busy="true">
+          {[0, 1].map((idx) => (
+            <div key={idx} className="glass-panel rounded-[16px] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="tm-skeleton h-4 w-44 rounded-md" />
+                <div className="tm-skeleton h-9 w-9 rounded-[10px]" />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="tm-skeleton h-5 w-14 rounded-full" />
+                <div className="tm-skeleton h-5 w-16 rounded-full" />
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-[var(--tm-border-subtle)]">
+                <div className="tm-skeleton h-16 rounded-[11px]" />
+                <div className="tm-skeleton h-16 rounded-[11px]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : sortedAccounts.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {sortedAccounts.map((account, idx) => (
             <AccountCard

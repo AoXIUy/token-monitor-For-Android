@@ -63,7 +63,9 @@ export function AppUpdateCard({ state, onSimulateCheck, onSimulateAutoToggle }: 
         }
         title="软件更新"
         subtitle={
-          <span className="tabular-nums">当前版本 {state.currentVersion || '—'}</span>
+          <span className="tabular-nums">
+            当前版本 <span className="font-mono-tabular font-medium text-[var(--tm-text-secondary)]">{state.currentVersion || '—'}</span>
+          </span>
         }
         badge={state.available ? <Badge tone="success" dot>可更新</Badge> : undefined}
         action={
@@ -126,7 +128,7 @@ export function AppUpdateCard({ state, onSimulateCheck, onSimulateAutoToggle }: 
           </p>
           {state.checkedAt > 0 && (
             <p className="text-[11.5px] text-[var(--tm-text-muted)] tabular-nums">
-              上次检查 {formatFullTime(state.checkedAt)}
+              上次检查 <span className="font-mono-tabular">{formatFullTime(state.checkedAt)}</span>
             </p>
           )}
         </div>
