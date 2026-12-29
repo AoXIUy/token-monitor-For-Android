@@ -23,7 +23,7 @@ public final class UsageWidgetRefreshService extends JobService {
     static void schedule(Context context) {
         if (!UsageWidgetProvider.hasAnyWidgets(context) || new ConnectionStore(context).binding().isEmpty()) return;
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
-        // Coalesce taps/system updates rather than cancelling an in-flight read.
+        // Coalesce system updates rather than cancelling an in-flight read.
         if (scheduler.getPendingJob(JOB_ID) != null) return;
         scheduler.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(context, UsageWidgetRefreshService.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(0).build());

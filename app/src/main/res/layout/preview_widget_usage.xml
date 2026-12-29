@@ -4,225 +4,129 @@
     tools:ignore="HardcodedText"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@drawable/widget_background"
+    android:orientation="vertical"
     android:paddingHorizontal="12dp"
-    android:paddingVertical="8dp">
+    android:paddingVertical="9dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:gravity="center_vertical"
+        android:layout_height="20dp"
         android:baselineAligned="false"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
+
         <TextView
-            android:includeFontPadding="false"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center_vertical|start"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.08"
+            android:maxLines="1"
             android:text="@string/widget_brand"
             android:textColor="#B7EAD4"
             android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.10"
-            android:maxLines="1"
-            android:ellipsize="end" />
-        <LinearLayout
+            android:textStyle="bold" />
+
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:layout_marginStart="6dp"
-            android:minWidth="60dp"
-            android:paddingHorizontal="9dp"
-            android:background="@drawable/widget_button"
+            android:background="@drawable/widget_status_pill"
+            android:fontFeatureSettings="tnum"
             android:gravity="center"
-            android:orientation="horizontal">
-            <ImageView
-                android:layout_width="13dp"
-                android:layout_height="13dp"
-                android:src="@drawable/widget_refresh"
-                android:importantForAccessibility="no" />
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="@string/widget_refresh"
-                android:textColor="#9CD1F9"
-                android:textSize="11sp"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:importantForAccessibility="no" />
-        </LinearLayout>
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:text="04-18 · 今日用量"
+            android:textColor="#C7D1DC"
+            android:textSize="11sp" />
     </LinearLayout>
-
-    <TextView
-        android:includeFontPadding="false"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="04-18 · 今日用量"
-        android:textColor="#9AA5B4"
-        android:textSize="11sp"
-        android:maxLines="1"
-        android:ellipsize="end" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:minHeight="34dp"
-        android:gravity="center_vertical"
         android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:minHeight="36dp"
         android:orientation="horizontal">
+
         <TextView
-            android:id="@+id/preview_tokens"
-            android:includeFontPadding="false"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:gravity="center_vertical|start"
-            android:text="1.84M"
-            android:textColor="#F3FBF7"
-            android:textSize="30sp"
-            android:textStyle="bold"
+            android:autoSizeMaxTextSize="32sp"
+            android:autoSizeMinTextSize="16sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
             android:fontFamily="sans-serif-medium"
             android:fontFeatureSettings="tnum"
-            android:maxLines="1"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="15sp"
-            android:autoSizeMaxTextSize="30sp"
-            android:autoSizeStepGranularity="1sp" />
-        <TextView
+            android:gravity="center_vertical|start"
             android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="1.84M"
+            android:textColor="#F3FBF7"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:includeFontPadding="false"
+            android:maxLines="1"
             android:text="@string/widget_tokens_unit"
             android:textColor="#9AA5B4"
-            android:textSize="11sp"
-            android:maxLines="1" />
+            android:textSize="11sp" />
     </LinearLayout>
+
+    <ProgressBar
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginBottom="7dp"
+        android:importantForAccessibility="no"
+        android:max="100"
+        android:progress="72"
+        android:progressDrawable="@drawable/widget_progress_mint" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
         android:background="@drawable/widget_inset_box"
-        android:paddingHorizontal="9dp"
-        android:paddingVertical="5dp"
+        android:baselineAligned="false"
         android:orientation="horizontal"
-        android:baselineAligned="false">
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingStart="0dp"
-            android:paddingEnd="4dp"
-            android:orientation="vertical">
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="match_parent"
-                android:layout_height="16dp"
-                android:gravity="center_vertical|start"
-                android:text="@string/widget_cost"
-                android:textColor="#9AA5B4"
-                android:textSize="11sp"
-                android:maxLines="1"
-                android:ellipsize="end" />
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="match_parent"
-                android:layout_height="20dp"
-                android:layout_marginTop="2dp"
-                android:gravity="center_vertical|start"
-                android:text="$4.62"
-                android:textColor="#EEF5FB"
-                android:textSize="14sp"
-                android:fontFamily="sans-serif-medium"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="1" />
+        android:paddingHorizontal="9dp"
+        android:paddingVertical="6dp">
+
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="0dp" android:paddingEnd="4dp">
+            <TextView android:layout_width="match_parent" android:layout_height="16dp" android:ellipsize="end" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_cost" android:textColor="#9AA5B4" android:textSize="11sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="20dp" android:layout_marginTop="2dp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="$4.62" android:textColor="#EEF5FB" android:textSize="14sp" />
         </LinearLayout>
-        <FrameLayout
-            android:layout_width="1dp"
-            android:layout_height="match_parent"
-            android:layout_marginVertical="2dp"
-            android:background="#242C38"
-            android:importantForAccessibility="no" />
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingStart="5dp"
-            android:paddingEnd="4dp"
-            android:orientation="vertical">
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="match_parent"
-                android:layout_height="16dp"
-                android:gravity="center_vertical|start"
-                android:text="@string/widget_cache_short"
-                android:textColor="#9AA5B4"
-                android:textSize="11sp"
-                android:maxLines="1"
-                android:ellipsize="end" />
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="match_parent"
-                android:layout_height="20dp"
-                android:layout_marginTop="2dp"
-                android:gravity="center_vertical|start"
-                android:text="72.4%"
-                android:textColor="#B7EAD4"
-                android:textSize="14sp"
-                android:fontFamily="sans-serif-medium"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="1" />
+        <FrameLayout android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginVertical="2dp" android:background="#242C38" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="5dp" android:paddingEnd="4dp">
+            <TextView android:layout_width="match_parent" android:layout_height="16dp" android:ellipsize="end" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_cache_short" android:textColor="#9AA5B4" android:textSize="11sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="20dp" android:layout_marginTop="2dp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="72.4%" android:textColor="#B7EAD4" android:textSize="14sp" />
         </LinearLayout>
-        <FrameLayout
-            android:layout_width="1dp"
-            android:layout_height="match_parent"
-            android:layout_marginVertical="2dp"
-            android:background="#242C38"
-            android:importantForAccessibility="no" />
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingStart="5dp"
-            android:paddingEnd="0dp"
-            android:orientation="vertical">
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="match_parent"
-                android:layout_height="16dp"
-                android:gravity="center_vertical|start"
-                android:text="@string/widget_devices_short"
-                android:textColor="#9AA5B4"
-                android:textSize="11sp"
-                android:maxLines="1"
-                android:ellipsize="end" />
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="match_parent"
-                android:layout_height="20dp"
-                android:layout_marginTop="2dp"
-                android:gravity="center_vertical|start"
-                android:text="2 / 3"
-                android:textColor="#73BDF5"
-                android:textSize="14sp"
-                android:fontFamily="sans-serif-medium"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="1" />
+        <FrameLayout android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginVertical="2dp" android:background="#242C38" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="5dp" android:paddingEnd="0dp">
+            <TextView android:layout_width="match_parent" android:layout_height="16dp" android:ellipsize="end" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_devices_short" android:textColor="#9AA5B4" android:textSize="11sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="20dp" android:layout_marginTop="2dp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="2 / 3" android:textColor="#73BDF5" android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 
     <TextView
-        android:includeFontPadding="false"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="4dp"
+        android:layout_height="17dp"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center_vertical|start"
+        android:includeFontPadding="false"
+        android:maxLines="1"
         android:text="上次读取 · 04-18 14:20"
         android:textColor="#9AA5B4"
-        android:textSize="11sp"
-        android:maxLines="1"
-        android:ellipsize="end" />
+        android:textSize="11sp" />
 </LinearLayout>

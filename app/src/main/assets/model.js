@@ -1479,6 +1479,56 @@
       sevenDayTokens: week.length ? week.reduce((sum, [, tokens]) => sum + tokens, 0) : null,
       peakDayTokens: recent.length ? Math.max(...recent.map(([, tokens]) => tokens)) : null };
   }
+  function widgetTrend(stats, fetchedAt) {
+    const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+    const emptyBars = Array.from({ length: 7 }, (_, i) => ({
+      dayLabel: i === 6 ? '今' : '—', recorded: false, heightPct: 0, tokens: null, isToday: i === 6,
+    }));
+    const empty = {
+      recentDays: 0, sevenDayDays: 0, sevenDayTokens: null,
+      peakDayTokens: null, sevenDayPeakTokens: null, sevenDayAvgTokens: null, bars: emptyBars,
+    };
+    if (!Number.isFinite(fetchedAt) || fetchedAt <= 0) return empty;
+    const date = new Date(fetchedAt);
+    if (!Number.isFinite(date.getTime())) return empty;
+    const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const end = Date.parse(`${today}T00:00:00Z`);
+    const days = new Map();
+    for (const row of stats?.historyPreview?.daily || []) {
+      if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) continue;
+      const at = Date.parse(`${row.date}T00:00:00Z`);
+      if (!Number.isFinite(at) || new Date(at).toISOString().slice(0, 10) !== row.date
+        || at < end - 13 * 86400000 || at > end
+        || typeof row.tokens !== 'number' || !Number.isFinite(row.tokens) || row.tokens < 0) continue;
+      days.set(row.date, Math.max(days.get(row.date) ?? 0, row.tokens));
+    }
+    const recent = [...days.entries()];
+    const week = recent.filter(([key]) => Date.parse(`${key}T00:00:00Z`) >= end - 6 * 86400000);
+    const sevenDayTokens = week.length ? week.reduce((sum, [, tokens]) => sum + tokens, 0) : null;
+    const peakDayTokens = recent.length ? Math.max(...recent.map(([, tokens]) => tokens)) : null;
+    const sevenDayPeakTokens = week.length ? Math.max(...week.map(([, tokens]) => tokens)) : null;
+    const sevenDayAvgTokens = week.length ? sevenDayTokens / week.length : null;
+    const bars = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const slotMs = end - offset * 86400000;
+      const slotDate = new Date(slotMs);
+      const key = slotDate.toISOString().slice(0, 10);
+      const isToday = offset === 0;
+      const recorded = days.has(key);
+      const tokens = recorded ? days.get(key) : null;
+      const heightPct = recorded && tokens > 0 && sevenDayPeakTokens > 0
+        ? Math.max(8, Math.min(100, Math.round((tokens / sevenDayPeakTokens) * 100)))
+        : 0;
+      bars.push({
+        dayLabel: isToday ? '今' : dayNames[slotDate.getUTCDay()],
+        recorded, heightPct, tokens, isToday,
+      });
+    }
+    return {
+      recentDays: recent.length, sevenDayDays: week.length,
+      sevenDayTokens, peakDayTokens, sevenDayPeakTokens, sevenDayAvgTokens, bars,
+    };
+  }
   function components(period) {
     if (period?.capabilities?.tokenComponents !== true) return null;
     const total = count(period.totalTokens);
@@ -1635,5 +1685,5 @@
     const minor = latestMinor !== null ? latestMinor : numeric(row.amountMinor);
     return minor === null ? null : minor / 100;
   }
-  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, resolveAllTimeProjects, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, sessionToolSubtotal, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, soleAccountTitle, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, limitWarning, quotaTrendBounds, daily, activityDays, widgetHistory, components, subscriptionAmount, subscriptionPresentation };
+  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, resolveAllTimeProjects, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, sessionToolSubtotal, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, soleAccountTitle, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, limitWarning, quotaTrendBounds, daily, activityDays, widgetHistory, widgetTrend, components, subscriptionAmount, subscriptionPresentation };
 });

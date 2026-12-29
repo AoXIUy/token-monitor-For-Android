@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_card"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:paddingHorizontal="11dp"
+    android:paddingVertical="8dp">
+
+    <LinearLayout
+        android:id="@+id/widget_trend_header"
+        android:layout_width="match_parent"
+        android:layout_height="20dp"
+        android:layout_alignParentTop="true"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="11sp"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:ellipsize="end"
+            android:gravity="center_vertical|start"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.04"
+            android:maxLines="1"
+            android:text="@string/widget_brand_trend"
+            android:textColor="#B7EAD4"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_trend_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:autoSizeMaxTextSize="10sp"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:background="@drawable/widget_status_pill"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingHorizontal="7dp"
+            android:textColor="#C7D1DC"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@+id/widget_updated"
+        android:layout_below="@id/widget_trend_header"
+        android:layout_marginTop="5dp"
+        android:layout_marginBottom="4dp">
+
+        <RelativeLayout
+            android:id="@+id/widget_trend_summary"
+            android:layout_width="88dp"
+            android:layout_height="match_parent"
+            android:layout_alignParentStart="true"
+            android:paddingStart="0dp"
+            android:paddingEnd="6dp">
+
+            <TextView
+                android:id="@+id/widget_seven_day_label"
+                android:layout_width="match_parent"
+                android:layout_height="15dp"
+                android:layout_alignParentTop="true"
+                android:autoSizeMaxTextSize="10sp"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:ellipsize="end"
+                android:gravity="center_vertical|start"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_seven_day"
+                android:textColor="#9AA5B4"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:id="@+id/widget_trend_sub_metrics"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_seven_day_avg"
+                    android:layout_width="match_parent"
+                    android:layout_height="15dp"
+                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="7sp"
+                    android:autoSizeStepGranularity="1sp"
+                    android:autoSizeTextType="uniform"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center_vertical|start"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/widget_placeholder"
+                    android:textColor="#73BDF5"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/widget_trend_today"
+                    android:layout_width="match_parent"
+                    android:layout_height="15dp"
+                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="7sp"
+                    android:autoSizeStepGranularity="1sp"
+                    android:autoSizeTextType="uniform"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center_vertical|start"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/widget_placeholder"
+                    android:textColor="#B7EAD4"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widget_seven_day_tokens"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_above="@id/widget_trend_sub_metrics"
+                android:layout_below="@id/widget_seven_day_label"
+                android:autoSizeMaxTextSize="21sp"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center_vertical|start"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_placeholder"
+                android:textColor="#F3FBF7"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </RelativeLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_toEndOf="@id/widget_trend_summary"
+            android:background="@drawable/widget_inset_box"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="5dp">
+
+            <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <TextView android:id="@+id/widget_trend_day_0" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <ProgressBar android:id="@+id/widget_trend_bar_0" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_0" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
+            </RelativeLayout>
+            <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <TextView android:id="@+id/widget_trend_day_1" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <ProgressBar android:id="@+id/widget_trend_bar_1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_1" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
+            </RelativeLayout>
+            <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <TextView android:id="@+id/widget_trend_day_2" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <ProgressBar android:id="@+id/widget_trend_bar_2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_2" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
+            </RelativeLayout>
+            <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <TextView android:id="@+id/widget_trend_day_3" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <ProgressBar android:id="@+id/widget_trend_bar_3" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_3" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
+            </RelativeLayout>
+            <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <TextView android:id="@+id/widget_trend_day_4" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <ProgressBar android:id="@+id/widget_trend_bar_4" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_4" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
+            </RelativeLayout>
+            <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <TextView android:id="@+id/widget_trend_day_5" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#9AA5B4" android:textSize="11sp" />
+                <ProgressBar android:id="@+id/widget_trend_bar_5" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_5" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_sky" />
+            </RelativeLayout>
+            <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <TextView android:id="@+id/widget_trend_day_6" android:layout_width="match_parent" android:layout_height="14dp" android:layout_alignParentBottom="true" android:autoSizeMaxTextSize="9sp" android:autoSizeMinTextSize="7sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="@string/widget_placeholder" android:textColor="#B7EAD4" android:textSize="11sp" android:textStyle="bold" />
+                <ProgressBar android:id="@+id/widget_trend_bar_6" style="?android:attr/progressBarStyleHorizontal" android:layout_width="10dp" android:layout_height="match_parent" android:layout_above="@id/widget_trend_day_6" android:layout_centerHorizontal="true" android:layout_marginBottom="3dp" android:importantForAccessibility="no" android:max="100" android:progress="0" android:progressDrawable="@drawable/widget_vbar_mint" />
+            </RelativeLayout>
+        </LinearLayout>
+    </RelativeLayout>
+
+    <TextView
+        android:id="@+id/widget_updated"
+        android:layout_width="match_parent"
+        android:layout_height="17dp"
+        android:layout_alignParentBottom="true"
+        android:autoSizeMaxTextSize="11sp"
+        android:autoSizeMinTextSize="7sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center_vertical|start"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="@string/widget_connect"
+        android:textColor="#9AA5B4"
+        android:textSize="11sp" />
+</RelativeLayout>

@@ -3,82 +3,54 @@
     android:id="@+id/widget_card"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@drawable/widget_background"
+    android:orientation="vertical"
     android:paddingHorizontal="12dp"
     android:paddingVertical="8dp">
 
-    <RelativeLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="28dp">
-        <LinearLayout
-            android:id="@+id/widget_refresh"
+        android:layout_height="20dp"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_quota_brand"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_alignParentEnd="true"
-            android:layout_marginStart="4dp"
-            android:minWidth="54dp"
-            android:paddingHorizontal="7dp"
-            android:background="@drawable/widget_button"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:contentDescription="@string/widget_refresh_description">
-            <ImageView
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:src="@drawable/widget_refresh"
-                android:importantForAccessibility="no" />
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="3dp"
-                android:text="@string/widget_refresh"
-                android:textColor="#9CD1F9"
-                android:textSize="11sp"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:importantForAccessibility="no" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
+            android:autoSizeMaxTextSize="11sp"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center_vertical|start"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.02"
+            android:maxLines="1"
+            android:text="@string/widget_quota_short_title"
+            android:textColor="#B7EAD4"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_quota_headline"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_alignParentStart="true"
-            android:layout_toStartOf="@id/widget_refresh"
-            android:gravity="center_vertical"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-            <TextView
-                android:id="@+id/widget_quota_brand"
-                android:includeFontPadding="false"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/widget_quota_short_title"
-                android:textColor="#B7EAD4"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.02"
-                android:maxLines="1" />
-            <TextView
-                android:id="@+id/widget_quota_headline"
-                android:includeFontPadding="false"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginStart="4dp"
-                android:gravity="center_vertical|start"
-                android:text="@string/widget_placeholder"
-                android:textColor="#B7EAD4"
-                android:textSize="11sp"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="1"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="7sp"
-                android:autoSizeMaxTextSize="11sp"
-                android:autoSizeStepGranularity="1sp"
-                android:ellipsize="end" />
-        </LinearLayout>
-    </RelativeLayout>
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="10sp"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center_vertical|end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_placeholder"
+            android:textColor="#B7EAD4"
+            android:textSize="11sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -89,9 +61,9 @@
 
         <TextView
             android:id="@+id/widget_quota_empty"
-            android:includeFontPadding="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:includeFontPadding="false"
             android:text="@string/widget_quota_empty"
             android:textColor="#9AA5B4"
             android:textSize="12sp"
@@ -102,130 +74,194 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/widget_inset_box"
+            android:orientation="vertical"
             android:paddingHorizontal="9dp"
-            android:paddingVertical="5dp"
-            android:orientation="vertical">
+            android:paddingVertical="6dp">
+
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
+                android:layout_height="17dp"
                 android:baselineAligned="false"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
+
                 <TextView
                     android:id="@+id/widget_quota_1_label"
-                    android:includeFontPadding="false"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
+                    android:autoSizeMaxTextSize="11sp"
+                    android:autoSizeMinTextSize="7sp"
+                    android:autoSizeStepGranularity="1sp"
+                    android:autoSizeTextType="uniform"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical|start"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_placeholder"
                     android:textColor="#EEF5FB"
-                    android:textSize="11sp"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
+                    android:textSize="11sp" />
+
                 <TextView
                     android:id="@+id/widget_quota_1_value"
-                    android:includeFontPadding="false"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="6dp"
+                    android:autoSizeMaxTextSize="11sp"
+                    android:autoSizeMinTextSize="7sp"
+                    android:autoSizeStepGranularity="1sp"
+                    android:autoSizeTextType="uniform"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center_vertical|end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_placeholder"
                     android:textColor="#73BDF5"
                     android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:fontFeatureSettings="tnum"
-                    android:maxLines="1" />
+                    android:textStyle="bold" />
             </LinearLayout>
+
             <ProgressBar
                 android:id="@+id/widget_quota_1_bar"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
                 android:layout_height="5dp"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="5dp"
+                android:importantForAccessibility="no"
                 android:max="100"
                 android:progress="0"
                 android:progressDrawable="@drawable/widget_progress_sky" />
+
             <ProgressBar
                 android:id="@+id/widget_quota_1_bar_warn"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
                 android:layout_height="5dp"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="5dp"
+                android:importantForAccessibility="no"
                 android:max="100"
                 android:progress="0"
-                android:visibility="gone"
-                android:progressDrawable="@drawable/widget_progress_warn" />
+                android:progressDrawable="@drawable/widget_progress_warn"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/widget_quota_1_bar_danger"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="5dp"
+                android:layout_marginTop="5dp"
+                android:importantForAccessibility="no"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/widget_progress_danger"
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/widget_quota_row_2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/widget_inset_box"
+            android:orientation="vertical"
             android:paddingHorizontal="9dp"
-            android:paddingVertical="5dp"
-            android:orientation="vertical">
+            android:paddingVertical="6dp">
+
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
+                android:layout_height="17dp"
                 android:baselineAligned="false"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
+
                 <TextView
                     android:id="@+id/widget_quota_2_label"
-                    android:includeFontPadding="false"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
+                    android:autoSizeMaxTextSize="11sp"
+                    android:autoSizeMinTextSize="7sp"
+                    android:autoSizeStepGranularity="1sp"
+                    android:autoSizeTextType="uniform"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical|start"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_placeholder"
                     android:textColor="#EEF5FB"
-                    android:textSize="11sp"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
+                    android:textSize="11sp" />
+
                 <TextView
                     android:id="@+id/widget_quota_2_value"
-                    android:includeFontPadding="false"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="6dp"
+                    android:autoSizeMaxTextSize="11sp"
+                    android:autoSizeMinTextSize="7sp"
+                    android:autoSizeStepGranularity="1sp"
+                    android:autoSizeTextType="uniform"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center_vertical|end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:text="@string/widget_placeholder"
                     android:textColor="#73BDF5"
                     android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:fontFeatureSettings="tnum"
-                    android:maxLines="1" />
+                    android:textStyle="bold" />
             </LinearLayout>
+
             <ProgressBar
                 android:id="@+id/widget_quota_2_bar"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
                 android:layout_height="5dp"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="5dp"
+                android:importantForAccessibility="no"
                 android:max="100"
                 android:progress="0"
                 android:progressDrawable="@drawable/widget_progress_sky" />
+
             <ProgressBar
                 android:id="@+id/widget_quota_2_bar_warn"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
                 android:layout_height="5dp"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="5dp"
+                android:importantForAccessibility="no"
                 android:max="100"
                 android:progress="0"
-                android:visibility="gone"
-                android:progressDrawable="@drawable/widget_progress_warn" />
+                android:progressDrawable="@drawable/widget_progress_warn"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/widget_quota_2_bar_danger"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="5dp"
+                android:layout_marginTop="5dp"
+                android:importantForAccessibility="no"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/widget_progress_danger"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
     <TextView
         android:id="@+id/widget_updated"
-        android:includeFontPadding="false"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="3dp"
+        android:layout_height="17dp"
+        android:layout_marginTop="4dp"
+        android:autoSizeMaxTextSize="11sp"
+        android:autoSizeMinTextSize="7sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center_vertical|start"
+        android:includeFontPadding="false"
+        android:maxLines="1"
         android:text="@string/widget_connect"
         android:textColor="#9AA5B4"
-        android:textSize="11sp"
-        android:maxLines="1"
-        android:ellipsize="end" />
+        android:textSize="11sp" />
 </LinearLayout>

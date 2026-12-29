@@ -4,79 +4,44 @@
     tools:ignore="HardcodedText"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@drawable/widget_background"
+    android:orientation="vertical"
     android:paddingHorizontal="12dp"
     android:paddingVertical="8dp">
 
-    <RelativeLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="28dp">
-        <LinearLayout
-            android:id="@+id/preview_quota_refresh"
+        android:layout_height="20dp"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_alignParentEnd="true"
-            android:layout_marginStart="4dp"
-            android:minWidth="54dp"
-            android:paddingHorizontal="7dp"
-            android:background="@drawable/widget_button"
-            android:gravity="center"
-            android:orientation="horizontal">
-            <ImageView
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:src="@drawable/widget_refresh"
-                android:importantForAccessibility="no" />
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="3dp"
-                android:text="@string/widget_refresh"
-                android:textColor="#9CD1F9"
-                android:textSize="11sp"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:importantForAccessibility="no" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
+            android:gravity="center_vertical|start"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.02"
+            android:maxLines="1"
+            android:text="@string/widget_quota_short_title"
+            android:textColor="#B7EAD4"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_alignParentStart="true"
-            android:layout_toStartOf="@id/preview_quota_refresh"
-            android:gravity="center_vertical"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/widget_quota_short_title"
-                android:textColor="#B7EAD4"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.02"
-                android:maxLines="1" />
-            <TextView
-                android:includeFontPadding="false"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginStart="4dp"
-                android:gravity="center_vertical|start"
-                android:text="正常 2/3 · 关注 1"
-                android:textColor="#F1D973"
-                android:textSize="11sp"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="1"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="7sp"
-                android:autoSizeMaxTextSize="11sp"
-                android:autoSizeStepGranularity="1sp"
-                android:ellipsize="end" />
-        </LinearLayout>
-    </RelativeLayout>
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center_vertical|end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="正常 2/3 · 关注 1"
+            android:textColor="#F1D973"
+            android:textSize="11sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -89,102 +54,42 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/widget_inset_box"
+            android:orientation="vertical"
             android:paddingHorizontal="9dp"
-            android:paddingVertical="5dp"
-            android:orientation="vertical">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-                <TextView
-                    android:includeFontPadding="false"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Claude · 会话"
-                    android:textColor="#EEF5FB"
-                    android:textSize="11sp"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
-                <TextView
-                    android:includeFontPadding="false"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="38% 已用"
-                    android:textColor="#73BDF5"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:fontFeatureSettings="tnum"
-                    android:maxLines="1" />
+            android:paddingVertical="6dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="17dp" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="end" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="Claude · 会话" android:textColor="#EEF5FB" android:textSize="11sp" />
+                <TextView android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:fontFeatureSettings="tnum" android:gravity="center_vertical|end" android:includeFontPadding="false" android:maxLines="1" android:text="38% 已用" android:textColor="#73BDF5" android:textSize="11sp" android:textStyle="bold" />
             </LinearLayout>
-            <ProgressBar
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="5dp"
-                android:layout_marginTop="4dp"
-                android:max="100"
-                android:progress="38"
-                android:progressDrawable="@drawable/widget_progress_sky" />
+            <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:importantForAccessibility="no" android:max="100" android:progress="38" android:progressDrawable="@drawable/widget_progress_sky" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/widget_inset_box"
+            android:orientation="vertical"
             android:paddingHorizontal="9dp"
-            android:paddingVertical="5dp"
-            android:orientation="vertical">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-                <TextView
-                    android:includeFontPadding="false"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Codex · 周度"
-                    android:textColor="#EEF5FB"
-                    android:textSize="11sp"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
-                <TextView
-                    android:includeFontPadding="false"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="88% 已用"
-                    android:textColor="#F1D973"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:fontFeatureSettings="tnum"
-                    android:maxLines="1" />
+            android:paddingVertical="6dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="17dp" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="end" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="Codex · 周度" android:textColor="#EEF5FB" android:textSize="11sp" />
+                <TextView android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:fontFeatureSettings="tnum" android:gravity="center_vertical|end" android:includeFontPadding="false" android:maxLines="1" android:text="88% 已用" android:textColor="#F1D973" android:textSize="11sp" android:textStyle="bold" />
             </LinearLayout>
-            <ProgressBar
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="5dp"
-                android:layout_marginTop="4dp"
-                android:max="100"
-                android:progress="88"
-                android:progressDrawable="@drawable/widget_progress_warn" />
+            <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:importantForAccessibility="no" android:max="100" android:progress="88" android:progressDrawable="@drawable/widget_progress_warn" />
         </LinearLayout>
     </LinearLayout>
 
     <TextView
-        android:includeFontPadding="false"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="3dp"
+        android:layout_height="17dp"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center_vertical|start"
+        android:includeFontPadding="false"
+        android:maxLines="1"
         android:text="上次读取 · 04-18 14:20"
         android:textColor="#9AA5B4"
-        android:textSize="11sp"
-        android:maxLines="1"
-        android:ellipsize="end" />
+        android:textSize="11sp" />
 </LinearLayout>

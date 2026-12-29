@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="HardcodedText"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="20dp"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center_vertical|start"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.04"
+            android:maxLines="1"
+            android:text="@string/widget_brand_tools"
+            android:textColor="#B7EAD4"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_status_pill"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingHorizontal="7dp"
+            android:text="04-18 · 4.3M"
+            android:textColor="#C7D1DC"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="5dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_inset_box"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingHorizontal="9dp"
+        android:paddingVertical="6dp">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="16dp" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="end" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="Claude" android:textColor="#EEF5FB" android:textSize="11sp" />
+                <TextView android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:fontFeatureSettings="tnum" android:gravity="center_vertical|end" android:includeFontPadding="false" android:maxLines="1" android:text="1.9M · 45%" android:textColor="#B7EAD4" android:textSize="11sp" android:textStyle="bold" />
+            </LinearLayout>
+            <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="3dp" android:importantForAccessibility="no" android:max="100" android:progress="45" android:progressDrawable="@drawable/widget_progress_mint" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="16dp" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="end" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="Antigravity" android:textColor="#EEF5FB" android:textSize="11sp" />
+                <TextView android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:fontFeatureSettings="tnum" android:gravity="center_vertical|end" android:includeFontPadding="false" android:maxLines="1" android:text="1.3M · 30%" android:textColor="#73BDF5" android:textSize="11sp" android:textStyle="bold" />
+            </LinearLayout>
+            <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="3dp" android:importantForAccessibility="no" android:max="100" android:progress="30" android:progressDrawable="@drawable/widget_progress_sky" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="16dp" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="end" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="Codex" android:textColor="#EEF5FB" android:textSize="11sp" />
+                <TextView android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:fontFeatureSettings="tnum" android:gravity="center_vertical|end" android:includeFontPadding="false" android:maxLines="1" android:text="680K · 16%" android:textColor="#B394F4" android:textSize="11sp" android:textStyle="bold" />
+            </LinearLayout>
+            <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="3dp" android:importantForAccessibility="no" android:max="100" android:progress="16" android:progressDrawable="@drawable/widget_progress_violet" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="17dp"
+        android:layout_marginTop="4dp"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="end" android:fontFeatureSettings="tnum" android:gravity="center_vertical|start" android:includeFontPadding="false" android:maxLines="1" android:text="上次读取 · 04-18 14:20" android:textColor="#9AA5B4" android:textSize="11sp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:fontFeatureSettings="tnum" android:gravity="center_vertical|end" android:includeFontPadding="false" android:maxLines="1" android:text="缓存 66.3%" android:textColor="#B7EAD4" android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>

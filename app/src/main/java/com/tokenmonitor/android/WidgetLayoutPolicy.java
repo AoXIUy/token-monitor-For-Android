@@ -1,12 +1,16 @@
 package com.tokenmonitor.android;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.time.LocalDate;
 
 /** Pure, bounded formatting and responsive breakpoint rules for home screen widgets. */
 final class WidgetLayoutPolicy {
-    enum Kind { TODAY, COMPACT, PERIODS, QUOTA }
+    enum Kind { TODAY, COMPACT, PERIODS, QUOTA, TREND, TOOLS }
     enum Size { COMPACT_BAR, SMALL, MEDIUM, LARGE }
 
     private WidgetLayoutPolicy() { }
@@ -23,7 +27,7 @@ final class WidgetLayoutPolicy {
             if (widthDp >= 250 && heightDp >= 235) return Size.LARGE;
             return Size.MEDIUM;
         }
-        if (kind == Kind.PERIODS) {
+        if (kind == Kind.PERIODS || kind == Kind.TREND) {
             if (widthDp < 215 || heightDp < 125) return Size.SMALL;
             if (widthDp >= 240 && heightDp >= 225) return Size.LARGE;
             return Size.MEDIUM;
@@ -53,6 +57,33 @@ final class WidgetLayoutPolicy {
         return size == Size.MEDIUM || isLargeFont(fontScale);
     }
 
+    static boolean shouldShowCompactBarExtra(int widthDp, float fontScale) {
+        return widthDp >= 136 && !isLargeFont(fontScale);
+    }
+
+    static boolean shouldShowTrendBarValues(float fontScale) {
+        return !isLargeFont(fontScale);
+    }
+
+    static String toolShareText(Size size, float fontScale, String tokens, int percent) {
+        if (size == Size.SMALL && isLargeFont(fontScale)) return percent + "%";
+        return tokens + " · " + percent + "%";
+    }
+
+    static String weekdayShortLabel(int isoDayOfWeek, boolean isToday) {
+        if (isToday) return "今";
+        return switch (isoDayOfWeek) {
+            case 1 -> "一";
+            case 2 -> "二";
+            case 3 -> "三";
+            case 4 -> "四";
+            case 5 -> "五";
+            case 6 -> "六";
+            case 7 -> "日";
+            default -> "—";
+        };
+    }
+
     static String compactBarPeriodText(int widthDp, float fontScale, boolean hasData,
                                        boolean showBarError, String datePart, String todayFull,
                                        String todayShort, String shortError) {
@@ -79,7 +110,7 @@ final class WidgetLayoutPolicy {
         if (size == Size.SMALL) {
             return isLargeFont(fontScale) ? datePart + " " + todayShort : datePart + " · " + todayShort;
         }
-        return datePart + " · " + todayFull;
+        return isLargeFont(fontScale) ? datePart + " · " + todayShort : datePart + " · " + todayFull;
     }
 
     static String footerText(Size size, float fontScale, boolean connected, boolean failed,
@@ -240,21 +271,44 @@ final class WidgetLayoutPolicy {
         return windowLabel(kind);
     }
 
+    static final class DayBar {
+        final int dayOfWeek;
+        final boolean isToday;
+        final boolean recorded;
+        final Double tokens;
+        final int heightPct;
+
+        DayBar(int dayOfWeek, boolean isToday, boolean recorded, Double tokens, int heightPct) {
+            this.dayOfWeek = dayOfWeek;
+            this.isToday = isToday;
+            this.recorded = recorded;
+            this.tokens = tokens;
+            this.heightPct = heightPct;
+        }
+    }
+
     static final class HistorySummary {
         final int recentDays, sevenDayDays;
-        final Double sevenDayTokens, peakDayTokens;
-        HistorySummary(int recentDays, int sevenDayDays, Double sevenDayTokens, Double peakDayTokens) {
+        final Double sevenDayTokens, peakDayTokens, sevenDayPeakTokens, sevenDayAvgTokens;
+        final List<DayBar> sevenDayBars;
+
+        HistorySummary(int recentDays, int sevenDayDays, Double sevenDayTokens, Double peakDayTokens,
+                       Double sevenDayPeakTokens, Double sevenDayAvgTokens, List<DayBar> sevenDayBars) {
             this.recentDays = recentDays;
             this.sevenDayDays = sevenDayDays;
             this.sevenDayTokens = sevenDayTokens;
             this.peakDayTokens = peakDayTokens;
+            this.sevenDayPeakTokens = sevenDayPeakTokens;
+            this.sevenDayAvgTokens = sevenDayAvgTokens;
+            this.sevenDayBars = Collections.unmodifiableList(sevenDayBars);
         }
     }
 
     static HistorySummary history(Map<String, Double> daily, LocalDate today) {
         LocalDate start = today.minusDays(13), weekStart = today.minusDays(6);
+        Map<LocalDate, Double> valid = new HashMap<>();
         int recentDays = 0, sevenDayDays = 0;
-        double week = 0, peak = 0;
+        double week = 0, peak = 0, weekPeak = 0;
         for (Map.Entry<String, Double> row : daily.entrySet()) {
             if (row.getKey() == null || !row.getKey().matches("\\d{4}-\\d{2}-\\d{2}")) continue;
             LocalDate date;
@@ -262,11 +316,38 @@ final class WidgetLayoutPolicy {
             catch (java.time.format.DateTimeParseException ignored) { continue; }
             Double tokens = row.getValue();
             if (date.isBefore(start) || date.isAfter(today) || tokens == null || !Double.isFinite(tokens) || tokens < 0) continue;
+            valid.merge(date, tokens, Math::max);
+        }
+        for (Map.Entry<LocalDate, Double> entry : valid.entrySet()) {
+            double tokens = entry.getValue();
             recentDays++;
             peak = Math.max(peak, tokens);
-            if (!date.isBefore(weekStart)) { sevenDayDays++; week += tokens; }
+            if (!entry.getKey().isBefore(weekStart)) {
+                sevenDayDays++;
+                week += tokens;
+                weekPeak = Math.max(weekPeak, tokens);
+            }
         }
-        return new HistorySummary(recentDays, sevenDayDays, sevenDayDays > 0 ? week : null, recentDays > 0 ? peak : null);
+        List<DayBar> bars = new ArrayList<>(7);
+        for (int offset = 6; offset >= 0; offset--) {
+            LocalDate date = today.minusDays(offset);
+            boolean isToday = offset == 0;
+            Double tokens = valid.get(date);
+            boolean recorded = tokens != null;
+            int heightPct = 0;
+            if (recorded && tokens > 0 && weekPeak > 0) {
+                heightPct = Math.max(8, Math.min(100, (int) Math.round(tokens / weekPeak * 100.0)));
+            }
+            bars.add(new DayBar(date.getDayOfWeek().getValue(), isToday, recorded, tokens, heightPct));
+        }
+        return new HistorySummary(
+                recentDays,
+                sevenDayDays,
+                sevenDayDays > 0 ? week : null,
+                recentDays > 0 ? peak : null,
+                sevenDayDays > 0 ? weekPeak : null,
+                sevenDayDays > 0 ? week / sevenDayDays : null,
+                bars);
     }
 
     // Match the shared balance display: explicit percentages win, otherwise a

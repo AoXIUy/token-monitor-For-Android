@@ -2,9 +2,9 @@ package com.tokenmonitor.android;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-import java.util.ArrayList;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -90,6 +90,7 @@ final class UsageWidgetSnapshot {
     private static void projectTopClients(JSONObject today, double todayTotal, JSONObject out, boolean separateQoderClients) throws Exception {
         JSONObject clients = today.optJSONObject("clients");
         JSONArray top = new JSONArray();
+        int activeToolsCount = 0;
         if (clients != null) {
             Map<String, Double> bucketed = new HashMap<>();
             Iterator<String> keys = clients.keys();
@@ -101,12 +102,13 @@ final class UsageWidgetSnapshot {
                 String label = WidgetLayoutPolicy.clientLabel(displayKey);
                 bucketed.put(label, bucketed.getOrDefault(label, 0.0) + tok);
             }
+            activeToolsCount = bucketed.size();
             List<Map.Entry<String, Double>> sorted = new ArrayList<>(bucketed.entrySet());
             sorted.sort((a, b) -> {
                 int cmp = Double.compare(b.getValue(), a.getValue());
                 return cmp != 0 ? cmp : a.getKey().compareTo(b.getKey());
             });
-            int limit = Math.min(3, sorted.size());
+            int limit = Math.min(4, sorted.size());
             for (int i = 0; i < limit; i++) {
                 Map.Entry<String, Double> entry = sorted.get(i);
                 int pct = todayTotal > 0 ? (int) Math.min(100, Math.round(entry.getValue() / todayTotal * 100.0)) : 0;
@@ -116,7 +118,7 @@ final class UsageWidgetSnapshot {
                         .put("percent", pct));
             }
         }
-        out.put("topClients", top);
+        out.put("topClients", top).put("activeToolsCount", activeToolsCount);
     }
 
     private static void projectHistory(JSONObject historyPreview, long fetchedAt, JSONObject out) throws Exception {
@@ -133,9 +135,22 @@ final class UsageWidgetSnapshot {
         }
         WidgetLayoutPolicy.HistorySummary history = WidgetLayoutPolicy.history(days,
                 Instant.ofEpochMilli(fetchedAt).atZone(ZoneId.systemDefault()).toLocalDate());
-        out.put("recentDays", history.recentDays).put("sevenDayDays", history.sevenDayDays)
+        JSONArray bars = new JSONArray();
+        for (WidgetLayoutPolicy.DayBar bar : history.sevenDayBars) {
+            bars.put(new JSONObject()
+                    .put("dayLabel", WidgetLayoutPolicy.weekdayShortLabel(bar.dayOfWeek, bar.isToday))
+                    .put("recorded", bar.recorded)
+                    .put("heightPct", bar.heightPct)
+                    .put("tokens", bar.tokens == null ? "—" : compact(bar.tokens))
+                    .put("isToday", bar.isToday));
+        }
+        out.put("recentDays", history.recentDays)
+                .put("sevenDayDays", history.sevenDayDays)
                 .put("sevenDayTokens", history.sevenDayTokens == null ? "—" : compact(history.sevenDayTokens))
-                .put("peakDayTokens", history.peakDayTokens == null ? "—" : compact(history.peakDayTokens));
+                .put("peakDayTokens", history.peakDayTokens == null ? "—" : compact(history.peakDayTokens))
+                .put("sevenDayPeakTokens", history.sevenDayPeakTokens == null ? "—" : compact(history.sevenDayPeakTokens))
+                .put("sevenDayAvgTokens", history.sevenDayAvgTokens == null ? "—" : compact(history.sevenDayAvgTokens))
+                .put("sevenDayBars", bars);
     }
 
     private static void projectQuotas(JSONObject limits, JSONObject out) throws Exception {

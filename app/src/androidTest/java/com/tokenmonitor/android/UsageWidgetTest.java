@@ -6,7 +6,10 @@ import android.graphics.Rect;
 import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -122,18 +125,36 @@ public final class UsageWidgetTest {
         JSONObject summary = UsageWidgetSnapshot.project(source, fetchedAt, fetchedAt - 100);
         assertEquals("15", summary.getString("sevenDayTokens"));
         assertEquals("10", summary.getString("peakDayTokens"));
+        assertEquals("10", summary.getString("sevenDayPeakTokens"));
+        assertEquals("8", summary.getString("sevenDayAvgTokens"));
         assertEquals(2, summary.getInt("sevenDayDays"));
+        JSONArray bars = summary.getJSONArray("sevenDayBars");
+        assertEquals(7, bars.length());
+        assertFalse(bars.getJSONObject(0).getBoolean("recorded"));
+        assertEquals(100, bars.getJSONObject(4).getInt("heightPct"));
+        assertTrue(bars.getJSONObject(6).getBoolean("isToday"));
+        assertEquals("今", bars.getJSONObject(6).getString("dayLabel"));
+        assertEquals(50, bars.getJSONObject(6).getInt("heightPct"));
+
         ConnectionStore store = new ConnectionStore(context);
         store.save(new ConnectionSpec("https://widget.example.com", "test-secret", false));
         assertTrue(UsageWidgetStore.publish(context, store.binding(), source, fetchedAt, fetchedAt - 100));
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-            View card = UsageWidgetProvider.views(context, WidgetLayoutPolicy.Kind.PERIODS, 280, 250)
+            View periodsCard = UsageWidgetProvider.views(context, WidgetLayoutPolicy.Kind.PERIODS, 280, 250)
                     .apply(context, new FrameLayout(context));
-            assertEquals("7日小计", ((TextView) card.findViewById(R.id.widget_seven_day_label)).getText().toString());
-            assertTrue(card.findViewById(R.id.widget_seven_day_tokens).getContentDescription().toString().contains("2天读数"));
+            assertEquals("7日小计", ((TextView) periodsCard.findViewById(R.id.widget_seven_day_label)).getText().toString());
+            assertTrue(periodsCard.findViewById(R.id.widget_seven_day_tokens).getContentDescription().toString().contains("2天读数"));
+
+            View trendCard = UsageWidgetProvider.views(context, WidgetLayoutPolicy.Kind.TREND, 260, 160)
+                    .apply(context, new FrameLayout(context));
+            assertEquals("7日小计", ((TextView) trendCard.findViewById(R.id.widget_seven_day_label)).getText().toString());
+            assertEquals("15", ((TextView) trendCard.findViewById(R.id.widget_seven_day_tokens)).getText().toString());
+            assertEquals(100, ((ProgressBar) trendCard.findViewById(R.id.widget_trend_bar_4)).getProgress());
+            assertEquals(50, ((ProgressBar) trendCard.findViewById(R.id.widget_trend_bar_6)).getProgress());
         });
         JSONObject legacy = UsageWidgetStore.read(context);
         legacy.remove("sevenDayDays");
+        legacy.remove("sevenDayBars");
         context.getSharedPreferences("usage-widget", 0).edit().putString("snapshot", legacy.toString()).commit();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             View card = UsageWidgetProvider.views(context, WidgetLayoutPolicy.Kind.PERIODS, 280, 250)
@@ -141,6 +162,11 @@ public final class UsageWidgetTest {
             assertEquals("—", ((TextView) card.findViewById(R.id.widget_seven_day_tokens)).getText().toString());
             assertEquals("—", ((TextView) card.findViewById(R.id.widget_peak_tokens)).getText().toString());
             assertEquals("2.8M", ((TextView) card.findViewById(R.id.widget_tokens)).getText().toString());
+
+            View legacyTrend = UsageWidgetProvider.views(context, WidgetLayoutPolicy.Kind.TREND, 260, 160)
+                    .apply(context, new FrameLayout(context));
+            assertEquals("—", ((TextView) legacyTrend.findViewById(R.id.widget_seven_day_tokens)).getText().toString());
+            assertEquals(0, ((ProgressBar) legacyTrend.findViewById(R.id.widget_trend_bar_6)).getProgress());
         });
     }
 
@@ -162,6 +188,9 @@ public final class UsageWidgetTest {
             View card = UsageWidgetProvider.views(context, WidgetLayoutPolicy.Kind.QUOTA, 150, 130)
                     .apply(context, new FrameLayout(context));
             assertEquals("1 项需关注", ((TextView) card.findViewById(R.id.widget_quota_headline)).getText().toString());
+            assertEquals(View.VISIBLE, card.findViewById(R.id.widget_quota_1_bar_danger).getVisibility());
+            assertEquals(View.GONE, card.findViewById(R.id.widget_quota_1_bar_warn).getVisibility());
+            assertEquals(View.GONE, card.findViewById(R.id.widget_quota_1_bar).getVisibility());
         });
         window.remove("remaining");
         summary = UsageWidgetSnapshot.project(source, 5000, 4900);
@@ -207,13 +236,14 @@ public final class UsageWidgetTest {
         });
     }
 
-    @Test public void multiPeriodAndQuotaProjectionDropsSensitiveFieldsAndInflatesAllVarieties() throws Exception {
+    @Test public void multiPeriodQuotaTrendAndToolsProjectionDropsSensitiveFieldsAndInflatesAllVarieties() throws Exception {
         JSONObject source = stats();
         JSONObject today = source.getJSONObject("periods").getJSONObject("today");
         today.put("inputTokens", 380_000).put("outputTokens", 120_000)
                 .put("clients", new JSONObject()
-                        .put("claude", 1_900_000)
+                        .put("claude", 1_500_000)
                         .put("codex", 840_000)
+                        .put("cursor", 400_000)
                         .put("secret-corp-tool", 100_000));
         source.getJSONObject("periods")
                 .put("month", new JSONObject().put("totalTokens", 48_200_000).put("costUsd", 164.20).put("unpricedTokens", 0))
@@ -252,6 +282,11 @@ public final class UsageWidgetTest {
         assertEquals("120K", summary.getString("outputTokens"));
         assertEquals("7M", summary.getString("sevenDayTokens"));
         assertEquals("3.4M", summary.getString("peakDayTokens"));
+        assertEquals("3.4M", summary.getString("sevenDayPeakTokens"));
+        assertEquals("2.3M", summary.getString("sevenDayAvgTokens"));
+        assertEquals(4, summary.getInt("activeToolsCount"));
+        assertEquals(4, summary.getJSONArray("topClients").length());
+        assertEquals("其他", summary.getJSONArray("topClients").getJSONObject(3).getString("label"));
         assertEquals(2, summary.getInt("quotaAccounts"));
         assertEquals(2, summary.getInt("quotaHealthy"));
         assertEquals(1, summary.getInt("quotaAlerts"));
@@ -268,12 +303,18 @@ public final class UsageWidgetTest {
                     {WidgetLayoutPolicy.Kind.COMPACT, 115, 60, R.id.widget_tokens, "2.8M"},
                     {WidgetLayoutPolicy.Kind.COMPACT, 150, 130, R.id.widget_month_tokens, "48.2M"},
                     {WidgetLayoutPolicy.Kind.TODAY, 150, 130, R.id.widget_tokens, "2.8M"},
-                    {WidgetLayoutPolicy.Kind.TODAY, 280, 260, R.id.widget_tools_summary, "Claude 1.9M"},
+                    {WidgetLayoutPolicy.Kind.TODAY, 280, 260, R.id.widget_tools_summary, "Claude 1.5M"},
                     {WidgetLayoutPolicy.Kind.PERIODS, 260, 160, R.id.widget_all_tokens, "215M"},
                     {WidgetLayoutPolicy.Kind.PERIODS, 280, 250, R.id.widget_seven_day_tokens, "7M"},
                     {WidgetLayoutPolicy.Kind.QUOTA, 150, 130, R.id.widget_quota_headline, "1 项需关注"},
                     {WidgetLayoutPolicy.Kind.QUOTA, 260, 175, R.id.widget_quota_1_label, "Claude · 会话"},
-                    {WidgetLayoutPolicy.Kind.QUOTA, 280, 250, R.id.widget_quota_1_label, "Claude · 会话"}
+                    {WidgetLayoutPolicy.Kind.QUOTA, 280, 250, R.id.widget_quota_1_label, "Claude · 会话"},
+                    {WidgetLayoutPolicy.Kind.TREND, 150, 130, R.id.widget_seven_day_tokens, "7M"},
+                    {WidgetLayoutPolicy.Kind.TREND, 250, 140, R.id.widget_seven_day_avg, "日均 2.3M"},
+                    {WidgetLayoutPolicy.Kind.TREND, 280, 250, R.id.widget_seven_day_peak, "3.4M"},
+                    {WidgetLayoutPolicy.Kind.TOOLS, 150, 130, R.id.widget_tool_1_label, "Claude"},
+                    {WidgetLayoutPolicy.Kind.TOOLS, 250, 160, R.id.widget_tool_3_label, "Cursor"},
+                    {WidgetLayoutPolicy.Kind.TOOLS, 280, 250, R.id.widget_tool_4_label, "其他"}
             };
             for (Object[] c : cases) {
                 WidgetLayoutPolicy.Kind kind = (WidgetLayoutPolicy.Kind) c[0];
@@ -358,14 +399,15 @@ public final class UsageWidgetTest {
         assertTrue(at81Summary.getJSONArray("quotas").getJSONObject(0).getBoolean("warn"));
     }
 
-    @Test public void allThirteenWidgetSizesFitWithoutClippingOrOverlapAcrossFontScales() throws Exception {
+    @Test public void allTwentyDisplayOnlyWidgetSizesFitWithoutClippingOverlapOrButtonsAcrossFontScales() throws Exception {
         JSONObject source = stats();
         JSONObject today = source.getJSONObject("periods").getJSONObject("today");
         today.put("inputTokens", 380_000).put("outputTokens", 120_000)
                 .put("clients", new JSONObject()
-                        .put("claude", 1_900_000)
+                        .put("claude", 1_500_000)
                         .put("codex", 840_000)
-                        .put("cursor", 100_000));
+                        .put("cursor", 400_000)
+                        .put("gemini", 100_000));
         source.getJSONObject("periods")
                 .put("month", new JSONObject().put("totalTokens", 48_200_000).put("costUsd", 164.20).put("unpricedTokens", 0))
                 .put("allTime", new JSONObject().put("totalTokens", 215_000_000).put("costUsd", 912.50));
@@ -373,9 +415,13 @@ public final class UsageWidgetTest {
                 .put(new JSONObject().put("deviceId", "dev-1").put("hostname", "macbook").put("stale", false))
                 .put(new JSONObject().put("deviceId", "dev-2").put("hostname", "workstation").put("stale", true)));
         source.put("historyPreview", new JSONObject().put("daily", new JSONArray()
+                .put(new JSONObject().put("date", "2026-10-29").put("tokens", 1_100_000))
+                .put(new JSONObject().put("date", "2026-10-30").put("tokens", 1_900_000))
+                .put(new JSONObject().put("date", "2026-10-31").put("tokens", 1_400_000))
                 .put(new JSONObject().put("date", "2026-11-01").put("tokens", 1_600_000))
                 .put(new JSONObject().put("date", "2026-11-02").put("tokens", 3_400_000))
-                .put(new JSONObject().put("date", "2026-11-03").put("tokens", 2_000_000))));
+                .put(new JSONObject().put("date", "2026-11-03").put("tokens", 2_000_000))
+                .put(new JSONObject().put("date", "2026-11-04").put("tokens", 2_840_000))));
         source.put("limits", new JSONObject().put("providers", new JSONArray()
                 .put(new JSONObject().put("provider", "claude").put("status", "ok").put("stale", false)
                         .put("windows", new JSONArray().put(new JSONObject()
@@ -395,7 +441,7 @@ public final class UsageWidgetTest {
                 {WidgetLayoutPolicy.Kind.COMPACT, 140, 56, new int[] {R.id.widget_period, R.id.widget_tokens, R.id.widget_cost}, new int[] {}},
                 {WidgetLayoutPolicy.Kind.COMPACT, 150, 130, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_month_tokens}, new int[] {}},
                 {WidgetLayoutPolicy.Kind.TODAY, 150, 130, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_month_tokens}, new int[] {}},
-                {WidgetLayoutPolicy.Kind.TODAY, 250, 180, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_cache, R.id.widget_devices}, new int[] {}},
+                {WidgetLayoutPolicy.Kind.TODAY, 250, 180, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_cache, R.id.widget_devices}, new int[] {R.id.widget_cache_bar}},
                 {WidgetLayoutPolicy.Kind.TODAY, 280, 260, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_cache, R.id.widget_devices}, new int[] {R.id.widget_cache_bar}},
                 {WidgetLayoutPolicy.Kind.PERIODS, 250, 140, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_month_tokens, R.id.widget_month_cost, R.id.widget_all_tokens, R.id.widget_all_cost}, new int[] {}},
                 {WidgetLayoutPolicy.Kind.PERIODS, 260, 160, new int[] {R.id.widget_tokens, R.id.widget_cost, R.id.widget_month_tokens, R.id.widget_month_cost, R.id.widget_all_tokens, R.id.widget_all_cost}, new int[] {}},
@@ -403,7 +449,14 @@ public final class UsageWidgetTest {
                 {WidgetLayoutPolicy.Kind.QUOTA, 150, 130, new int[] {R.id.widget_quota_headline, R.id.widget_quota_1_value}, new int[] {R.id.widget_quota_1_bar_warn}},
                 {WidgetLayoutPolicy.Kind.QUOTA, 250, 160, new int[] {R.id.widget_quota_headline, R.id.widget_quota_1_value, R.id.widget_quota_2_value}, new int[] {R.id.widget_quota_1_bar_warn, R.id.widget_quota_2_bar}},
                 {WidgetLayoutPolicy.Kind.QUOTA, 260, 175, new int[] {R.id.widget_quota_headline, R.id.widget_quota_1_value, R.id.widget_quota_2_value}, new int[] {R.id.widget_quota_1_bar_warn, R.id.widget_quota_2_bar}},
-                {WidgetLayoutPolicy.Kind.QUOTA, 280, 250, new int[] {R.id.widget_quota_headline, R.id.widget_quota_1_value, R.id.widget_quota_2_value, R.id.widget_devices}, new int[] {R.id.widget_quota_1_bar_warn, R.id.widget_quota_2_bar}}
+                {WidgetLayoutPolicy.Kind.QUOTA, 280, 250, new int[] {R.id.widget_quota_headline, R.id.widget_quota_1_value, R.id.widget_quota_2_value, R.id.widget_devices}, new int[] {R.id.widget_quota_1_bar_warn, R.id.widget_quota_2_bar}},
+                {WidgetLayoutPolicy.Kind.TREND, 150, 130, new int[] {R.id.widget_seven_day_tokens, R.id.widget_trend_day_0, R.id.widget_trend_day_6}, new int[] {R.id.widget_trend_bar_0, R.id.widget_trend_bar_6}},
+                {WidgetLayoutPolicy.Kind.TREND, 250, 140, new int[] {R.id.widget_seven_day_tokens, R.id.widget_seven_day_avg, R.id.widget_trend_today}, new int[] {R.id.widget_trend_bar_0, R.id.widget_trend_bar_6}},
+                {WidgetLayoutPolicy.Kind.TREND, 260, 160, new int[] {R.id.widget_seven_day_tokens, R.id.widget_seven_day_avg, R.id.widget_trend_today}, new int[] {R.id.widget_trend_bar_0, R.id.widget_trend_bar_6}},
+                {WidgetLayoutPolicy.Kind.TREND, 280, 250, new int[] {R.id.widget_seven_day_tokens, R.id.widget_seven_day_peak, R.id.widget_seven_day_avg}, new int[] {R.id.widget_trend_bar_0, R.id.widget_trend_bar_6}},
+                {WidgetLayoutPolicy.Kind.TOOLS, 150, 130, new int[] {R.id.widget_tool_1_value, R.id.widget_tool_2_value}, new int[] {R.id.widget_tool_1_bar, R.id.widget_tool_2_bar}},
+                {WidgetLayoutPolicy.Kind.TOOLS, 250, 160, new int[] {R.id.widget_tool_1_value, R.id.widget_tool_2_value, R.id.widget_tool_3_value}, new int[] {R.id.widget_tool_1_bar, R.id.widget_tool_2_bar, R.id.widget_tool_3_bar}},
+                {WidgetLayoutPolicy.Kind.TOOLS, 280, 250, new int[] {R.id.widget_tool_1_value, R.id.widget_tool_2_value, R.id.widget_tool_3_value, R.id.widget_tool_4_value, R.id.widget_input_tokens, R.id.widget_output_tokens, R.id.widget_cache}, new int[] {R.id.widget_tool_1_bar, R.id.widget_tool_2_bar, R.id.widget_tool_3_bar, R.id.widget_tool_4_bar}}
         };
         final float[] fontScales = new float[] {1.0f, 1.15f, 1.3f, 1.5f};
 
@@ -479,7 +532,7 @@ public final class UsageWidgetTest {
                         textBoxes.add(box);
                     }
 
-                    // 2) Core numbers, costs, and quota percentages must be visible and never ellipsized.
+                    // 2) Core numbers, costs, and percentages must be visible and never ellipsized.
                     for (int coreId : coreIds) {
                         TextView core = card.findViewById(coreId);
                         if (core == null || core.getVisibility() != View.VISIBLE || core.getText().length() == 0) {
@@ -498,57 +551,22 @@ public final class UsageWidgetTest {
                         }
                     }
 
-                    // 3) Refresh action control must be fully visible, in bounds, accessible, and never clipped.
-                    View refresh = card.findViewById(R.id.widget_refresh);
-                    if (refresh == null || refresh.getVisibility() != View.VISIBLE) {
-                        failures.add(tag + " refresh missing/invisible");
-                    } else {
-                        if (refresh.getContentDescription() == null || refresh.getContentDescription().length() == 0) {
-                            failures.add(tag + " refresh missing contentDescription");
-                        }
-                        int minTouchPx = Math.round(24 * density);
-                        if (refresh.getWidth() < minTouchPx || refresh.getHeight() < minTouchPx) {
-                            failures.add(tag + " refresh too small: " + refresh.getWidth() + "x" + refresh.getHeight());
-                        }
-                        Rect refreshBox = rectInRoot(refresh, card);
-                        if (refreshBox.left < cardContent.left - 1
-                                || refreshBox.top < cardContent.top - 1
-                                || refreshBox.right > cardContent.right + 1
-                                || refreshBox.bottom > cardContent.bottom + 1) {
-                            failures.add(tag + " refresh out of bounds: " + refreshBox + " vs " + cardContent);
-                        }
-                        List<TextView> refreshLabels = new ArrayList<>();
-                        collectVisibleTextViews(refresh, refreshLabels);
-                        for (TextView rl : refreshLabels) {
-                            Layout rLayout = rl.getLayout();
-                            if (rLayout == null) {
-                                failures.add(tag + " refresh label layout missing");
-                                continue;
-                            }
-                            if (rLayout.getEllipsisCount(0) != 0) {
-                                failures.add(tag + " refresh label '" + rl.getText() + "' ellipsized");
-                            }
-                            int rTextWidth = (int) Math.ceil(rLayout.getLineWidth(0));
-                            int rAvailWidth = rl.getWidth() - rl.getPaddingLeft() - rl.getPaddingRight();
-                            if (rAvailWidth + 1 < rTextWidth) {
-                                failures.add(tag + " refresh label '" + rl.getText() + "' horizontally clipped: avail="
-                                        + rAvailWidth + " need=" + rTextWidth);
-                            }
-                        }
-                    }
+                    // 3) Display-only contract: zero buttons and zero clickable non-root child views.
+                    auditDisplayOnlyTree(card, card, tag, failures);
 
-                    // 4) Progress bars must be visible and unclipped.
+                    // 4) Progress bars (horizontal or vertical) must be visible and unclipped.
                     for (int barId : barIds) {
                         ProgressBar bar = card.findViewById(barId);
                         if (bar == null || bar.getVisibility() != View.VISIBLE) {
                             failures.add(tag + " missing/invisible progress bar");
                             continue;
                         }
-                        if (bar.getHeight() < Math.round(3 * density)) {
-                            failures.add(tag + " progress bar height too small: " + bar.getHeight());
+                        if (bar.getWidth() < Math.round(3 * density) || bar.getHeight() < Math.round(3 * density)) {
+                            failures.add(tag + " progress bar too small: " + bar.getWidth() + "x" + bar.getHeight());
                         }
                         Rect barBox = rectInRoot(bar, card);
                         if (barBox.left < cardContent.left - 1
+                                || barBox.top < cardContent.top - 1
                                 || barBox.right > cardContent.right + 1
                                 || barBox.bottom > cardContent.bottom + 1) {
                             failures.add(tag + " progress bar clipped: " + barBox + " vs " + cardContent);
@@ -576,6 +594,11 @@ public final class UsageWidgetTest {
                         String expected = fs >= 1.4f ? "今日" : fs >= 1.2f ? "11-04 今日" : "11-04 · 今日";
                         if (!expected.equals(pText)) {
                             failures.add(tag + " expected compact 140x56 period '" + expected + "', got '" + pText + "'");
+                        }
+                        View extra = card.findViewById(R.id.widget_compact_extra);
+                        int expectedExtraVis = fs >= 1.2f ? View.GONE : View.VISIBLE;
+                        if (extra.getVisibility() != expectedExtraVis) {
+                            failures.add(tag + " unexpected compact extra visibility=" + extra.getVisibility());
                         }
                     }
                     if ((kind == WidgetLayoutPolicy.Kind.COMPACT || kind == WidgetLayoutPolicy.Kind.TODAY)
@@ -609,6 +632,20 @@ public final class UsageWidgetTest {
             }
         });
         assertTrue("Widget layout failures (" + failures.size() + "):\n" + String.join("\n", failures), failures.isEmpty());
+    }
+
+    private static void auditDisplayOnlyTree(View view, View root, String tag, List<String> failures) {
+        if (view instanceof Button || view instanceof ImageButton || view instanceof CompoundButton) {
+            failures.add(tag + " contains forbidden button view: " + view.getClass().getSimpleName());
+        }
+        if (view != root && (view.hasOnClickListeners() || view.isClickable())) {
+            failures.add(tag + " contains clickable child view: " + view.getClass().getSimpleName());
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                auditDisplayOnlyTree(vg.getChildAt(i), root, tag, failures);
+            }
+        }
     }
 
     private static void collectVisibleTextViews(View view, List<TextView> out) {

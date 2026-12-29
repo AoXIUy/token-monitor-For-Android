@@ -100,6 +100,29 @@ public final class WidgetPolicyChecks {
         check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.QUOTA, 250, 160) == WidgetLayoutPolicy.Size.MEDIUM);
         check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.QUOTA, 260, 240) == WidgetLayoutPolicy.Size.LARGE);
 
+        check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.TREND, 0, 0) == WidgetLayoutPolicy.Size.MEDIUM);
+        check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.TREND, 140, 115) == WidgetLayoutPolicy.Size.SMALL);
+        check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.TREND, 250, 140) == WidgetLayoutPolicy.Size.MEDIUM);
+        check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.TREND, 260, 240) == WidgetLayoutPolicy.Size.LARGE);
+
+        check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.TOOLS, 0, 0) == WidgetLayoutPolicy.Size.MEDIUM);
+        check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.TOOLS, 140, 120) == WidgetLayoutPolicy.Size.SMALL);
+        check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.TOOLS, 250, 160) == WidgetLayoutPolicy.Size.MEDIUM);
+        check(WidgetLayoutPolicy.selectSize(WidgetLayoutPolicy.Kind.TOOLS, 260, 240) == WidgetLayoutPolicy.Size.LARGE);
+
+        check("今".equals(WidgetLayoutPolicy.weekdayShortLabel(3, true)));
+        check("一".equals(WidgetLayoutPolicy.weekdayShortLabel(1, false)));
+        check("日".equals(WidgetLayoutPolicy.weekdayShortLabel(7, false)));
+        check("—".equals(WidgetLayoutPolicy.weekdayShortLabel(0, false)));
+        check(WidgetLayoutPolicy.shouldShowCompactBarExtra(140, 1.0f));
+        check(!WidgetLayoutPolicy.shouldShowCompactBarExtra(115, 1.0f));
+        check(!WidgetLayoutPolicy.shouldShowCompactBarExtra(140, 1.3f));
+        check(WidgetLayoutPolicy.shouldShowTrendBarValues(1.0f));
+        check(!WidgetLayoutPolicy.shouldShowTrendBarValues(1.3f));
+        check("1.9M · 67%".equals(WidgetLayoutPolicy.toolShareText(WidgetLayoutPolicy.Size.MEDIUM, 1.3f, "1.9M", 67)));
+        check("1.9M · 67%".equals(WidgetLayoutPolicy.toolShareText(WidgetLayoutPolicy.Size.SMALL, 1.0f, "1.9M", 67)));
+        check("67%".equals(WidgetLayoutPolicy.toolShareText(WidgetLayoutPolicy.Size.SMALL, 1.3f, "1.9M", 67)));
+
         check("0".equals(WidgetLayoutPolicy.compact(0)));
         check("999".equals(WidgetLayoutPolicy.compact(999)));
         check("1.3K".equals(WidgetLayoutPolicy.compact(1250)));
@@ -172,6 +195,12 @@ public final class WidgetPolicyChecks {
         check(history.recentDays == 2 && history.sevenDayDays == 2);
         check(Double.valueOf(15).equals(history.sevenDayTokens));
         check(Double.valueOf(10).equals(history.peakDayTokens));
+        check(Double.valueOf(10).equals(history.sevenDayPeakTokens));
+        check(Double.valueOf(7.5).equals(history.sevenDayAvgTokens));
+        check(history.sevenDayBars.size() == 7);
+        check(!history.sevenDayBars.get(0).recorded && history.sevenDayBars.get(0).heightPct == 0);
+        check(history.sevenDayBars.get(4).recorded && history.sevenDayBars.get(4).heightPct == 100);
+        check(history.sevenDayBars.get(6).recorded && history.sevenDayBars.get(6).isToday && history.sevenDayBars.get(6).heightPct == 50);
         sparse.put("2026-10-22", 50.0);
         sparse.put("2026-10-28", 20.0);
         sparse.put("2026-10-29", 3.0);
@@ -183,15 +212,23 @@ public final class WidgetPolicyChecks {
         check(history.recentDays == 5 && history.sevenDayDays == 3);
         check(Double.valueOf(18).equals(history.sevenDayTokens));
         check(Double.valueOf(50).equals(history.peakDayTokens));
+        check(Double.valueOf(10).equals(history.sevenDayPeakTokens));
+        check(Double.valueOf(6).equals(history.sevenDayAvgTokens));
+        check(history.sevenDayBars.get(0).recorded && history.sevenDayBars.get(0).heightPct == 30);
         history = WidgetLayoutPolicy.history(java.util.Map.of("2026-10-28", 20.0), today);
         check(history.sevenDayTokens == null && history.sevenDayDays == 0);
+        check(history.sevenDayPeakTokens == null && history.sevenDayAvgTokens == null);
         check(Double.valueOf(20).equals(history.peakDayTokens));
+        check(history.sevenDayBars.stream().noneMatch(b -> b.recorded));
         history = WidgetLayoutPolicy.history(java.util.Map.of("2026-10-21", 20.0), today);
         check(history.sevenDayTokens == null && history.peakDayTokens == null && history.recentDays == 0);
         history = WidgetLayoutPolicy.history(java.util.Map.of("2026-11-04", 0.0), today);
         check(Double.valueOf(0).equals(history.sevenDayTokens) && history.sevenDayDays == 1);
+        check(Double.valueOf(0).equals(history.sevenDayAvgTokens));
+        check(history.sevenDayBars.get(6).recorded && history.sevenDayBars.get(6).heightPct == 0);
         history = WidgetLayoutPolicy.history(java.util.Map.of("2024-02-29", 5.0), java.time.LocalDate.parse("2024-03-01"));
         check(Double.valueOf(5).equals(history.sevenDayTokens));
+        check(history.sevenDayBars.get(5).recorded && history.sevenDayBars.get(5).heightPct == 100);
 
         check(!WidgetLayoutPolicy.isLargeFont(1.0f));
         check(!WidgetLayoutPolicy.isLargeFont(1.15f));

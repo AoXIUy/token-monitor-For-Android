@@ -160,6 +160,15 @@ export interface MonitorModelApi {
   widgetHistory(stats: MonitorStats | null | undefined, fetchedAt: number): {
     recentDays: number; sevenDayDays: number; sevenDayTokens: number | null; peakDayTokens: number | null;
   };
+  widgetTrend(stats: MonitorStats | null | undefined, fetchedAt: number): {
+    recentDays: number;
+    sevenDayDays: number;
+    sevenDayTokens: number | null;
+    peakDayTokens: number | null;
+    sevenDayPeakTokens: number | null;
+    sevenDayAvgTokens: number | null;
+    bars: Array<{ dayLabel: string; recorded: boolean; heightPct: number; tokens: number | null; isToday: boolean }>;
+  };
   components(period: PeriodData): { cached: number; output: number; cachePercent: string } | null;
   limitSelectionKey(provider: LimitProvider): string;
   limitAccount(provider: LimitProvider, stats?: MonitorStats | null, deviceId?: string, presentation?: LimitAccountPresentationMap | null): { key: string; sourceLabel: string; displayName?: string; planLabel?: string; productLabel?: string; regionLabel?: string };
