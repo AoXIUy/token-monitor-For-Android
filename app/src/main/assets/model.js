@@ -124,9 +124,15 @@
     const existingTime = Date.parse(existing.lastUsedAt || '') || 0;
     const incomingTime = Date.parse(incoming.lastUsedAt || '') || 0;
     if (incomingTime >= existingTime) {
+      const previousT3ThreadId = merged.t3ThreadId;
       for (const field of ['title', 'projectId', 'projectLabel', 'lastUsedAt', 'latestModel', 'reasoningEffort',
         'contextTokens', 'contextWindow', 'promptCacheExpiresAt', 'liveActivity', 'nativeSessionId', 't3ThreadId', 'subagentLabel']) {
         if (incoming[field] !== undefined && incoming[field] !== '') merged[field] = incoming[field];
+      }
+      if (incoming.t3ParentThreadId !== undefined && incoming.t3ParentThreadId !== '') {
+        merged.t3ParentThreadId = incoming.t3ParentThreadId;
+      } else if (incoming.t3ThreadId && previousT3ThreadId && incoming.t3ThreadId !== previousT3ThreadId) {
+        delete merged.t3ParentThreadId;
       }
       if (typeof incoming.turnEnded === 'boolean') {
         merged.turnEnded = incoming.turnEnded;
@@ -150,11 +156,18 @@
           merged[field] = incoming[field];
         }
       }
+      if (!merged.t3ParentThreadId && incoming.t3ParentThreadId !== undefined && incoming.t3ParentThreadId !== ''
+        && (!merged.t3ThreadId || !incoming.t3ThreadId || incoming.t3ThreadId === merged.t3ThreadId)) {
+        merged.t3ParentThreadId = incoming.t3ParentThreadId;
+      }
       if (!merged.parentSessionId && incoming.parentSessionId) {
         merged.parentSessionId = incoming.parentSessionId;
         if (incoming.parentClient) merged.parentClient = incoming.parentClient;
         if (incoming.t3ParentLink) merged.t3ParentLink = true;
       }
+    }
+    if (merged.t3ParentThreadId && merged.t3ParentThreadId === merged.t3ThreadId) {
+      delete merged.t3ParentThreadId;
     }
     if (incoming.startedAt && (!existing.startedAt || Date.parse(incoming.startedAt) < Date.parse(existing.startedAt))) {
       merged.startedAt = incoming.startedAt;
@@ -796,8 +809,12 @@
   function sessions(period, query = '', options = {}) {
     const search = query.trim().toLocaleLowerCase();
     const sortBy = options?.sortBy || 'recent';
-    const rows = Object.entries(period?.sessions || {}).map(([key, row]) => ({ ...row, key,
-      parentKey: row.parentSessionId ? `${row.parentClient || row.client}:${row.parentSessionId}` : '' }));
+    const rows = Object.entries(period?.sessions || {}).map(([key, row]) => {
+      const parentClient = row.parentClient || row.client;
+      const linked = Boolean(row.parentSessionId)
+        && (parentClient !== row.client || row.parentSessionId !== row.sessionId);
+      return { ...row, key, parentKey: linked ? `${parentClient}:${row.parentSessionId}` : '' };
+    });
     const matches = row => [row.title, row.sessionId, row.client, row.projectLabel, row.latestModel, ...Object.keys(row.models || {})]
       .some(value => String(value || '').toLocaleLowerCase().includes(search));
     // Filter whole families so a matching child never loses its parent or the
@@ -968,9 +985,27 @@
         .map((source) => ({ deviceId: source.deviceId, hostname: source.hostname || source.deviceId,
           stale: source.stale === true, platform: source.osName || source.platform || '', deviceKind: deviceKind(source.deviceKind),
           updatedAt: source.updatedAt, receivedAt: source.receivedAt, session: source.periods[period].sessions[key] }));
-      const parentKey = row.parentSessionId ? `${row.parentClient || row.client}:${row.parentSessionId}` : '';
-      const children = Object.entries(rows).filter(([, child]) => child.parentSessionId === row.sessionId
-        && (child.parentClient || child.client) === row.client)
+      const rowParentClient = row.parentClient || row.client;
+      const rowHasLocalParent = Boolean(row.parentSessionId)
+        && (rowParentClient !== row.client || row.parentSessionId !== row.sessionId);
+      let parentKey = rowHasLocalParent ? `${rowParentClient}:${row.parentSessionId}` : '';
+      if (!parentKey && row.t3ParentThreadId && row.t3ParentThreadId !== row.t3ThreadId) {
+        const delegatedParent = Object.entries(rows)
+          .filter(([candidateKey, candidate]) => candidateKey !== key
+            && candidate?.t3ThreadId === row.t3ParentThreadId)
+          .sort(([a], [b]) => a.localeCompare(b))[0];
+        parentKey = delegatedParent ? delegatedParent[0] : '';
+      }
+      const children = Object.entries(rows).filter(([childKey, child]) => {
+        if (childKey === key || !child) return false;
+        const childParentClient = child.parentClient || child.client;
+        const childHasLocalParent = Boolean(child.parentSessionId)
+          && (childParentClient !== child.client || child.parentSessionId !== child.sessionId);
+        if (childHasLocalParent) {
+          return child.parentSessionId === row.sessionId && childParentClient === row.client;
+        }
+        return Boolean(row.t3ThreadId && child.t3ParentThreadId === row.t3ThreadId && child.t3ThreadId !== row.t3ThreadId);
+      })
         .map(([childKey, child]) => ({ key: childKey, label: child.title || child.projectLabel || child.sessionId || childKey }));
       const duration = numeric(row.timedDurationMs);
       const timedOutput = numeric(row.timedOutputTokens);

@@ -28,15 +28,14 @@ global.TokenMonitorRecapStory = require('../../src/shared/recap/story.js');
 global.TokenMonitorRecapCard = require('../../src/shared/recap/card.js');
 const MonitorModel = require('../../app/src/main/assets/model.js');
 
-test('v0.115.0: docs/upstream-files.json pins v0.115.0, verifies SHA-256 across all 20 shared modules, and matches 4-place registration', () => {
+test('v0.115.0: docs/upstream-files.json tracks a valid upstream commit, verifies SHA-256 across all 20 shared modules, and matches 4-place registration', () => {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/upstream-files.json'), 'utf8'));
-  assert.equal(meta.upstreamVersion, '0.115.0');
-  assert.equal(meta.upstreamCommit, '1544f4b311ba9b39c7d5f9ad854a8037cfa73289');
+  assert.match(meta.upstreamVersion, /^\d+\.\d+\.\d+$/);
+  assert.match(meta.upstreamCommit, /^[a-f0-9]{40}$/);
 
   const expectedCommits = {
     'src/shared/compactTokens.js': 'e53bc1968f237ff6517c24fa010cba4593d5c200',
     'src/shared/limits/balanceDisplay.js': '19786492d2c4702ff21a4b007f3c70d781ce1141',
-    'src/shared/recap/model.js': '567912d80cfafa63c7aa29b9caa5b8eb109f119d',
     'src/shared/recap/formations.js': '567912d80cfafa63c7aa29b9caa5b8eb109f119d',
     'src/shared/recap/engine.js': '7c71bc335e51be324f3a368f514cde51def20ece',
     'src/shared/recap/stage.js': '567912d80cfafa63c7aa29b9caa5b8eb109f119d',

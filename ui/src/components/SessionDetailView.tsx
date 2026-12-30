@@ -394,6 +394,14 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
                 breakAll: true,
               })
             : null}
+          {row.t3ParentThreadId
+            ? renderField('父 T3 会话 ID', row.t3ParentThreadId, {
+                fullWidth: true,
+                copyValue: row.t3ParentThreadId,
+                mono: true,
+                breakAll: true,
+              })
+            : null}
           {row.sessionKind ? renderField('会话类型', row.sessionKind, { mono: true }) : null}
         </dl>
       </MotionSection>
@@ -851,20 +859,22 @@ export const SessionDetailView: React.FC<SessionDetailViewProps> = ({
           title="父子会话关系"
         />
         <div className="pt-2.5 border-t border-[var(--tm-border-subtle)] space-y-2">
-          {data.parentKey ? (
-            parentResolvable ? (
+          {data.parentKey || row.t3ParentThreadId ? (
+            data.parentKey && parentResolvable ? (
               <button
                 type="button"
                 onClick={() => onSelectSession(data.parentKey)}
                 className="tm-pressable w-full min-h-[44px] px-3.5 py-2.5 rounded-[12px] bg-[var(--tm-accent-soft-bg)] hover:bg-[var(--tm-bg-control-hover)] border border-[var(--tm-accent-soft-border)] flex items-center justify-between gap-2 text-xs font-semibold text-[var(--tm-accent-text)] text-left"
               >
-                <span className="min-w-0 flex-1 truncate">父会话 {row.parentSessionId}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {row.parentSessionId ? `父会话 ${row.parentSessionId}` : `父 T3 会话 ${row.t3ParentThreadId}`}
+                </span>
                 <ArrowRight className="w-4 h-4 shrink-0 text-[var(--tm-accent-text)]" aria-hidden="true" />
               </button>
             ) : (
               <div className="w-full px-3.5 py-2.5 rounded-[12px] glass-inset text-xs text-[var(--tm-text-muted)] flex items-center justify-between gap-2">
                 <span className="min-w-0 flex-1 truncate font-mono-tabular">
-                  父会话 {row.parentSessionId}
+                  {row.parentSessionId ? `父会话 ${row.parentSessionId}` : `父 T3 会话 ${row.t3ParentThreadId}`}
                 </span>
                 <Badge tone="neutral" size="xs" className="shrink-0">
                   不在当前快照中

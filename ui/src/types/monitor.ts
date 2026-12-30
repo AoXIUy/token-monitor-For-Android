@@ -39,6 +39,7 @@ export interface SessionRow {
   sessionId?: string;
   nativeSessionId?: string;
   t3ThreadId?: string;
+  t3ParentThreadId?: string;
   sessionKind?: string;
   title?: string;
   client?: string;

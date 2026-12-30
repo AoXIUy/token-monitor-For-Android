@@ -3693,6 +3693,87 @@ public final class StartupTest {
         }
     }
 
+    @Test
+    public void v0116CrossDeviceDelegatedSubagentGroupsAndNavigatesInWebView() throws Exception {
+        awaitConnectionPage();
+        String nowIso = java.time.Instant.now().toString();
+        org.json.JSONObject parentSession = new org.json.JSONObject()
+                .put("client", "claude")
+                .put("sessionId", "main-116")
+                .put("t3ThreadId", "thread-main-116")
+                .put("title", "Primary Orchestrator")
+                .put("totalTokens", 2000)
+                .put("costUsd", 0.2)
+                .put("lastUsedAt", nowIso)
+                .put("turnEnded", true)
+                .put("models", new org.json.JSONObject().put("claude-sonnet-4-5", 2000));
+        org.json.JSONObject helperSession = new org.json.JSONObject()
+                .put("client", "codex")
+                .put("sessionId", "helper-116")
+                .put("t3ThreadId", "thread-helper-116")
+                .put("t3ParentThreadId", "thread-main-116")
+                .put("title", "Delegated Helper Run")
+                .put("totalTokens", 750)
+                .put("costUsd", 0.05)
+                .put("lastUsedAt", nowIso)
+                .put("turnEnded", false)
+                .put("models", new org.json.JSONObject().put("gpt-5", 750));
+
+        org.json.JSONObject hostAToday = new org.json.JSONObject()
+                .put("totalTokens", 2000)
+                .put("costUsd", 0.2)
+                .put("clients", new org.json.JSONObject().put("claude", 2000))
+                .put("sessions", new org.json.JSONObject().put("claude:main-116", parentSession));
+        org.json.JSONObject hostBToday = new org.json.JSONObject()
+                .put("totalTokens", 750)
+                .put("costUsd", 0.05)
+                .put("clients", new org.json.JSONObject().put("codex", 750))
+                .put("sessions", new org.json.JSONObject().put("codex:helper-116", helperSession));
+        org.json.JSONObject combinedToday = new org.json.JSONObject()
+                .put("totalTokens", 2750)
+                .put("costUsd", 0.25)
+                .put("clients", new org.json.JSONObject().put("claude", 2000).put("codex", 750))
+                .put("sessions", new org.json.JSONObject()
+                        .put("claude:main-116", parentSession)
+                        .put("codex:helper-116", helperSession));
+        String statsJson = new org.json.JSONObject()
+                .put("subscriptionsUpdatedAt", "")
+                .put("periods", new org.json.JSONObject().put("today", combinedToday))
+                .put("devices", new org.json.JSONArray()
+                        .put(new org.json.JSONObject()
+                                .put("deviceId", "host-a").put("hostname", "Laptop A")
+                                .put("updatedAt", nowIso).put("stale", false)
+                                .put("periods", new org.json.JSONObject().put("today", hostAToday)))
+                        .put(new org.json.JSONObject()
+                                .put("deviceId", "host-b").put("hostname", "Helper B")
+                                .put("updatedAt", nowIso).put("stale", false)
+                                .put("periods", new org.json.JSONObject().put("today", hostBToday))))
+                .toString();
+
+        evaluate("window.receiveNative({type:'connection',url:'https://monitor.example.com'})");
+        evaluate("window.receiveNative({type:'stats',fetchedAt:Date.now(),data:" + statsJson + "})");
+        awaitScript("document.querySelector('[data-page=\"sessions\"]')");
+        evaluate("document.querySelector('[data-page=\"sessions\"]').click()");
+
+        // Delegated helper folds under Primary Orchestrator as 1 subagent with combined 2.8K / running state.
+        awaitScript("document.querySelector('[data-subagent-count=\"1\"]') && document.body.innerText.includes('Primary Orchestrator')");
+        assertEquals("1", evaluate("document.querySelectorAll('[data-session-state]').length"));
+        assertEquals("true", evaluate("document.querySelector('[data-session-state=\"running\"]') !== null"));
+
+        // Expand family card and open main session detail.
+        evaluate("(() => { const card = document.querySelector('[data-session-state=\"running\"] button'); if (card) card.click(); })()");
+        awaitScript("Array.from(document.querySelectorAll('button')).some(b => b.innerText.includes('查看主会话详情'))");
+        evaluate("Array.from(document.querySelectorAll('button')).find(b => b.innerText.includes('查看主会话详情')).click()");
+
+        // Parent detail lists delegated helper child; tapping it opens helper detail showing 父 T3 会话 ID & parent link.
+        awaitScript("Array.from(document.querySelectorAll('button')).some(b => b.innerText.includes('Delegated Helper Run'))");
+        evaluate("Array.from(document.querySelectorAll('button')).find(b => b.innerText.includes('Delegated Helper Run')).click()");
+        awaitScript("document.body.innerText.includes('父 T3 会话 ID') && document.body.innerText.includes('thread-main-116')");
+        assertEquals("true", evaluate("Array.from(document.querySelectorAll('button')).some(b => b.innerText.includes('父 T3 会话 thread-main-116'))"));
+        evaluate("Array.from(document.querySelectorAll('button')).find(b => b.innerText.includes('父 T3 会话 thread-main-116')).click()");
+        awaitScript("document.body.innerText.includes('Primary Orchestrator') && document.body.innerText.includes('thread-main-116')");
+    }
+
     private static String sha256HexText(String value) throws Exception {
         byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(value.getBytes(StandardCharsets.UTF_8));

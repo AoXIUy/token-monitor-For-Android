@@ -26,7 +26,10 @@
     },
     {
       "path": "src/shared/sessionGroups.js",
-      "sha256": "dbe1ef588755dbb7b76a045790646f7112f1dc7b257f0b6a9947372c7f389bb7"
+      "sha256": "3d07a5559d1f7f4b3d795a030c15ad2e8adcb8f8d02d615d0df48da227def210",
+      "sourcePath": "src/electron/renderer/sessionRows.js",
+      "sourceCommit": "aa8c4064f578b15a6076e6bd78b94d914daebc4b",
+      "transformation": "Extract portable conversationIdentity() and sessionFamilies() (including cross-device t3ParentThreadId resolution) from sessionRows.js for browser global TokenMonitorSessionGroups and CommonJS"
     },
     {
       "path": "src/shared/sessionLive.js",
@@ -86,9 +89,9 @@
     },
     {
       "path": "src/shared/recap/model.js",
-      "sha256": "57525a16458f8e4c60729f97726ab71f933bfe1624f38b677edd5fd95383fea8",
+      "sha256": "16e2f0fc7c8000c398e13e61d1bc64ef64b8c5e573cdb829767a828adff3665e",
       "sourcePath": "src/electron/renderer/dashboard/recap/model.js",
-      "sourceCommit": "567912d80cfafa63c7aa29b9caa5b8eb109f119d",
+      "sourceCommit": "aa8c4064f578b15a6076e6bd78b94d914daebc4b",
       "transformation": "Provide inline localDayKey fallback instead of require(\"../../usageCharts\") when TokenMonitorUsageCharts is absent; browser and CommonJS API unchanged"
     },
     {
@@ -122,6 +125,6 @@
       "sourceCommit": "567912d80cfafa63c7aa29b9caa5b8eb109f119d"
     }
   ],
-  "upstreamVersion": "0.115.0",
-  "upstreamCommit": "1544f4b311ba9b39c7d5f9ad854a8037cfa73289"
+  "upstreamVersion": "0.116.0",
+  "upstreamCommit": "f47315fa8209b85610f029d57ecad182fd7ad028"
 }

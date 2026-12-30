@@ -21,7 +21,7 @@
     for (const row of list) {
       if (!eligible(row)) continue;
       const id = conversationIdentity(row);
-      if (row.parentKey || identities.has(id)) { needsGrouping = true; break; }
+      if (row.parentKey || row.t3ParentThreadId || identities.has(id)) { needsGrouping = true; break; }
       identities.add(id);
     }
     if (!needsGrouping) return list.map(singleton);
@@ -33,16 +33,25 @@
       const previous = aliases.get(id);
       if (!previous || row.key.localeCompare(previous.key) < 0) aliases.set(id, row);
     }
+    // Work delegated from another device names only the App thread it came from,
+    // because the parent's session key is known to the device that started it.
+    // A thread that is not listed stays a missing parent, like an absent session key.
+    const parentKeyOf = (row) => {
+      if (row.parentKey || !row.t3ParentThreadId) return row.parentKey;
+      const thread = `t3:${row.t3ParentThreadId}`;
+      return aliases.get(thread)?.key ?? thread;
+    };
     const parentLinks = new Map();
     const conflicts = new Set();
     for (const row of byKey.values()) {
-      if (!row.parentKey) continue;
+      const parentKey = parentKeyOf(row);
+      if (!parentKey) continue;
       const id = conversationIdentity(row);
-      const parent = byKey.get(row.parentKey);
-      const link = parent ? conversationIdentity(parent) : row.parentKey;
+      const parent = byKey.get(parentKey);
+      const link = parent ? conversationIdentity(parent) : parentKey;
       if (link === id) continue;
       if (parentLinks.has(id) && parentLinks.get(id).link !== link) conflicts.add(id);
-      else parentLinks.set(id, { link, parentKey: row.parentKey, subagentLabel: row.subagentLabel });
+      else parentLinks.set(id, { link, parentKey, subagentLabel: row.subagentLabel });
     }
     // Contradictory links do not justify collapsing otherwise equal identities.
     const canonical = row => conflicts.has(conversationIdentity(row)) ? row : aliases.get(conversationIdentity(row));
@@ -50,7 +59,7 @@
       const seen = new Set();
       let current = canonical(row);
       while (!seen.has(current.key)) {
-        const parentKey = conflicts.has(conversationIdentity(current)) ? current.parentKey
+        const parentKey = conflicts.has(conversationIdentity(current)) ? parentKeyOf(current)
           : parentLinks.get(conversationIdentity(current))?.parentKey;
         if (!parentKey) break;
         seen.add(current.key);
