@@ -1439,7 +1439,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                             <span>{clientName(row.client)}</span>
                             <span aria-hidden="true" className="mx-1">·</span>
                             <span className="font-mono-tabular inline-block max-w-full align-bottom truncate">
-                              {MonitorModel.sessionModelLabel(row)}
+                              {MonitorModel.sessionMainModelLabel(row)}
                             </span>
                           </span>
                           {sources.length > 0 && (

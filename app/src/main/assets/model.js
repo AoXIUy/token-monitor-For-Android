@@ -1279,6 +1279,18 @@
     }
     return models.length > 1 ? `${models.length} 个模型` : models[0] || '模型未知';
   }
+  function sessionMainModelLabel(row) {
+    if (!Array.isArray(row?.groupRows) || !row.groupRows.length) return sessionModelLabel(row);
+    const mainRows = row.groupRows.filter(member => member?.groupRole === 'main');
+    if (!mainRows.length) return sessionModelLabel(row);
+    const models = {};
+    for (const member of mainRows) {
+      for (const [model, tokens] of Object.entries(member.models || {})) {
+        models[model] = count(models[model]) + count(tokens);
+      }
+    }
+    return sessionModelLabel({ latestModel: sessionLatestModel(row), models });
+  }
   function sessionAgeShort(value, now = Date.now()) {
     const ms = typeof value === 'number' ? value : Date.parse(value || '');
     if (!Number.isFinite(ms) || ms <= 0) return '';
@@ -1720,5 +1732,5 @@
     const minor = latestMinor !== null ? latestMinor : numeric(row.amountMinor);
     return minor === null ? null : minor / 100;
   }
-  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, resolveAllTimeProjects, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, sessionToolSubtotal, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, soleAccountTitle, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, limitWarning, quotaTrendBounds, daily, activityDays, widgetHistory, widgetTrend, components, subscriptionAmount, subscriptionPresentation };
+  return { numeric, count, clientLabel, compact, money, escape, isDerivedPeriod, normalizePeriodTabOrder, resolveFixedRange, resolveAllTimeProjects, expired, select, breakdown, deviceBreakdown, sessions, sessionUsageDisplay, sessionListPresentation, sessionAgeShort, sessionAgeText, filterSessionTools, sessionToolSubtotal, filterSessionStatuses, deviceKind, sessionDevices, sessionDetail, sessionStatus, sessionReasoningEffort, sessionLatestModel, sessionModelLabel, sessionMainModelLabel, sessionCacheEfficiency, cacheEfficiency, cacheSessions, limitSelectionKey, limitAccount, soleAccountTitle, limitGroups, limitSpend, limitBalanceDetails, limitWindows, limitHasHistory, quota, limitWarning, quotaTrendBounds, daily, activityDays, widgetHistory, widgetTrend, components, subscriptionAmount, subscriptionPresentation };
 });

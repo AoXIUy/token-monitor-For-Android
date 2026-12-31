@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Laptop, Server, X } from 'lucide-react';
-import { DeviceIcon } from './DeviceIcon';
+import { ArrowRight, Check, Laptop, X } from 'lucide-react';
+import { DeviceIcon, FleetIcon } from './DeviceIcon';
 import { Badge, InlineAlert, SearchField, StatusBeacon } from './ui/Primitives';
 import { MonitorModel } from '../model/monitorModel';
 import type { MonitorStats, PageId, PeriodId } from '../types/monitor';
@@ -243,7 +243,7 @@ export const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({
                         : 'bg-[var(--tm-accent-soft-bg)] border-[var(--tm-accent-soft-border)] text-[var(--tm-accent-text)]'
                     }`}
                   >
-                    <Server className="w-4 h-4" />
+                    <FleetIcon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-[var(--tm-text-primary)] flex items-center gap-2 flex-wrap">

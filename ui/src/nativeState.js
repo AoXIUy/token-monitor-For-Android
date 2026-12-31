@@ -7,6 +7,11 @@ import {
   receiveAgManagerResult,
 } from './agManagerState.js';
 import {
+  createInitialSystemMonitorState,
+  pauseSystemMonitorLoading,
+  receiveSystemMonitorResult,
+} from './systemMonitorState.js';
+import {
   createInitialFixedRangeState,
   pauseFixedRangeLoading,
   receiveFixedRangeResult,
@@ -236,6 +241,7 @@ export function createInitialState() {
     limitAccountPresentation: {},
     reports: createInitialReportsState(),
     agManager: createInitialAgManagerState(),
+    systemMonitor: createInitialSystemMonitorState(),
     fixedRange: createInitialFixedRangeState(),
     allTimeProjects: createInitialAllTimeProjectsState(),
     recap: createInitialRecapState(),
@@ -294,6 +300,8 @@ export function receiveNativeMessage(state, message) {
       return { ...state, agManager: receiveAgManagerResult(state.agManager, message) };
     case 'antigravityManagerError':
       return { ...state, agManager: receiveAgManagerError(state.agManager, message) };
+    case 'systemMonitorResult':
+      return { ...state, systemMonitor: receiveSystemMonitorResult(state.systemMonitor, message) };
     case 'fixedRangeResult':
       return { ...state, fixedRange: receiveFixedRangeResult(state.fixedRange, message) };
     case 'allTimeProjectsResult':
@@ -503,6 +511,9 @@ export function receiveNativeMessage(state, message) {
       agManager: message.foreground
         ? state.agManager
         : { ...state.agManager, loading: false },
+      systemMonitor: message.foreground
+        ? state.systemMonitor
+        : pauseSystemMonitorLoading(state.systemMonitor),
       fixedRange: message.foreground
         ? state.fixedRange
         : pauseFixedRangeLoading(state.fixedRange),

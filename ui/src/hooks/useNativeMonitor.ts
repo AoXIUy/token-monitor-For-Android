@@ -6,10 +6,20 @@ import {
   createDemoPayload,
   createDemoRecapHistory,
   createDemoReports,
+  createDemoSystemMonitor,
 } from '../utils/demoData';
 import { beginConversation } from '../conversationState';
 import { beginReportDetail, beginReportsList } from '../reportsState';
 import { beginAgManagerQuery, setAgManagerFilter } from '../agManagerState.js';
+import {
+  beginSystemMonitorQuery,
+  pauseSystemMonitorLoading,
+  selectSystemMonitorDevice,
+  selectSystemMonitorMetric,
+  selectSystemMonitorWindow,
+  setSystemMonitorSort,
+  toggleSystemMonitorPause,
+} from '../systemMonitorState.js';
 import { beginFixedRangeQuery, pauseFixedRangeLoading } from '../fixedRangeState.js';
 import { beginAllTimeProjectsQuery, pauseAllTimeProjectsLoading } from '../allTimeProjectsState.js';
 import {
@@ -62,6 +72,7 @@ export function useNativeMonitor() {
   const conversationSequence = useRef(0);
   const reportsSequence = useRef(0);
   const agManagerSequence = useRef(0);
+  const systemMonitorSequence = useRef(0);
   const fixedRangeSequence = useRef(0);
   const allTimeProjectsSequence = useRef(0);
   const recapHistorySequence = useRef(0);
@@ -75,6 +86,7 @@ export function useNativeMonitor() {
       current.current.page === 'reports' ||
       current.current.page === 'recap' ||
       current.current.page === 'sessionDetail' ||
+      (current.current.page === 'devices' && Boolean(current.current.systemMonitor.selectedDeviceId)) ||
       Boolean(typeof document !== 'undefined' && document.querySelector(BACK_DIALOG_SELECTOR));
     if (lastBackInterceptRef.current === canHandleBack) return;
     lastBackInterceptRef.current = canHandleBack;
@@ -156,6 +168,94 @@ export function useNativeMonitor() {
         : previous,
     );
   }, [update]);
+
+  const querySystemMonitor = useCallback(() => {
+    const requestId = `sys-${Date.now()}-${++systemMonitorSequence.current}`;
+    update((previous) => ({
+      ...previous,
+      systemMonitor: beginSystemMonitorQuery(previous.systemMonitor, { requestId }),
+    }));
+    if (window.HubNative?.querySystemMonitor) {
+      window.HubNative.querySystemMonitor(requestId);
+    } else if (isBrowserPreview) {
+      const now = Date.now();
+      update((previous) =>
+        receiveNativeMessage(previous, {
+          type: 'systemMonitorResult',
+          requestId,
+          fetchedAt: now,
+          data: createDemoSystemMonitor(now),
+        }),
+      );
+    } else {
+      update((previous) =>
+        receiveNativeMessage(previous, {
+          type: 'systemMonitorResult',
+          requestId,
+          fetchedAt: Date.now(),
+          error: 'unsupported_hub',
+        }),
+      );
+    }
+  }, [update, isBrowserPreview]);
+
+  const cancelSystemMonitor = useCallback(() => {
+    window.HubNative?.cancelSystemMonitor?.();
+    update((previous) => {
+      const paused = pauseSystemMonitorLoading(previous.systemMonitor);
+      return paused === previous.systemMonitor ? previous : { ...previous, systemMonitor: paused };
+    });
+  }, [update]);
+
+  const updateSystemMonitorSort = useCallback(
+    (sortBy: MonitorState['systemMonitor']['sortBy']) => {
+      update((previous) => ({
+        ...previous,
+        systemMonitor: setSystemMonitorSort(previous.systemMonitor, sortBy),
+      }));
+    },
+    [update],
+  );
+
+  const toggleSystemPause = useCallback(
+    (orderedIds: string[]) => {
+      update((previous) => ({
+        ...previous,
+        systemMonitor: toggleSystemMonitorPause(previous.systemMonitor, orderedIds),
+      }));
+    },
+    [update],
+  );
+
+  const updateSystemMonitorDevice = useCallback(
+    (deviceId: string) => {
+      update((previous) => ({
+        ...previous,
+        systemMonitor: selectSystemMonitorDevice(previous.systemMonitor, deviceId),
+      }));
+    },
+    [update],
+  );
+
+  const updateSystemMonitorMetric = useCallback(
+    (metric: MonitorState['systemMonitor']['selectedMetric']) => {
+      update((previous) => ({
+        ...previous,
+        systemMonitor: selectSystemMonitorMetric(previous.systemMonitor, metric),
+      }));
+    },
+    [update],
+  );
+
+  const updateSystemMonitorWindow = useCallback(
+    (minutes: 1 | 5 | 15) => {
+      update((previous) => ({
+        ...previous,
+        systemMonitor: selectSystemMonitorWindow(previous.systemMonitor, minutes),
+      }));
+    },
+    [update],
+  );
 
   const queryFixedRange = useCallback(
     (period: PeriodId, signature: string) => {
@@ -532,6 +632,11 @@ export function useNativeMonitor() {
           payload: createDemoAgManager(now),
         });
         next = receiveNativeMessage(next, {
+          type: 'systemMonitorResult',
+          fetchedAt: now,
+          data: createDemoSystemMonitor(now),
+        });
+        next = receiveNativeMessage(next, {
           type: 'recapHistoryResult',
           historyRevision: 'demo-recap',
           data: createDemoRecapHistory(now),
@@ -572,6 +677,14 @@ export function useNativeMonitor() {
       }
       if (document.querySelector('#report-window-dialog[open]')) {
         window.dispatchEvent(new CustomEvent('tm-close-report-window'));
+        return true;
+      }
+      if (current.current.page === 'devices' && current.current.systemMonitor.selectedDeviceId) {
+        update((previous) => ({
+          ...previous,
+          systemMonitor: selectSystemMonitorDevice(previous.systemMonitor, ''),
+        }));
+        window.scrollTo(0, 0);
         return true;
       }
       if (current.current.page === 'reports' || current.current.page === 'recap') {
@@ -616,6 +729,7 @@ export function useNativeMonitor() {
   }, [
     state.page,
     state.foreground,
+    state.systemMonitor.selectedDeviceId,
     state.appUpdate.promptToken,
     state.dismissedUpdatePrompt,
     state.appUpdate.download.phase,
@@ -745,6 +859,13 @@ export function useNativeMonitor() {
     queryAntigravityManager,
     cancelAntigravityManager,
     updateAgManagerFilter,
+    querySystemMonitor,
+    cancelSystemMonitor,
+    updateSystemMonitorSort,
+    toggleSystemPause,
+    updateSystemMonitorDevice,
+    updateSystemMonitorMetric,
+    updateSystemMonitorWindow,
     queryFixedRange,
     cancelFixedRange,
     queryAllTimeProjects,

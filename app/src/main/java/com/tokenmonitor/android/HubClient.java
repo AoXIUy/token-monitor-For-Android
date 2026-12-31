@@ -79,6 +79,10 @@ final class HubClient {
         return get(spec, "/api/history");
     }
 
+    JSONObject systemReadings(ConnectionSpec spec) throws Exception {
+        return getUrl(spec, spec.endpoint("/api/system"), 256 * 1024);
+    }
+
     private SSLSocketFactory socketFactoryFor(ConnectionSpec spec) throws Exception {
         String key = spec.hasCustomCa() ? spec.caFingerprintSha256 : "";
         if (cachedSocketFactory != null && key.equals(cachedCaFingerprint)) {

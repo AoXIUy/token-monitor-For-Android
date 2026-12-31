@@ -152,6 +152,7 @@ export interface MonitorModelApi {
   sessionReasoningEffort(row: SessionRow): string | null;
   sessionLatestModel(row: SessionRow): string | null;
   sessionModelLabel(row: SessionRow): string;
+  sessionMainModelLabel(row: SessionRow): string;
   sessionCacheEfficiency(row: SessionRow): CacheEfficiency | null;
   cacheEfficiency(period: PeriodData | null): CacheEfficiency | null;
   cacheSessions(period: PeriodData): Array<CacheEfficiency & { key: string; client?: string; title: string }>;

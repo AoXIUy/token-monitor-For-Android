@@ -52,6 +52,14 @@ public final class ConnectionSpecChecks {
             throw new AssertionError("Missing history read endpoint");
         }
         checks++;
+        if (!prefixed.endpoint("/api/system").equals("https://monitor.example.com/proxy/api/system")) {
+            throw new AssertionError("Missing system read endpoint");
+        }
+        checks++;
+        if (!local.endpoint("/api/system").equals("http://[::1]:17321/api/system")) {
+            throw new AssertionError("Invalid local system read endpoint");
+        }
+        checks++;
         if (!prefixed.fixedRangesIndexEndpoint("PC & 移动")
                 .startsWith("https://monitor.example.com/proxy/api/fixed-ranges?deviceId=PC+%26+")
                 || !prefixed.fixedRangesIndexEndpoint("PC & 移动").endsWith("&daily=1")) {

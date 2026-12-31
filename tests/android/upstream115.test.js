@@ -38,7 +38,6 @@ test('v0.115.0: docs/upstream-files.json tracks a valid upstream commit, verifie
     'src/shared/limits/balanceDisplay.js': '19786492d2c4702ff21a4b007f3c70d781ce1141',
     'src/shared/recap/formations.js': '567912d80cfafa63c7aa29b9caa5b8eb109f119d',
     'src/shared/recap/engine.js': '7c71bc335e51be324f3a368f514cde51def20ece',
-    'src/shared/recap/stage.js': '567912d80cfafa63c7aa29b9caa5b8eb109f119d',
     'src/shared/recap/card.js': '567912d80cfafa63c7aa29b9caa5b8eb109f119d',
   };
   for (const [filePath, expectedCommit] of Object.entries(expectedCommits)) {

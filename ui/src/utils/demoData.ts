@@ -2152,3 +2152,51 @@ export function createDemoRecapHistory(nowMs: number = Date.now()): RecapHistory
     ],
   };
 }
+
+export function createDemoSystemMonitor(nowMs: number = Date.now()): {
+  devices: Array<{
+    deviceId: string;
+    cpu: number | null;
+    ram: number;
+    gpu: number | null;
+    rx: number | null;
+    tx: number | null;
+    read: number | null;
+    write: number | null;
+    total: number;
+    ageMs: number;
+  }>;
+} {
+  const phase = (nowMs / 5000) % 12;
+  const wave = Math.sin(phase * 0.65);
+  const wave2 = Math.cos(phase * 0.5);
+  const giB = 1024 ** 3;
+  return {
+    devices: [
+      {
+        deviceId: 'mbp-m4-max',
+        cpu: Math.round(Math.max(4, Math.min(96, 34 + wave * 14))),
+        ram: Math.round((42.6 + wave2 * 2.1) * giB),
+        gpu: Math.round(Math.max(2, Math.min(95, 22 + wave2 * 11))),
+        rx: Math.round(Math.max(0, 1_450_000 + wave * 620_000)),
+        tx: Math.round(Math.max(0, 320_000 + wave2 * 140_000)),
+        read: Math.round(Math.max(0, 18_500_000 + wave * 7_500_000)),
+        write: Math.round(Math.max(0, 4_200_000 + wave2 * 1_900_000)),
+        total: 64 * giB,
+        ageMs: 2_400,
+      },
+      {
+        deviceId: 'linux-ws-01',
+        cpu: Math.round(Math.max(6, Math.min(98, 58 + wave2 * 16))),
+        ram: Math.round((78.4 + wave * 3.5) * giB),
+        gpu: Math.round(Math.max(5, Math.min(99, 64 + wave * 15))),
+        rx: Math.round(Math.max(0, 4_800_000 + wave2 * 1_500_000)),
+        tx: Math.round(Math.max(0, 1_120_000 + wave * 420_000)),
+        read: Math.round(Math.max(0, 42_000_000 + wave2 * 14_000_000)),
+        write: Math.round(Math.max(0, 15_400_000 + wave * 5_200_000)),
+        total: 128 * giB,
+        ageMs: 6_100,
+      },
+    ],
+  };
+}

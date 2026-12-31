@@ -10,7 +10,6 @@ import {
   Laptop,
   MessageSquare,
   RefreshCw,
-  Server,
   Settings,
   Sparkles,
   X,
@@ -19,9 +18,10 @@ import { ApprovalsPanel } from './components/ApprovalsPanel';
 import { AntigravityManagerView } from './components/AntigravityManagerView';
 import { CompletionSettingsCard } from './components/CompletionSettingsCard';
 import { AppUpdateDialog } from './components/AppUpdateDialog';
-import { DeviceIcon } from './components/DeviceIcon';
+import { DeviceIcon, FleetIcon } from './components/DeviceIcon';
 import { DevicePickerDialog } from './components/DevicePickerDialog';
 import { DevicesView } from './components/DevicesView';
+import { SystemMonitorView } from './components/SystemMonitorView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LimitsView } from './components/LimitsView';
 import { OverviewView } from './components/OverviewView';
@@ -41,6 +41,7 @@ import {
 import { fixedRangeStatsSignature, isDerivedPeriodId, needsPagedSessions } from './fixedRangeState';
 import { allTimeProjectsStatsSignature } from './allTimeProjectsState.js';
 import { computeRecapInvite } from './recapState.js';
+import { isFatalSystemMonitorError } from './systemMonitorState.js';
 import { useNativeMonitor } from './hooks/useNativeMonitor';
 import { resolveThemeId } from './utils/themes';
 import { scrollElementIntoView } from './utils/motion';
@@ -48,6 +49,7 @@ import { MonitorModel } from './model/monitorModel';
 import { receiveNativeMessage } from './nativeState';
 import type {
   BreakdownKind,
+  DevicesTabId,
   PageId,
   PeriodId,
   QuotaTabId,
@@ -80,6 +82,11 @@ const QUOTA_TAB_INDEX: Record<QuotaTabId, number> = {
   limits: 0,
   subscriptions: 1,
   antigravityManager: 2,
+};
+
+const DEVICES_TAB_INDEX: Record<DevicesTabId, number> = {
+  nodes: 0,
+  system: 1,
 };
 
 type ViewTransitionClass =
@@ -142,6 +149,13 @@ function Dashboard({
   queryAntigravityManager,
   cancelAntigravityManager,
   updateAgManagerFilter,
+  querySystemMonitor,
+  cancelSystemMonitor,
+  updateSystemMonitorSort,
+  toggleSystemPause,
+  updateSystemMonitorDevice,
+  updateSystemMonitorMetric,
+  updateSystemMonitorWindow,
   queryFixedRange,
   cancelFixedRange,
   queryAllTimeProjects,
@@ -185,6 +199,7 @@ function Dashboard({
   } = state;
   const [breakdownKind, setBreakdownKind] = useState<BreakdownKind>('clients');
   const [quotaTab, setQuotaTab] = useState<QuotaTabId>('limits');
+  const [devicesTab, setDevicesTab] = useState<DevicesTabId>('nodes');
   const [search, setSearch] = useState('');
   const [sessionTool, setSessionTool] = useState('');
   const [sessionLimit, setSessionLimit] = useState(40);
@@ -202,6 +217,7 @@ function Dashboard({
   const [viewMotion, setViewMotion] = useState<{
     page: PageId;
     quotaTab: QuotaTabId;
+    devicesTab: DevicesTabId;
     detailKey: string;
     period: PeriodId;
     device: string;
@@ -209,6 +225,7 @@ function Dashboard({
   }>(() => ({
     page,
     quotaTab,
+    devicesTab,
     detailKey,
     period,
     device,
@@ -218,6 +235,7 @@ function Dashboard({
   if (
     viewMotion.page !== page ||
     viewMotion.quotaTab !== quotaTab ||
+    viewMotion.devicesTab !== devicesTab ||
     viewMotion.detailKey !== detailKey ||
     viewMotion.period !== period ||
     viewMotion.device !== device
@@ -244,6 +262,11 @@ function Dashboard({
         QUOTA_TAB_INDEX[quotaTab] > QUOTA_TAB_INDEX[viewMotion.quotaTab]
           ? 'tm-view-enter-right'
           : 'tm-view-enter-left';
+    } else if (page === 'devices' && viewMotion.devicesTab !== devicesTab) {
+      nextAnim =
+        DEVICES_TAB_INDEX[devicesTab] > DEVICES_TAB_INDEX[viewMotion.devicesTab]
+          ? 'tm-view-enter-right'
+          : 'tm-view-enter-left';
     } else if (page === 'sessionDetail' && viewMotion.detailKey !== detailKey) {
       nextAnim = 'tm-view-enter-up';
     } else if (viewMotion.period !== period || viewMotion.device !== device) {
@@ -255,6 +278,7 @@ function Dashboard({
     setViewMotion({
       page,
       quotaTab,
+      devicesTab,
       detailKey,
       period,
       device,
@@ -351,6 +375,36 @@ function Dashboard({
       cancelAntigravityManager();
     }
   }, [page, quotaTab, connection, foreground, queryAntigravityManager, cancelAntigravityManager]);
+
+  // Poll GET /api/system only while the System Monitor view is actively visible in foreground
+  // and not paused, so desktop publishers only enter watched 10s cadence when observed.
+  // Skip interval polls after fatal Hub-level errors (404/403/503/401); manual refresh or
+  // re-entering the tab still probes once.
+  const isSystemMonitorView = page === 'devices' && devicesTab === 'system';
+  const systemMonitorFatalRef = useRef(false);
+  systemMonitorFatalRef.current = isFatalSystemMonitorError(state.systemMonitor.errorCode);
+  useEffect(() => {
+    if (!isSystemMonitorView || !connection || !foreground || state.systemMonitor.paused) {
+      cancelSystemMonitor();
+      return;
+    }
+    querySystemMonitor();
+    const timer = window.setInterval(() => {
+      if (systemMonitorFatalRef.current) return;
+      querySystemMonitor();
+    }, 5000);
+    return () => {
+      window.clearInterval(timer);
+      cancelSystemMonitor();
+    };
+  }, [
+    isSystemMonitorView,
+    connection,
+    foreground,
+    state.systemMonitor.paused,
+    querySystemMonitor,
+    cancelSystemMonitor,
+  ]);
 
   // Track text-entry focus & reconcile unmounted focused inputs so bottom nav never gets stuck hidden.
   useEffect(() => {
@@ -676,6 +730,9 @@ function Dashboard({
       }
       return;
     }
+    if (isSystemMonitorView && connection && !state.systemMonitor.paused) {
+      querySystemMonitor();
+    }
     if (isDerivedPeriodId(period) && fixedRangeSig && connection) {
       queryFixedRange(period, fixedRangeSig);
     }
@@ -977,7 +1034,11 @@ function Dashboard({
 
   const isAgManagerView = page === 'limits' && quotaTab === 'antigravityManager';
   const containerWidth = isAgManagerView ? 'max-w-[460px] sm:max-w-2xl lg:max-w-5xl' : 'max-w-[460px]';
-  const isRefreshing = isAgManagerView ? state.agManager.loading : status === 'loading';
+  const isRefreshing = isAgManagerView
+    ? state.agManager.loading
+    : isSystemMonitorView
+      ? state.systemMonitor.loading || status === 'loading'
+      : status === 'loading';
 
   useLayoutEffect(() => {
     if (page === 'recap') return;
@@ -1037,9 +1098,11 @@ function Dashboard({
   const contentRouteKey =
     page === 'limits'
       ? `limits:${quotaTab}`
-      : page === 'sessionDetail'
-        ? `sessionDetail:${detailKey}`
-        : page;
+      : page === 'devices'
+        ? `devices:${devicesTab}`
+        : page === 'sessionDetail'
+          ? `sessionDetail:${detailKey}`
+          : page;
 
   const devicesList = stats?.devices || [];
   const activeDevicesCount = devicesList.filter((d) => !d.stale).length;
@@ -1230,7 +1293,7 @@ function Dashboard({
                     </>
                   ) : (
                     <>
-                      <Server className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0" aria-hidden="true" />
+                      <FleetIcon className="w-4 h-4 text-[var(--tm-accent-text)] shrink-0" />
                       <span className="truncate">全部设备</span>
                     </>
                   )}
@@ -1349,6 +1412,25 @@ function Dashboard({
                 </span>
               </InlineAlert>
             )}
+
+          {page === 'devices' && (
+            <SegmentedControl<DevicesTabId>
+              id="devices-tabs"
+              ariaLabel="设备视图"
+              value={devicesTab}
+              className="mb-3 [&>button]:px-1 min-[360px]:[&>button]:text-[13px]"
+              onChange={(dId) => {
+                setDevicesTab(dId);
+                if (dId === 'nodes' && state.systemMonitor.selectedDeviceId) {
+                  updateSystemMonitorDevice('');
+                }
+              }}
+              options={[
+                { value: 'nodes', label: '设备节点', dataAttrs: { 'data-devices-tab': 'nodes' } },
+                { value: 'system', label: '系统监控', dataAttrs: { 'data-devices-tab': 'system' } },
+              ]}
+            />
+          )}
 
           {page === 'limits' && (
             <SegmentedControl<QuotaTabId>
@@ -1668,18 +1750,35 @@ function Dashboard({
                 </>
               )}
 
-              {page === 'devices' && (
-                <DevicesView
-                  stats={stats}
-                  compactDetailTokens={state.displayPrefs.compactDetailTokens}
-                  transientExactDetail={transientExactDetail}
-                  onToggleTransientExact={() => setTransientExactDetail((prev) => !prev)}
-                  onSelectDevice={(devId) => {
-                    setDevice(devId);
-                    setPage('overview');
-                  }}
-                />
-              )}
+              {page === 'devices' &&
+                (devicesTab === 'system' ? (
+                  <SystemMonitorView
+                    stats={stats}
+                    systemMonitor={state.systemMonitor}
+                    connected={Boolean(connection)}
+                    statusHealthy={statusHealthy}
+                    foreground={foreground}
+                    fetchedAt={fetchedAt}
+                    now={nowTick}
+                    onRefresh={querySystemMonitor}
+                    onSelectSort={updateSystemMonitorSort}
+                    onTogglePause={toggleSystemPause}
+                    onSelectDevice={updateSystemMonitorDevice}
+                    onSelectMetric={updateSystemMonitorMetric}
+                    onSelectWindow={updateSystemMonitorWindow}
+                  />
+                ) : (
+                  <DevicesView
+                    stats={stats}
+                    compactDetailTokens={state.displayPrefs.compactDetailTokens}
+                    transientExactDetail={transientExactDetail}
+                    onToggleTransientExact={() => setTransientExactDetail((prev) => !prev)}
+                    onSelectDevice={(devId) => {
+                      setDevice(devId);
+                      setPage('overview');
+                    }}
+                  />
+                ))}
 
               {page === 'limits' && (
                 <LimitsView

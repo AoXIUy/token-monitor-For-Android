@@ -82,6 +82,13 @@
       "sourceCommit": "d1ac436f94363596bee083275300732bac5172bc"
     },
     {
+      "path": "src/shared/system/readings.js",
+      "sha256": "0c23ff19088d9ce4fac5b9355cdff6894dc46db317ecd9290506832d1c6fcd77",
+      "sourcePath": "src/shared/system/readings.js",
+      "sourceCommit": "3fc5465fe5cac55700b204c5de4824354d8bc2f2",
+      "transformation": "Wrap CommonJS module in UMD IIFE exposing browser global TokenMonitorSystemReadings alongside module.exports; reading() and createReadings() logic unchanged"
+    },
+    {
       "path": "src/shared/vendorPresentation.js",
       "sha256": "52e16abd4409c9c2918d6d8661789b264d17edab10acdac765a7b78a932c5895",
       "sourcePath": "src/shared/vendorPresentation.js",
@@ -108,9 +115,9 @@
     },
     {
       "path": "src/shared/recap/stage.js",
-      "sha256": "ca13cd7fcec0177a5a5cff7c0b5809b4617a13fb203a5ec63addae0811bec755",
+      "sha256": "93c439c10d5ded8071f435dd68279eb3778c56333bc0723ae5ab1d7c489555e4",
       "sourcePath": "src/electron/renderer/dashboard/recap/stage.js",
-      "sourceCommit": "567912d80cfafa63c7aa29b9caa5b8eb109f119d"
+      "sourceCommit": "2ce7b4a3c3074ab2c1e8d069af119e40c9380382"
     },
     {
       "path": "src/shared/recap/story.js",
@@ -125,6 +132,6 @@
       "sourceCommit": "567912d80cfafa63c7aa29b9caa5b8eb109f119d"
     }
   ],
-  "upstreamVersion": "0.116.0",
-  "upstreamCommit": "f47315fa8209b85610f029d57ecad182fd7ad028"
+  "upstreamVersion": "0.117.0",
+  "upstreamCommit": "51d3fec9c661920daf93d5b55c5f74c4c3d74bc4"
 }

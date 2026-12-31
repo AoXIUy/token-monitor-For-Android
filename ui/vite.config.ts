@@ -18,6 +18,7 @@ const sharedScripts = [
   'shared/sessionRealtime.js',
   'shared/sessionGroups.js',
   'shared/fixedPeriodRanges.js',
+  'shared/system/readings.js',
   'shared/recap/model.js',
   'shared/recap/formations.js',
   'shared/recap/engine.js',

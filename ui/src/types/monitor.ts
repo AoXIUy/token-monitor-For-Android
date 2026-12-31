@@ -4,6 +4,7 @@ export type PeriodId = 'today' | DerivedPeriodId | 'month' | 'allTime';
 export type ReportGranularity = 'daily' | 'weekly' | 'monthly';
 export type BreakdownKind = 'clients' | 'devices' | 'models' | 'projects';
 export type QuotaTabId = 'limits' | 'subscriptions' | 'antigravityManager';
+export type DevicesTabId = 'nodes' | 'system';
 export type ConnectionStatus = 'online' | 'offline' | 'loading' | 'disconnected';
 export type ThemeId = 'obsidian' | 'daylight' | 'amber' | 'emerald' | 'nebula' | 'frost';
 export type ThemePreference = ThemeId | 'auto';
@@ -407,6 +408,8 @@ export interface HubNativeBridge {
   cancelReports?: () => void;
   queryAntigravityManager?: (requestId: string) => void;
   cancelAntigravityManager?: () => void;
+  querySystemMonitor?: (requestId: string) => void;
+  cancelSystemMonitor?: () => void;
   queryFixedRange?: (period: string, requestId: string) => void;
   cancelFixedRange?: () => void;
   queryAllTimeProjects?: (requestId: string) => void;
@@ -467,6 +470,24 @@ declare global {
     handleBackNavigation?: () => boolean;
     MonitorModel?: unknown;
     TokenMonitorFixedPeriodRanges?: unknown;
+    TokenMonitorSystemReadings?: {
+      reading: (input: unknown) => {
+        deviceId: string;
+        cpu: number | null;
+        ram: number;
+        gpu: number | null;
+        rx: number | null;
+        tx: number | null;
+        read: number | null;
+        write: number | null;
+        total: number;
+      } | null;
+      createReadings: () => {
+        put: (input: unknown, now?: number) => boolean;
+        watched: (now?: number) => boolean;
+        list: (now?: number) => Array<Record<string, unknown>>;
+      };
+    };
     TokenMonitorCompactTokens?: {
       compactTokenUnitThreshold?: (units: string, locale?: string) => number;
       formatCompactTokens?: (value: number, units?: string, locale?: string) => string;
@@ -508,6 +529,8 @@ declare global {
         onFrame: (view: any) => any[];
         onDrawn: () => void;
         busy?: () => boolean;
+        edgePadding?: [number, number];
+        targetFps?: number;
       }) => any;
     };
     TokenMonitorRecapStory?: {
@@ -668,9 +691,52 @@ export interface MonitorState {
   limitAccountPresentation: LimitAccountPresentationMap;
   reports: ReportsState;
   agManager: AgManagerState;
+  systemMonitor: SystemMonitorState;
   fixedRange: FixedRangeState;
   allTimeProjects: AllTimeProjectsState;
   recap: RecapState;
+}
+
+export type SystemMetricKey = 'cpu' | 'ram' | 'gpu' | 'net' | 'disk';
+export type SystemSortField = 'default' | 'cpu' | 'ram' | 'gpu' | 'rx' | 'read' | 'sessions';
+
+export interface SystemDeviceReading {
+  deviceId: string;
+  cpu: number | null;
+  ram: number;
+  gpu: number | null;
+  rx: number | null;
+  tx: number | null;
+  read: number | null;
+  write: number | null;
+  total: number;
+  ageMs: number;
+  at: number;
+}
+
+export interface SystemMonitorFrozenSnapshot {
+  fetchedAt: number;
+  readings: Record<string, SystemDeviceReading>;
+  histories: Record<string, SystemDeviceReading[]>;
+  fleetOrder: string[];
+  orderedIds: string[];
+}
+
+export interface SystemMonitorState {
+  loading: boolean;
+  requestId: string;
+  fetchedAt: number;
+  error: string;
+  errorCode: string;
+  readings: Record<string, SystemDeviceReading>;
+  histories: Record<string, SystemDeviceReading[]>;
+  fleetOrder: string[];
+  sortBy: SystemSortField;
+  paused: boolean;
+  frozenSnapshot: SystemMonitorFrozenSnapshot | null;
+  selectedDeviceId: string;
+  selectedMetric: SystemMetricKey;
+  windowMinutes: 1 | 5 | 15;
 }
 
 export interface AgManagerQuotaBucket {

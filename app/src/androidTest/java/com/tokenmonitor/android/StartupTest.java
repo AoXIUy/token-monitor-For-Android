@@ -3774,6 +3774,164 @@ public final class StartupTest {
         awaitScript("document.body.innerText.includes('Primary Orchestrator') && document.body.innerText.includes('thread-main-116')");
     }
 
+    @Test
+    public void v0117SystemMonitorReadOnlyEndpointAndDegradationInWebView() throws Exception {
+        awaitConnectionPage();
+        // Verify shared system/readings.js loaded cleanly through LocalContentClient offline allowlist.
+        assertEquals("true", evaluate("typeof window.TokenMonitorSystemReadings === 'object' && typeof window.TokenMonitorSystemReadings.reading === 'function'"));
+
+        List<String> requests = Collections.synchronizedList(new ArrayList<>());
+        List<String> authorizations = Collections.synchronizedList(new ArrayList<>());
+        java.util.concurrent.atomic.AtomicInteger systemStatusCode = new java.util.concurrent.atomic.AtomicInteger(200);
+        String nowIso = java.time.Instant.now().toString();
+        long giB = 1024L * 1024L * 1024L;
+
+        org.json.JSONObject session = new org.json.JSONObject()
+                .put("client", "claude")
+                .put("sessionId", "sys-main-1")
+                .put("title", "System monitor check")
+                .put("latestModel", "claude-opus-4-1")
+                .put("totalTokens", 1200)
+                .put("costUsd", 0.12)
+                .put("lastUsedAt", nowIso)
+                .put("turnEnded", false)
+                .put("liveActivity", new org.json.JSONObject().put("state", "running").put("observedAt", nowIso))
+                .put("models", new org.json.JSONObject().put("claude-opus-4-1", 1200));
+        org.json.JSONObject today = new org.json.JSONObject()
+                .put("totalTokens", 1200)
+                .put("costUsd", 0.12)
+                .put("clients", new org.json.JSONObject().put("claude", 1200))
+                .put("sessions", new org.json.JSONObject().put("claude:sys-main-1", session));
+        String statsBody = new org.json.JSONObject()
+                .put("subscriptionsUpdatedAt", "")
+                .put("periods", new org.json.JSONObject().put("today", today))
+                .put("devices", new org.json.JSONArray()
+                        .put(new org.json.JSONObject()
+                                .put("deviceId", "mac-1").put("hostname", "MacBook-M4")
+                                .put("deviceKind", "laptop").put("osName", "macOS").put("osVersion", "15.2")
+                                .put("updatedAt", nowIso).put("stale", false)
+                                .put("periods", new org.json.JSONObject().put("today", today)))
+                        .put(new org.json.JSONObject()
+                                .put("deviceId", "linux-1").put("hostname", "Linux-Box")
+                                .put("deviceKind", "linux").put("osName", "Ubuntu").put("osVersion", "24.04")
+                                .put("updatedAt", nowIso).put("stale", false)
+                                .put("periods", new org.json.JSONObject().put("today", new org.json.JSONObject().put("totalTokens", 0))))
+                        .put(new org.json.JSONObject()
+                                .put("deviceId", "idle-1").put("hostname", "Idle-Node")
+                                .put("deviceKind", "desktop")
+                                .put("updatedAt", nowIso).put("stale", false)
+                                .put("periods", new org.json.JSONObject().put("today", new org.json.JSONObject().put("totalTokens", 0)))))
+                .toString();
+        String subsBody = new org.json.JSONObject()
+                .put("updatedAt", nowIso)
+                .put("subscriptions", new org.json.JSONArray())
+                .toString();
+        String systemBody = new org.json.JSONObject()
+                .put("devices", new org.json.JSONArray()
+                        .put(new org.json.JSONObject()
+                                .put("deviceId", "mac-1").put("cpu", 28).put("ram", 24L * giB)
+                                .put("gpu", 14).put("rx", 1_500_000).put("tx", 400_000)
+                                .put("read", 8_000_000).put("write", 2_000_000)
+                                .put("total", 64L * giB).put("ageMs", 2000))
+                        .put(new org.json.JSONObject()
+                                .put("deviceId", "linux-1").put("cpu", 82).put("ram", 96L * giB)
+                                .put("gpu", 65).put("rx", 6_200_000).put("tx", 1_100_000)
+                                .put("read", 32_000_000).put("write", 9_000_000)
+                                .put("total", 128L * giB).put("ageMs", 3000)))
+                .toString();
+
+        try (ServerSocket server = new ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))) {
+            Thread responder = new Thread(() -> {
+                while (!server.isClosed()) {
+                    try (Socket socket = server.accept()) {
+                        socket.setSoTimeout(5000);
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                        String first = reader.readLine();
+                        if (first == null) continue;
+                        requests.add(first);
+                        String header;
+                        while ((header = reader.readLine()) != null && !header.isEmpty()) {
+                            if (header.startsWith("Authorization: ")) authorizations.add(header);
+                        }
+                        int code = 200;
+                        String body;
+                        if (first.contains("/api/system")) {
+                            code = systemStatusCode.get();
+                            body = code == 200 ? systemBody : "{\"error\":\"not_found\"}";
+                        } else if (first.contains("/api/subscriptions")) {
+                            body = subsBody;
+                        } else {
+                            body = statsBody;
+                        }
+                        String reason = code == 200 ? "OK" : "Not Found";
+                        byte[] payload = body.getBytes(StandardCharsets.UTF_8);
+                        socket.getOutputStream().write(("HTTP/1.1 " + code + " " + reason
+                                + "\r\nContent-Type: application/json\r\nContent-Length: "
+                                + payload.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                        socket.getOutputStream().write(payload);
+                    } catch (java.net.SocketException ignored) {
+                    } catch (Exception error) {
+                        if (!server.isClosed()) throw new RuntimeException(error);
+                    }
+                }
+            }, "test-v117-system-hub");
+            responder.setDaemon(true);
+            responder.start();
+            try {
+                evaluate("window.HubNative.connect('http://127.0.0.1:" + server.getLocalPort() + "', 'system-test-secret', true)");
+                awaitScript("document.getElementById('device-picker-trigger') && document.querySelector('#device-picker-trigger [data-fleet-icon=\"true\"]')");
+
+                // Demand-driven: /api/system must not be requested while viewing Overview.
+                assertFalse("Unexpected /api/system poll outside System Monitor view",
+                        requests.stream().anyMatch(line -> line.contains("/api/system")));
+
+                // Open Devices -> System Monitor tab (exactly one #devices-tabs control in DOM).
+                evaluate("document.querySelector('[data-page=\"devices\"]').click()");
+                awaitScript("document.querySelectorAll('#devices-tabs').length === 1 && document.querySelector('[data-devices-tab=\"system\"]')");
+                evaluate("document.querySelector('[data-devices-tab=\"system\"]').click()");
+
+                // Wait for authenticated GET /api/system and Fleet rendering.
+                awaitScript("document.querySelectorAll('#devices-tabs').length === 1 && document.querySelector('[data-system-monitor-view=\"fleet\"]') && document.querySelector('[data-system-device-card=\"mac-1\"]') && document.body.innerText.includes('28%') && document.body.innerText.includes('82%')");
+                assertEquals("true", evaluate("document.body.innerText.includes('Idle-Node') && document.body.innerText.includes('暂未上报')"));
+
+                // Default stable order keeps mac-1 before linux-1; sorting by CPU puts linux-1 (82%) first.
+                assertEquals("true", evaluate("Array.from(document.querySelectorAll('[data-system-device-card]')).map(e => e.dataset.systemDeviceCard)[0] === 'mac-1'"));
+                evaluate("document.querySelector('[data-system-sort=\"cpu\"]').click()");
+                awaitScript("Array.from(document.querySelectorAll('[data-system-device-card]')).map(e => e.dataset.systemDeviceCard)[0] === 'linux-1'");
+
+                // Pause freezes readings, toggles aria-pressed, and disables sort controls (#2435).
+                evaluate("document.querySelector('[data-system-pause=\"true\"]').click()");
+                awaitScript("document.querySelector('[data-system-pause=\"true\"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-system-sort=\"ram\"]').disabled === true");
+
+                // Drill into linux-1 in-place detail view, switch metric, and return via Android Back.
+                evaluate("document.querySelector('[data-system-open-device=\"linux-1\"]').click()");
+                awaitScript("document.querySelector('[data-system-device-detail=\"linux-1\"]') && document.querySelector('[data-system-metric=\"ram\"]')");
+                evaluate("document.querySelector('[data-system-metric=\"ram\"]').click()");
+                awaitScript("document.querySelector('[data-system-metric=\"ram\"]').getAttribute('aria-pressed') === 'true' && document.body.innerText.includes('可用')");
+                assertEquals("true", evaluate("window.handleBackNavigation()"));
+                awaitScript("document.querySelector('[data-system-monitor-view=\"fleet\"]')");
+
+                // Resume and verify graceful 404 degradation on older Hub without breaking /api/stats.
+                systemStatusCode.set(404);
+                evaluate("document.querySelector('[data-system-pause=\"true\"]').click()");
+                awaitScript("document.querySelector('[data-system-monitor-view=\"error\"]') && document.body.innerText.includes('Hub 暂不支持系统监控')");
+                evaluate("document.querySelector('[data-devices-tab=\"nodes\"]').click()");
+                awaitScript("document.body.innerText.includes('MacBook-M4')");
+
+                // Strictly read-only GET + Bearer auth across all requests (never PUT).
+                assertTrue(requests.stream().anyMatch(line -> line.startsWith("GET /api/system ")));
+                assertTrue(requests.stream().allMatch(line -> line.startsWith("GET ")));
+                assertFalse(authorizations.isEmpty());
+                assertTrue(authorizations.stream().allMatch(value -> value.equals("Authorization: Bearer system-test-secret")));
+            } finally {
+                scenario.close();
+                scenario = null;
+                server.close();
+                responder.join(5000);
+            }
+        }
+    }
+
     private static String sha256HexText(String value) throws Exception {
         byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(value.getBytes(StandardCharsets.UTF_8));

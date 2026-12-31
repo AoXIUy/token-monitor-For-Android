@@ -27,6 +27,7 @@ final class LocalContentClient extends WebViewClient {
             "/assets/shared/sessionActivityProviders.js", "/assets/shared/sessionLive.js",
             "/assets/shared/sessionGroups.js", "/assets/shared/sessionRealtime.js",
             "/assets/shared/fixedPeriodRanges.js",
+            "/assets/shared/system/readings.js",
             "/assets/shared/recap/model.js", "/assets/shared/recap/formations.js",
             "/assets/shared/recap/engine.js", "/assets/shared/recap/stage.js",
             "/assets/shared/recap/story.js", "/assets/shared/recap/card.js"));

@@ -68,6 +68,7 @@ final class ConnectionSpec {
         if (!("/api/stats".equals(path)
                 || "/api/devices".equals(path)
                 || "/api/history".equals(path)
+                || "/api/system".equals(path)
                 || "/api/subscriptions".equals(path)
                 || "/api/sync/settings/limitAccountPresentation".equals(path))) {
             throw new IllegalArgumentException("Unsupported read endpoint");

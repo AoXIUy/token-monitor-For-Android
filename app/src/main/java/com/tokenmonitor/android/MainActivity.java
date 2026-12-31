@@ -47,6 +47,11 @@ public final class MainActivity extends Activity {
             new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
     private HubClient agManagerClient;
     private int agManagerGeneration;
+    private final java.util.concurrent.ThreadPoolExecutor systemMonitorNetwork = new java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.ArrayBlockingQueue<>(1),
+            new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
+    private HubClient systemMonitorClient;
+    private int systemMonitorGeneration;
     private final java.util.concurrent.ThreadPoolExecutor fixedRangeNetwork = new java.util.concurrent.ThreadPoolExecutor(
             1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.ArrayBlockingQueue<>(1),
             new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
@@ -621,6 +626,7 @@ public final class MainActivity extends Activity {
         cancelConversation();
         cancelReports();
         cancelAntigravityManager();
+        cancelSystemMonitor();
         cancelFixedRange();
         cancelAllTimeProjects();
         cancelRecapHistory();
@@ -1018,6 +1024,12 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void cancelAntigravityManager() {
             main.post(() -> MainActivity.this.cancelAntigravityManager());
         }
+        @JavascriptInterface public void querySystemMonitor(String requestId) {
+            main.post(() -> MainActivity.this.readSystemMonitor(requestId));
+        }
+        @JavascriptInterface public void cancelSystemMonitor() {
+            main.post(() -> MainActivity.this.cancelSystemMonitor());
+        }
         @JavascriptInterface public void queryFixedRange(String period, String requestId) {
             main.post(() -> MainActivity.this.readFixedRange(period, requestId));
         }
@@ -1370,6 +1382,61 @@ public final class MainActivity extends Activity {
         agManagerNetwork.getQueue().clear();
         if (agManagerClient != null) agManagerClient.cancel();
         agManagerClient = null;
+    }
+
+    private void cancelSystemMonitor() {
+        systemMonitorGeneration++;
+        systemMonitorNetwork.getQueue().clear();
+        if (systemMonitorClient != null) systemMonitorClient.cancel();
+        systemMonitorClient = null;
+    }
+
+    private static String mapSystemHubError(Exception error) {
+        if (error instanceof HubClient.HubError) {
+            int status = ((HubClient.HubError) error).status;
+            if (status == 404) return "unsupported_hub";
+            if (status == 403) return "secret_required";
+            if (status == 401) return "unauthorized";
+            if (status == 503) return "service_unavailable";
+        }
+        return "read_failed";
+    }
+
+    private void readSystemMonitor(String requestId) {
+        cancelSystemMonitor();
+        if (!foreground || spec == null || requestId == null || !requestId.matches("[a-zA-Z0-9-]{1,80}")) return;
+        int epoch = generation;
+        int queryEpoch = systemMonitorGeneration;
+        ConnectionSpec destination = spec;
+        HubClient request = new HubClient();
+        systemMonitorClient = request;
+        systemMonitorNetwork.execute(() -> {
+            JSONObject payload = event("systemMonitorResult");
+            try {
+                JSONObject data = request.systemReadings(destination);
+                if (data.optJSONArray("devices") == null) {
+                    throw new HubClient.HubError(200, "invalid_readings");
+                }
+                long fetchedAt = System.currentTimeMillis();
+                payload.put("requestId", requestId);
+                payload.put("fetchedAt", fetchedAt);
+                payload.put("data", data);
+            } catch (Exception error) {
+                try {
+                    payload.put("requestId", requestId);
+                    payload.put("fetchedAt", System.currentTimeMillis());
+                    payload.put("error", mapSystemHubError(error));
+                    if (error instanceof HubClient.HubError) {
+                        payload.put("status", ((HubClient.HubError) error).status);
+                    }
+                } catch (Exception ignored) { }
+            }
+            main.post(() -> {
+                if (epoch != generation || queryEpoch != systemMonitorGeneration || !foreground) return;
+                systemMonitorClient = null;
+                emit(payload);
+            });
+        });
     }
 
     private void clearFixedRangeCaches() {
@@ -2521,6 +2588,7 @@ public final class MainActivity extends Activity {
         reportsListNetwork.shutdownNow();
         reportsDetailNetwork.shutdownNow();
         agManagerNetwork.shutdownNow();
+        systemMonitorNetwork.shutdownNow();
         fixedRangeNetwork.shutdownNow();
         allTimeProjectsNetwork.shutdownNow();
         recapHistoryNetwork.shutdownNow();
